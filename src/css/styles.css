@@ -726,6 +726,27 @@ section {
 
 .field.full { grid-column: 1 / -1; }
 
+/* Punto 5: celda con fecha y aprobador (UAT) y marca de tipos obligatorios. */
+.detail-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+}
+.detail-pair label {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.required-type td:first-child::after {
+  content: " *";
+  color: var(--red);
+  font-weight: 800;
+}
+.pdf-document .detail-pair { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pdf-document .detail-pair label { display: inline; font-size: 11px; }
+
 label {
   color: #344054;
   font-weight: 700;

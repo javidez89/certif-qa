@@ -61,7 +61,7 @@ function renderStats() {
     ["Aprobadas", totals.approved],
     ["Archivos procesados", processedFiles],
     ["Archivos carpeta", folder.total ? `${folder.excel} Excel / ${folder.pdf} PDF` : "Sin carpeta"],
-    ["Casos ejecutados", totals.cases],
+    ["Casos de prueba", totals.cases],
     ["Cobertura aprobada prom.", `${avgCoverage.toFixed(1)}%`],
     ["Ciclos ejecutados", totals.cycles],
     ["Historias / requisitos", totals.stories],

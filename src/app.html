@@ -67,7 +67,7 @@
     <main class="main" id="contenido">
       <div class="toolbar">
         <div class="toolbar-title">
-          <strong>Formato de certificacion de software v<span data-app-version>1.6.0</span></strong>
+          <strong>Formato de certificacion de software v<span data-app-version>1.7.0</span></strong>
           <span>Gerencia de Tecnologia. Cierre de pruebas para servicios, front, back y flujos end-to-end.</span>
           <div class="session-strip">
             <span class="role-badge" id="roleBadge">Sin sesion</span>
@@ -110,12 +110,12 @@
         </header>
 
         <div class="kpis">
-          <div class="kpi"><span>Ejecucion total</span><strong id="kpiExecution">0.0%</strong></div>
-          <div class="kpi"><span>Exito total</span><strong id="kpiSuccess">0.0%</strong></div>
-          <div class="kpi"><span>Cobertura pruebas</span><strong id="kpiTestCoverage">0.0%</strong></div>
           <div class="kpi"><span>Cobertura requisitos</span><strong id="kpiCoverage">0.0%</strong></div>
+          <div class="kpi"><span>Requisitos trazados</span><strong id="kpiRequirements">0/0</strong></div>
+          <div class="kpi"><span>Casos de prueba</span><strong id="kpiCases">0</strong></div>
           <div class="kpi"><span>Bugs criticos abiertos</span><strong id="kpiCritical">0</strong></div>
-          <div class="kpi"><span>Ciclos cerrados</span><strong id="kpiCycles">0/2</strong></div>
+          <div class="kpi"><span>Bugs altos abiertos</span><strong id="kpiHigh">0</strong></div>
+          <div class="kpi"><span>Ciclos ejecutados</span><strong id="kpiCycles">0</strong></div>
         </div>
 
         <div class="content">
@@ -123,21 +123,21 @@
             <div class="section-head">
               <div>
                 <h3>1. Informacion general</h3>
-                <p>Datos base para identificar el release, el ambiente y los responsables.</p>
+                <p>Datos base para identificar el release, el ambiente y los responsables de la certificacion.</p>
               </div>
               <span class="pill">Entrada manual</span>
             </div>
             <div class="section-body grid">
               <div class="field"><label>Fecha de certificacion</label><input type="date" name="fecha_certificacion" data-required="true"></div>
               <div class="field"><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option>En revision</option><option>Aprobado</option><option>Cerrado</option></select></div>
-              <div class="field"><label>Especialista responsable</label><input name="especialista_qa" data-required="true"></div>
-              <div class="field"><label>Analistas de prueba</label><input name="analistas_prueba" data-required="true"></div>
               <div class="field"><label>Equipo agil / Producto</label><input name="equipo_producto" data-required="true"></div>
               <div class="field"><label>Release / Version produccion</label><input name="release" data-required="true"></div>
-              <div class="field"><label>Build / Commit certificado</label><input name="build"></div>
+              <div class="field"><label>Build / Commit version aplicativo</label><input name="build"></div>
               <div class="field"><label>Ambiente de pruebas</label><input name="ambiente" data-required="true"></div>
-              <div class="field"><label>Version Front probada</label><input name="version_front" data-required="true"></div>
-              <div class="field"><label>Version Back probada</label><input name="version_back" data-required="true"></div>
+              <div class="field"><label>Coordinador</label><input name="aprobador_coordinador"></div>
+              <div class="field"><label>Product Owner / Lider tecnico</label><input name="aprobador_po_lider"></div>
+              <div class="field"><label>Responsable QA</label><input name="especialista_qa" data-required="true"></div>
+              <div class="field"><label>Analistas de prueba</label><input name="analistas_prueba" data-required="true"></div>
             </div>
           </section>
 
@@ -161,12 +161,12 @@
             <div class="section-head">
               <div>
                 <h3>3. Ciclos de prueba</h3>
-                <p>Control por ciclo para validar avance, bugs encontrados y cierre de cobertura.</p>
+                <p>Cantidad de ciclos ejecutados y enlace al detalle de ejecucion.</p>
               </div>
-              <button type="button" class="btn no-print" id="addCycle">Agregar ciclo</button>
             </div>
-            <div class="section-body">
-              <div id="cycles"></div>
+            <div class="section-body grid">
+              <div class="field"><label>Cantidad de ciclos</label><input name="ciclos_cantidad" type="number" min="1" step="1" data-required="true"></div>
+              <div class="field"><label>Link de los ciclos (Jira / Xray)</label><input name="ciclos_link" type="url" placeholder="https://..." data-required="true"></div>
             </div>
           </section>
 
@@ -174,7 +174,7 @@
             <div class="section-head">
               <div>
                 <h3>4. Historias, requisitos y trazabilidad</h3>
-                <p>Cobertura por requisito a partir de casos asociados y ejecutados.</p>
+                <p>Requisitos e historias con los casos de prueba que los cubren.</p>
               </div>
               <button type="button" class="btn no-print" id="addRequirement">Agregar requisito</button>
             </div>
@@ -183,12 +183,11 @@
                 <table id="requirementsTable">
                   <thead>
                     <tr>
-                      <th>ID HU / Req.</th>
-                      <th>Descripcion</th>
-                      <th>Prioridad</th>
-                      <th>Casos asociados</th>
-                      <th>Ejecutados</th>
-                      <th>Cobertura</th>
+                      <th>ID requisito</th>
+                      <th>HU</th>
+                      <th>IDs casos de prueba</th>
+                      <th>N. casos</th>
+                      <th>Estado</th>
                       <th class="row-actions no-print"></th>
                     </tr>
                   </thead>
@@ -202,7 +201,7 @@
             <div class="section-head">
               <div>
                 <h3>5. Tipos de prueba ejecutados</h3>
-                <p>Confirmacion de cobertura funcional, no funcional, automatizada y de datos.</p>
+                <p>Funcionales, regresivas, end to end, aceptacion, automatizacion y no funcionales.</p>
               </div>
             </div>
             <div class="section-body">
@@ -213,7 +212,7 @@
                       <th>Tipo de prueba</th>
                       <th>Ejecutada</th>
                       <th>Resultado / Evidencia</th>
-                      <th>Observaciones</th>
+                      <th>Detalle</th>
                     </tr>
                   </thead>
                   <tbody></tbody>
@@ -253,9 +252,9 @@
             <div class="section-head">
               <div>
                 <h3>7. Defectos aceptados y riesgo residual</h3>
-                <p>Registro de desviaciones que condicionan la liberacion o requieren seguimiento.</p>
+                <p>Bugs que se liberan abiertos, con su impacto y quien los acepto.</p>
               </div>
-              <button type="button" class="btn no-print" id="addRisk">Agregar riesgo</button>
+              <button type="button" class="btn no-print" id="addRisk">Agregar bug aceptado</button>
             </div>
             <div class="section-body">
               <div class="grid" style="margin-bottom:12px">
@@ -265,16 +264,12 @@
                 <table id="risksTable">
                   <thead>
                     <tr>
-                      <th>Bug / Riesgo</th>
-                      <th>Ciclo</th>
-                      <th>Severidad</th>
+                      <th>ID bug</th>
                       <th>Descripcion</th>
                       <th>Impacto</th>
-                      <th>Probabilidad</th>
-                      <th>Mitigacion</th>
-                      <th>Responsable</th>
-                      <th>Aprobador</th>
-                      <th>Fecha compromiso</th>
+                      <th>Aceptado por</th>
+                      <th>Fecha de aceptacion</th>
+                      <th>Observaciones</th>
                       <th class="row-actions no-print"></th>
                     </tr>
                   </thead>
@@ -315,31 +310,27 @@
             <div class="section-head">
               <div>
                 <h3>9. Criterios de salida y aprobaciones</h3>
-                <p>Evaluacion automatica, justificacion final y evidencia de aprobacion.</p>
+                <p>Evaluacion automatica y justificacion final. Los responsables se registran en el punto 1.</p>
               </div>
             </div>
             <div class="section-body">
               <div class="criteria-grid">
-                <div class="criterion"><span>Ejecucion de pruebas</span><strong id="critExecution">No</strong></div>
-                <div class="criterion"><span>Tasa minima de exito</span><strong id="critSuccess">No</strong></div>
-                <div class="criterion"><span>Defectos criticos abiertos</span><strong id="critCritical">No</strong></div>
-                <div class="criterion"><span>Defectos altos abiertos</span><strong id="critHigh">No</strong></div>
-                <div class="criterion"><span>Trazabilidad requisitos</span><strong id="critTrace">No</strong></div>
+                <div class="criterion"><span>Sin bugs criticos abiertos</span><strong id="critCritical">No</strong></div>
+                <div class="criterion"><span>Sin bugs altos abiertos</span><strong id="critHigh">No</strong></div>
+                <div class="criterion"><span>Trazabilidad de requisitos</span><strong id="critTrace">No</strong></div>
+                <div class="criterion"><span>Tipos de prueba obligatorios</span><strong id="critTestTypes">No</strong></div>
                 <div class="criterion"><span>Subtareas Jira</span><strong id="critSubtasks">No</strong></div>
+                <div class="criterion"><span>Bugs aceptados aprobados</span><strong id="critAccepted">No</strong></div>
               </div>
               <div class="grid" style="margin-top:16px">
                 <div class="field full"><label>Justificacion y observaciones</label><textarea name="justificacion"></textarea></div>
-                <div class="field"><label>Coordinador responsable</label><input name="aprobador_coordinador"></div>
-                <div class="field"><label>Especialista de calidad</label><input name="aprobador_especialista"></div>
-                <div class="field"><label>Analista de calidad</label><input name="aprobador_analista_calidad"></div>
-                <div class="field"><label>Product Owner / Lider tecnico</label><input name="aprobador_po_lider"></div>
               </div>
               <p class="print-note">El concepto informa el riesgo de calidad. La autorizacion final de despliegue corresponde a los roles de gobierno definidos por la organizacion.</p>
             </div>
           </section>
         </div>
         <footer class="certificate-footer">
-          <strong>Version <span data-app-version>1.6.0</span></strong> - Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Version <span data-app-version>1.7.0</span></strong> - Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
     </main>
@@ -366,7 +357,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.6.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.7.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

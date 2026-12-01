@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.7.0] - 2026-12-01
+### Cambiado (formato de certificación)
+- **Punto 1:** se eliminan "Versión Front probada" y "Versión Back probada"; "Build / Commit certificado" pasa a "Build / Commit versión aplicativo". Se agregan Coordinador, Product Owner / Líder técnico y Responsable QA (antes "Especialista responsable").
+- **Punto 3:** ya no se registra el detalle por ciclo; solo la cantidad de ciclos y el link (Jira / Xray).
+- **Punto 4:** cada requisito lleva ID, HU e IDs de casos de prueba. El número de casos y el estado (Cubierto / Sin casos) se calculan. Se eliminan descripción, prioridad y ejecutados.
+- **Punto 5:** tipos de prueba: Funcionales, Regresivas y End to end (obligatorios), UAT y aceptación, Automatización y No funcionales (rendimiento, seguridad y compatibilidad). End to end pide las plataformas integradas y UAT la fecha y el aprobador. Se eliminan Integración y Datos / Reconciliación.
+- **Punto 7:** columnas ID bug, descripción, impacto, aceptado por, fecha de aceptación y observaciones.
+- **Punto 9:** las firmas pasan al punto 1; queda la justificación. Para aprobar se exige el Coordinador.
+- **Concepto GO / NO GO:** ya no usa ejecución ni éxito. Indicadores: cobertura de requisitos, requisitos trazados, casos de prueba, bugs críticos y altos abiertos y ciclos ejecutados. Bugs aceptados sin quién o sin fecha dan NO GO.
+- Estadísticas: "Casos ejecutados" pasa a "Casos de prueba" (IDs trazados en el punto 4).
+
+### Compatibilidad
+- Los Excel y borradores de la versión 1.6.0 se cargan en el nuevo formato; los datos que ya no existen se descartan.
+
 ## [1.6.0] - 2026-12-01
 ### Agregado
 - La herramienta pasa a ser un sitio web con cuatro páginas y una barra de navegación común:

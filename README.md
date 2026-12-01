@@ -4,7 +4,7 @@ Acta de certificación de software de la **Gerencia de Tecnología**. Formaliza 
 
 Es un sitio web estático: no necesita servidor de aplicaciones ni base de datos, y se puede entregar como **una carpeta de páginas HTML autocontenidas** que abre sin internet.
 
-> Versión actual: **1.6.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **1.7.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -26,10 +26,10 @@ Todas comparten la misma barra de navegación. La sesión vale para la pestaña 
 
 | Área | Qué hace |
 |---|---|
-| **Acta de certificación** | 9 secciones: información general, alcance, ciclos de prueba (2 a 3), historias y trazabilidad, tipos de prueba, defectos por severidad, riesgo residual, evidencias Jira, criterios de salida y aprobaciones. |
-| **Concepto automático** | Calcula ejecución, éxito, cobertura de pruebas y de requisitos, bugs críticos abiertos y ciclos cerrados. Recomienda GO / GO CONDICIONADO / NO GO y explica el motivo. Detecta datos inconsistentes. |
+| **Acta de certificación** | 9 secciones: información general y responsables, alcance, ciclos de prueba (cantidad y link), trazabilidad de requisitos (ID, HU e IDs de casos), tipos de prueba, defectos por severidad, bugs aceptados, evidencias Jira y criterios de salida. |
+| **Concepto automático** | Calcula cobertura de requisitos, casos de prueba trazados y bugs críticos y altos abiertos; revisa tipos de prueba obligatorios, subtareas Jira y bugs aceptados. Recomienda GO / GO CONDICIONADO / NO GO y explica el motivo. |
 | **Exportación** | PDF (A4 horizontal, con vista previa) y Excel con formato. Nombre de archivo único: `certificacion_<release>_<fecha>_<ID>`. |
-| **Reimportación** | Un Excel generado por la herramienta se puede volver a cargar para reconstruir el acta (conserva el ID de certificación). |
+| **Reimportación** | Un Excel generado por la herramienta se puede volver a cargar para reconstruir el acta (conserva el ID de certificación). También acepta Excel y borradores de la versión 1.6.0. |
 | **Estadísticas** | Página propia. Por mes, semestre o año: certificaciones, aprobadas, casos, historias, bugs por severidad. Base exportable/importable en JSON (la importación fusiona). |
 | **Roles** | Administrador, Coordinador y Analista de calidad (el analista no aprueba ni ve estadísticas). |
 | **Continuidad** | Borrador manual, autoguardado por usuario y recuperación al volver a ingresar. |
@@ -54,7 +54,7 @@ certificacion-qa/
 │   └── vendor/                Librerías de terceros (html2pdf, xlsx-js-style)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      32 pruebas end-to-end con Playwright
+├── tests/e2e/test_app.py      38 pruebas end-to-end con Playwright
 ├── deploy/nginx/              Cabeceras de seguridad y caché para nginx
 ├── openshift/                 Manifiestos (BuildConfig, Deployment, Service, Route)
 ├── docs/                      Guías de despliegue y de usuarios
@@ -91,7 +91,7 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 32 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación Excel y PDF, reimportación, borradores, autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
+`npm test` genera el build y ejecuta las 38 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación Excel y PDF, reimportación, borradores, autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
 
 ## Despliegue en OpenShift
 

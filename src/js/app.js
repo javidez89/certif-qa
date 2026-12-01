@@ -7,7 +7,31 @@ const statusOptionsByRole = {
 };
 const autosaveKeyPrefix = "gerencia-tecnologia-certificacion-autoguardado-v15";
 let rowSeq = 0;
-let cycleSeq = 0;
+
+// Punto 5: tipos de prueba. "required" = obligatorio para GO; "detail" define la columna Detalle.
+const TEST_TYPES = [
+  { label: "Funcionales", required: true },
+  { label: "Regresivas", required: true },
+  { label: "End to end", required: true, detail: "platforms" },
+  { label: "UAT y aceptacion", detail: "uat" },
+  { label: "Automatizacion" },
+  { label: "No funcionales - Rendimiento" },
+  { label: "No funcionales - Seguridad" },
+  { label: "No funcionales - Compatibilidad" }
+];
+const E2E_INDEX = 2;
+const UAT_INDEX = 3;
+// Nombres usados en Excel de versiones anteriores (hasta 1.6.0) -> nombre actual.
+const LEGACY_TEST_TYPE_LABELS = {
+  "funcional": "Funcionales",
+  "regresion": "Regresivas",
+  "end-to-end": "End to end",
+  "uat / aceptacion": "UAT y aceptacion",
+  "automatizacion": "Automatizacion",
+  "rendimiento": "No funcionales - Rendimiento",
+  "seguridad": "No funcionales - Seguridad",
+  "compatibilidad": "No funcionales - Compatibilidad"
+};
 let currentUser = null;
 let directoryHandle = null;
 let currentCertificationId = `CERT-${Date.now().toString(36).toUpperCase()}`;
@@ -35,12 +59,9 @@ function rebuildStatusOptions() {
 
 function setApprovalControls(enabled) {
   [
+    // Coordinador y Product Owner son datos del punto 1 y cualquier rol los puede diligenciar.
     "concepto_emitido",
-    "justificacion",
-    "aprobador_coordinador",
-    "aprobador_especialista",
-    "aprobador_analista_calidad",
-    "aprobador_po_lider"
+    "justificacion"
   ].forEach((name) => {
     const control = $(`[name="${name}"]`);
     if (control) control.disabled = !enabled;
@@ -220,48 +241,32 @@ function validateRequiredFields({ show = false } = {}) {
   };
   $$("[data-required='true']").forEach((control) => requireControl(control));
 
-  $$(".cycle-card").slice(0, 2).forEach((card, index) => {
-    const id = card.dataset.cycle;
-    [
-      `cycle_name_${id}`,
-      `cycle_start_${id}`,
-      `cycle_end_${id}`,
-      `cycle_build_${id}`,
-      `cycle_planned_${id}`,
-      `cycle_executed_${id}`,
-      `cycle_passed_${id}`
-    ].forEach((name) => requireControl($(`[name="${name}"]`), `Ciclo ${index + 1} obligatorio`));
-  });
-
   const firstRequirement = $("#requirementsTable tbody tr");
   if (firstRequirement) {
     [
       $("input[name^='req_id_']", firstRequirement),
-      $("textarea[name^='req_desc_']", firstRequirement),
-      $("select[name^='req_priority_']", firstRequirement),
-      $("input[name^='req_cases_']", firstRequirement),
-      $("input[name^='req_executed_']", firstRequirement)
-    ].forEach((control) => requireControl(control, "Historia obligatoria"));
+      $("input[name^='req_hu_']", firstRequirement),
+      $("input[name^='req_cases_']", firstRequirement)
+    ].forEach((control) => requireControl(control, "Requisito obligatorio"));
   }
 
-  $$("#testTypesTable tbody tr").slice(0, 3).forEach((row) => {
-    requireControl($("select[name^='test_done_']", row), "Tipo de prueba obligatorio");
+  TEST_TYPES.forEach((type, index) => {
+    if (type.required) requireControl($(`[name="test_done_${index}"]`), "Tipo de prueba obligatorio");
   });
+  if ($(`[name="test_done_${E2E_INDEX}"]`)?.value === "Si") {
+    requireControl($("[name='test_platforms']"), "Indica las plataformas integradas");
+  }
+  if ($(`[name="test_done_${UAT_INDEX}"]`)?.value === "Si") {
+    requireControl($("[name='test_uat_date']"), "Fecha de aceptacion UAT");
+    requireControl($("[name='test_uat_approver']"), "Aprobador UAT");
+  }
 
-  // Un acta Aprobada o Cerrada exige concepto emitido, aprobador y justificacion si se aparta del recomendado.
+  // Un acta Aprobada o Cerrada exige concepto emitido, coordinador y justificacion si se aparta del recomendado.
   const documentStatus = $("[name='estado_documento']")?.value || "";
   if (["Aprobado", "Cerrado"].includes(documentStatus)) {
     const concept = $("#conceptoEmitido");
     requireControl(concept, "Concepto emitido obligatorio para aprobar");
-    const coordinator = $("[name='aprobador_coordinador']");
-    const specialist = $("[name='aprobador_especialista']");
-    if (coordinator && specialist && !coordinator.value.trim() && !specialist.value.trim()) {
-      missing.push(coordinator);
-      if (show) {
-        markRequired(coordinator, "Se requiere coordinador o especialista aprobador");
-        markRequired(specialist, "Se requiere coordinador o especialista aprobador");
-      }
-    }
+    requireControl($("[name='aprobador_coordinador']"), "El coordinador es obligatorio para aprobar");
     if (concept?.value && concept.value !== $("#decision").textContent.trim()) {
       requireControl($("[name='justificacion']"), "Justifica por que el concepto emitido difiere del recomendado");
     }
@@ -287,88 +292,23 @@ function ensureRequiredForExport() {
   return valid;
 }
 
-function addCycle(data = {}) {
-  if ($$(".cycle-card").length >= 3) return;
-  const id = cycleSeq++;
-  const number = $$(".cycle-card").length + 1;
-  $("#cycles").insertAdjacentHTML("beforeend", `
-    <div class="cycle-card" data-cycle="${id}">
-      <div class="cycle-top">
-        <strong>Ciclo ${number}</strong>
-        <button type="button" class="icon-btn no-print" title="Eliminar ciclo" data-remove-cycle>X</button>
-      </div>
-      <div class="grid">
-        <div class="field"><label>Nombre del ciclo</label>${input(`cycle_name_${id}`, "text", `value="${data.name || `Ciclo ${number}`}"`)}</div>
-        <div class="field"><label>Fecha inicio</label>${input(`cycle_start_${id}`, "date")}</div>
-        <div class="field"><label>Fecha fin</label>${input(`cycle_end_${id}`, "date")}</div>
-        <div class="field"><label>Build probado</label>${input(`cycle_build_${id}`)}</div>
-      </div>
-      <div class="table-wrap">
-        <table class="compact-table">
-          <thead>
-            <tr>
-              <th>Planeados</th>
-              <th>Ejecutados</th>
-              <th>Aprobados</th>
-              <th>Fallidos</th>
-              <th>Bloqueados</th>
-              <th>Bugs</th>
-              <th>Ejecucion</th>
-              <th>Exito</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${input(`cycle_planned_${id}`, "number", "min=\"0\"")}</td>
-              <td>${input(`cycle_executed_${id}`, "number", "min=\"0\"")}</td>
-              <td>${input(`cycle_passed_${id}`, "number", "min=\"0\"")}</td>
-              <td>${input(`cycle_failed_${id}`, "number", "min=\"0\"")}</td>
-              <td>${input(`cycle_blocked_${id}`, "number", "min=\"0\"")}</td>
-              <td>${input(`cycle_bugs_${id}`, "number", "min=\"0\"")}</td>
-              <td><input class="readonly" name="cycle_execution_${id}" readonly value="0.0%"></td>
-              <td><input class="readonly" name="cycle_success_${id}" readonly value="0.0%"></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="field"><label>Observaciones del ciclo</label>${textarea(`cycle_notes_${id}`)}</div>
-    </div>
-  `);
-  const card = $(`[data-cycle="${id}"]`);
-  card.addEventListener("click", (event) => {
-    if (event.target.matches("[data-remove-cycle]")) {
-      if ($$(".cycle-card").length <= 2) {
-        showPopup({ type: "error", title: "No se puede eliminar", message: "El formato requiere minimo dos ciclos de prueba." });
-        return;
-      }
-      card.remove();
-      renumberCycles();
-      recalc();
-    }
-  });
-  renumberCycles();
-  recalc();
-}
-
-function renumberCycles() {
-  $$(".cycle-card").forEach((card, index) => {
-    $("strong", card).textContent = `Ciclo ${index + 1}`;
-  });
-}
-
 function addRequirement() {
   const id = rowSeq++;
   $("#requirementsTable tbody").insertAdjacentHTML("beforeend", `
     <tr>
-      <td>${input(`req_id_${id}`)}</td>
-      <td>${textarea(`req_desc_${id}`)}</td>
-      <td>${select(`req_priority_${id}`, ["Alta", "Media", "Baja"])}</td>
-      <td>${input(`req_cases_${id}`, "number", "min=\"0\"")}</td>
-      <td>${input(`req_executed_${id}`, "number", "min=\"0\"")}</td>
-      <td><input class="readonly" name="req_coverage_${id}" readonly value="0.0%"></td>
+      <td>${input(`req_id_${id}`, "text", "placeholder=\"REQ-01\"")}</td>
+      <td>${input(`req_hu_${id}`, "text", "placeholder=\"HU-120\"")}</td>
+      <td>${input(`req_cases_${id}`, "text", "placeholder=\"QA-301, QA-302\"")}</td>
+      <td><input class="readonly" name="req_count_${id}" readonly value="0"></td>
+      <td><input class="readonly" name="req_status_${id}" readonly value=""></td>
       <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar requisito" data-remove-row>X</button></td>
     </tr>
   `);
+}
+
+/** IDs de casos de prueba escritos separados por coma, punto y coma, espacio o salto de linea (sin repetidos). */
+function parseCaseIds(value) {
+  return [...new Set(String(value || "").split(/[\s,;]+/).map((item) => item.trim()).filter(Boolean))];
 }
 
 function buildDefects() {
@@ -385,25 +325,26 @@ function buildDefects() {
   `).join("");
 }
 
+function testTypeDetail(type, index) {
+  if (type.detail === "platforms") {
+    return input("test_platforms", "text", "placeholder=\"Plataformas integradas (ej. Web, App, Switch, Core)\" aria-label=\"Plataformas integradas\"");
+  }
+  if (type.detail === "uat") {
+    return `<div class="detail-pair">
+      <label>Fecha ${input("test_uat_date", "date")}</label>
+      <label>Aprobador ${input("test_uat_approver", "text", "placeholder=\"Nombre\"")}</label>
+    </div>`;
+  }
+  return input(`test_obs_${index}`, "text", "placeholder=\"Observaciones\" aria-label=\"Observaciones\"");
+}
+
 function buildTestTypes() {
-  const types = [
-    "Funcional",
-    "Integracion",
-    "Regresion",
-    "End-to-end",
-    "UAT / Aceptacion",
-    "Rendimiento",
-    "Seguridad",
-    "Compatibilidad",
-    "Datos / Reconciliacion",
-    "Automatizacion"
-  ];
-  $("#testTypesTable tbody").innerHTML = types.map((type, index) => `
-    <tr>
-      <td>${type}</td>
+  $("#testTypesTable tbody").innerHTML = TEST_TYPES.map((type, index) => `
+    <tr${type.required ? " class=\"required-type\"" : ""}>
+      <td>${type.label}</td>
       <td>${select(`test_done_${index}`, ["Si", "No", "No aplica"])}</td>
       <td>${input(`test_result_${index}`)}</td>
-      <td>${input(`test_obs_${index}`)}</td>
+      <td>${testTypeDetail(type, index)}</td>
     </tr>
   `).join("");
 }
@@ -413,16 +354,12 @@ function addRisk() {
   $("#risksTable tbody").insertAdjacentHTML("beforeend", `
     <tr>
       <td>${input(`risk_id_${id}`)}</td>
-      <td>${select(`risk_cycle_${id}`, ["Ciclo 1", "Ciclo 2", "Ciclo 3"])}</td>
-      <td>${select(`risk_severity_${id}`, ["Critica", "Alta", "Media", "Baja"])}</td>
       <td>${textarea(`risk_desc_${id}`)}</td>
       <td>${select(`risk_impact_${id}`, ["Alto", "Medio", "Bajo"])}</td>
-      <td>${select(`risk_prob_${id}`, ["Alta", "Media", "Baja"])}</td>
-      <td>${textarea(`risk_mitigation_${id}`)}</td>
-      <td>${input(`risk_owner_${id}`)}</td>
       <td>${input(`risk_approver_${id}`)}</td>
-      <td>${input(`risk_due_${id}`, "date")}</td>
-      <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar riesgo" data-remove-row>X</button></td>
+      <td>${input(`risk_date_${id}`, "date")}</td>
+      <td>${input(`risk_obs_${id}`)}</td>
+      <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar bug aceptado" data-remove-row>X</button></td>
     </tr>
   `);
 }
@@ -461,13 +398,6 @@ function rowHasUserData(row) {
   return $$("input, textarea, select", row).some(hasUserValue);
 }
 
-function cycleHasUserData(card) {
-  return $$("input, textarea, select", card).some((control) => {
-    if (/^cycle_name_/.test(control.name || "")) return false;
-    return hasUserValue(control);
-  });
-}
-
 function fieldRows(sectionId) {
   return $$(".field", document.getElementById(sectionId)).map((field) => {
     const label = $("label", field)?.innerText.trim() || "";
@@ -476,43 +406,24 @@ function fieldRows(sectionId) {
   }).filter((row) => row[1] !== "");
 }
 
+function cellValue(td) {
+  const controls = $$("input, textarea, select", td);
+  if (!controls.length) return td.innerText.trim();
+  if (controls.length === 1) return controls[0].value;
+  return controls.map((control) => {
+    const label = control.closest("label")?.firstChild?.textContent.trim() || "";
+    return control.value ? `${label}: ${control.value}` : "";
+  }).filter(Boolean).join(" · ");
+}
+
 function tableRows(tableId) {
   const table = document.getElementById(tableId);
   const headers = $$("thead th", table).map((th) => th.innerText.trim()).filter(Boolean);
-  const rows = $$("tbody tr", table).map((tr) => {
-    const values = $$("td", tr).map((td) => {
-      if (td.classList.contains("row-actions")) return null;
-      const control = $("input, textarea, select", td);
-      return control ? control.value : td.innerText.trim();
-    }).filter((value) => value !== null);
-    return values;
-  }).filter((_, index) => rowHasUserData($$("tbody tr", table)[index]));
+  const rows = $$("tbody tr", table).map((tr) => $$("td", tr)
+    .filter((td) => !td.classList.contains("row-actions"))
+    .map(cellValue))
+    .filter((_, index) => rowHasUserData($$("tbody tr", table)[index]));
   return [headers, ...rows];
-}
-
-function cycleRows() {
-  const rows = [["Ciclo", "Nombre", "Fecha inicio", "Fecha fin", "Build probado", "Planeados", "Ejecutados", "Aprobados", "Fallidos", "Bloqueados", "Bugs", "Ejecucion", "Exito", "Observaciones"]];
-  $$(".cycle-card").forEach((card, index) => {
-    const id = card.dataset.cycle;
-    const row = [
-      `Ciclo ${index + 1}`,
-      $(`[name="cycle_name_${id}"]`)?.value || "",
-      $(`[name="cycle_start_${id}"]`)?.value || "",
-      $(`[name="cycle_end_${id}"]`)?.value || "",
-      $(`[name="cycle_build_${id}"]`)?.value || "",
-      numberValue(`cycle_planned_${id}`),
-      numberValue(`cycle_executed_${id}`),
-      numberValue(`cycle_passed_${id}`),
-      numberValue(`cycle_failed_${id}`),
-      numberValue(`cycle_blocked_${id}`),
-      numberValue(`cycle_bugs_${id}`),
-      $(`[name="cycle_execution_${id}"]`)?.value || "",
-      $(`[name="cycle_success_${id}"]`)?.value || "",
-      $(`[name="cycle_notes_${id}"]`)?.value || ""
-    ];
-    if (row.some((value, valueIndex) => valueIndex > 1 && String(value || "").trim() !== "" && value !== 0 && value !== "0.0%")) rows.push(row);
-  });
-  return rows;
 }
 
 function isUrl(value) {
@@ -535,15 +446,18 @@ function makeExportClone() {
   const clone = $("#qaForm").cloneNode(true);
   clone.classList.add("pdf-document");
   $$(".no-print, button", clone).forEach((node) => node.remove());
-  $$(".cycle-card", clone).forEach((card) => {
-    card.dataset.exportKeep = cycleHasUserData(card) ? "true" : "false";
-  });
   $$("tbody tr", clone).forEach((row) => {
     row.dataset.exportKeep = rowHasUserData(row) ? "true" : "false";
   });
   $$("input, textarea, select", clone).forEach((field) => {
     const rawValue = exportValue(field);
     const value = String(rawValue || "").trim();
+    // Celdas con varios controles (UAT): si el valor esta vacio se quita tambien su etiqueta.
+    const pairLabel = field.closest(".detail-pair label");
+    if (pairLabel && !value) {
+      pairLabel.remove();
+      return;
+    }
     const replacement = isUrl(value) ? document.createElement("a") : document.createElement("span");
     replacement.className = `pdf-value ${isUrl(value) ? "url" : ""}`;
     replacement.textContent = value;
@@ -557,9 +471,6 @@ function makeExportClone() {
   $$(".field", clone).forEach((field) => {
     const value = $(".pdf-value", field)?.textContent.trim() || "";
     if (!value) field.remove();
-  });
-  $$(".cycle-card", clone).forEach((card) => {
-    if (card.dataset.exportKeep !== "true") card.remove();
   });
   $$("tbody tr", clone).forEach((row) => {
     if (row.dataset.exportKeep !== "true") row.remove();
@@ -603,9 +514,9 @@ function addDashboardRows(target) {
   target.push(["Certificacion de software - Gerencia de Tecnologia", "", "", ""]);
   target.push(["Concepto recomendado", $("#decision").textContent, "Concepto emitido", $("#conceptoEmitido").value]);
   target.push(["Motivo del concepto", $("#decisionReason").textContent, "", ""]);
-  target.push(["Ejecucion total", $("#kpiExecution").textContent, "Exito total", $("#kpiSuccess").textContent]);
-  target.push(["Cobertura pruebas", $("#kpiTestCoverage").textContent, "Cobertura requisitos", $("#kpiCoverage").textContent]);
-  target.push(["Bugs criticos abiertos", $("#kpiCritical").textContent, "Ciclos cerrados", $("#kpiCycles").textContent]);
+  target.push(["Cobertura requisitos", $("#kpiCoverage").textContent, "Requisitos trazados", $("#kpiRequirements").textContent]);
+  target.push(["Casos de prueba", $("#kpiCases").textContent, "Ciclos ejecutados", $("#kpiCycles").textContent]);
+  target.push(["Bugs criticos abiertos", $("#kpiCritical").textContent, "Bugs altos abiertos", $("#kpiHigh").textContent]);
   target.push(["ID certificacion", currentCertificationId, "Version herramienta", APP_VERSION]);
 }
 
@@ -675,10 +586,21 @@ function rowsWithoutHeader(rows) {
   return rows.filter((row, index) => index > 0 && row.some((cell) => String(cell || "").trim()));
 }
 
-function tableDataFromSection(rows, headerLabel) {
-  const headerIndex = rows.findIndex((row) => normalizeText(row[0]) === normalizeText(headerLabel));
-  if (headerIndex < 0) return [];
-  return rows.slice(headerIndex + 1).filter((row) => row.some((cell) => String(cell || "").trim()));
+/** Ubica la fila de encabezados (por el texto de su primera celda) y devuelve encabezados normalizados y filas. */
+function tableFromSection(rows, firstHeaders) {
+  const wanted = firstHeaders.map(normalizeText);
+  const headerIndex = rows.findIndex((row) => wanted.includes(normalizeText(row[0])));
+  if (headerIndex < 0) return { headers: [], data: [] };
+  return {
+    headers: rows[headerIndex].map(normalizeText),
+    data: rows.slice(headerIndex + 1).filter((row) => row.some((cell) => String(cell || "").trim()))
+  };
+}
+
+/** Valor de la primera columna cuyo encabezado coincide con alguno de los nombres dados. */
+function columnValue(row, headers, names) {
+  const index = names.map(normalizeText).map((name) => headers.indexOf(name)).find((item) => item >= 0);
+  return index === undefined ? "" : row[index] ?? "";
 }
 
 function applyFieldRows(rows, mapping) {
@@ -692,15 +614,12 @@ function applyFieldRows(rows, mapping) {
   });
 }
 
-function rebuildDynamicAreas({ cycles = 2, requirements = 5, risks = 2 } = {}) {
-  $("#cycles").innerHTML = "";
+function rebuildDynamicAreas({ requirements = 1, risks = 2 } = {}) {
   $("#requirementsTable tbody").innerHTML = "";
   $("#risksTable tbody").innerHTML = "";
-  cycleSeq = 0;
   rowSeq = 0;
-  for (let index = 0; index < Math.max(2, cycles); index += 1) addCycle();
   for (let index = 0; index < Math.max(1, requirements); index += 1) addRequirement();
-  for (let index = 0; index < Math.max(2, risks); index += 1) addRisk();
+  for (let index = 0; index < Math.max(1, risks); index += 1) addRisk();
   buildDefects();
   buildTestTypes();
   buildEvidence();
@@ -715,17 +634,20 @@ function fillTableByStaticFirstColumn(tableId, rows, fillers) {
 }
 
 function importExcelRows(rows) {
+  // Se aceptan las etiquetas actuales y las de versiones anteriores (hasta 1.6.0).
   const generalMap = {
     "Fecha de certificacion": "fecha_certificacion",
     "Estado del documento": "estado_documento",
-    "Especialista responsable": "especialista_qa",
-    "Analistas de prueba": "analistas_prueba",
     "Equipo agil / Producto": "equipo_producto",
     "Release / Version produccion": "release",
+    "Build / Commit version aplicativo": "build",
     "Build / Commit certificado": "build",
     "Ambiente de pruebas": "ambiente",
-    "Version Front probada": "version_front",
-    "Version Back probada": "version_back"
+    "Coordinador": "aprobador_coordinador",
+    "Product Owner / Lider tecnico": "aprobador_po_lider",
+    "Responsable QA": "especialista_qa",
+    "Especialista responsable": "especialista_qa",
+    "Analistas de prueba": "analistas_prueba"
   };
   const alcanceMap = {
     "Objetivo de las pruebas": "objetivo",
@@ -734,27 +656,25 @@ function importExcelRows(rows) {
     "Dispositivos / navegadores / terminales": "dispositivos",
     "Insumos y datos de prueba": "insumos"
   };
+  const ciclosMap = {
+    "Cantidad de ciclos": "ciclos_cantidad",
+    "Link de los ciclos (Jira / Xray)": "ciclos_link"
+  };
   const riesgoMap = {
     "Link filtro de bugs Jira": "bugs_filter_url"
   };
   const conceptoMap = {
     "Justificacion y observaciones": "justificacion",
     "Coordinador responsable": "aprobador_coordinador",
-    "Especialista de calidad": "aprobador_especialista",
-    "Analista de calidad": "aprobador_analista_calidad",
     "Product Owner / Lider tecnico": "aprobador_po_lider"
   };
 
-  const cycleData = rowsWithoutHeader(findSectionRows(rows, "3. Ciclos de prueba"));
-  const requirementData = rowsWithoutHeader(findSectionRows(rows, "4. Historias, requisitos y trazabilidad"));
+  const cycleSection = findSectionRows(rows, "3. Ciclos de prueba");
+  const requirements = tableFromSection(findSectionRows(rows, "4. Historias, requisitos y trazabilidad"), ["ID requisito", "ID HU / Req."]);
   const riskSection = findSectionRows(rows, "7. Defectos aceptados y riesgo residual");
-  const riskData = tableDataFromSection(riskSection, "Bug / Riesgo");
+  const risks = tableFromSection(riskSection, ["ID bug", "Bug / Riesgo"]);
   $("#qaForm").reset();
-  rebuildDynamicAreas({
-    cycles: cycleData.length || 2,
-    requirements: requirementData.length || 5,
-    risks: riskData.length || 2
-  });
+  rebuildDynamicAreas({ requirements: requirements.data.length || 1, risks: risks.data.length || 1 });
   const idRow = rows.find((row) => normalizeText(row[0]) === "id certificacion");
   if (idRow && String(idRow[1] || "").trim()) currentCertificationId = String(idRow[1]).trim();
   const conceptRow = rows.find((row) => normalizeText(row[2]) === "concepto emitido");
@@ -764,38 +684,34 @@ function importExcelRows(rows) {
   applyFieldRows(findSectionRows(rows, "2. Objetivo, alcance y configuracion"), alcanceMap);
   applyFieldRows(riskSection, riesgoMap);
   applyFieldRows(findSectionRows(rows, "9. Criterios de salida y aprobaciones"), conceptoMap);
+  // Hasta 1.6.0 el punto 3 era una tabla con una fila por ciclo: se toma la cantidad de filas.
+  const legacyCycles = tableFromSection(cycleSection, ["Ciclo"]);
+  if (legacyCycles.headers.length) setByName("ciclos_cantidad", legacyCycles.data.length);
+  else applyFieldRows(cycleSection, ciclosMap);
 
-  cycleData.forEach((row, index) => {
-    const card = $$(".cycle-card")[index];
-    if (!card) return;
-    const id = card.dataset.cycle;
-    setByName(`cycle_name_${id}`, row[1]);
-    setByName(`cycle_start_${id}`, row[2]);
-    setByName(`cycle_end_${id}`, row[3]);
-    setByName(`cycle_build_${id}`, row[4]);
-    setByName(`cycle_planned_${id}`, row[5]);
-    setByName(`cycle_executed_${id}`, row[6]);
-    setByName(`cycle_passed_${id}`, row[7]);
-    setByName(`cycle_failed_${id}`, row[8]);
-    setByName(`cycle_blocked_${id}`, row[9]);
-    setByName(`cycle_bugs_${id}`, row[10]);
-    setByName(`cycle_notes_${id}`, row[13]);
-  });
-
-  requirementData.forEach((row, index) => {
+  requirements.data.forEach((row, index) => {
     const tableRow = $$("#requirementsTable tbody tr")[index];
     if (!tableRow) return;
-    setControlValue($("input[name^='req_id_']", tableRow), row[0]);
-    setControlValue($("textarea[name^='req_desc_']", tableRow), row[1]);
-    setControlValue($("select[name^='req_priority_']", tableRow), row[2]);
-    setControlValue($("input[name^='req_cases_']", tableRow), row[3]);
-    setControlValue($("input[name^='req_executed_']", tableRow), row[4]);
+    setControlValue($("input[name^='req_id_']", tableRow), columnValue(row, requirements.headers, ["ID requisito", "ID HU / Req."]));
+    setControlValue($("input[name^='req_hu_']", tableRow), columnValue(row, requirements.headers, ["HU"]));
+    setControlValue($("input[name^='req_cases_']", tableRow), columnValue(row, requirements.headers, ["IDs casos de prueba"]));
   });
 
-  fillTableByStaticFirstColumn("testTypesTable", findSectionRows(rows, "5. Tipos de prueba ejecutados"), (tableRow, row) => {
-    setControlValue($("select[name^='test_done_']", tableRow), row[1]);
-    setControlValue($("input[name^='test_result_']", tableRow), row[2]);
-    setControlValue($("input[name^='test_obs_']", tableRow), row[3]);
+  findSectionRows(rows, "5. Tipos de prueba ejecutados").slice(1).forEach((row) => {
+    const label = LEGACY_TEST_TYPE_LABELS[normalizeText(row[0])] || row[0];
+    const index = TEST_TYPES.findIndex((type) => normalizeText(type.label) === normalizeText(label));
+    if (index < 0) return;
+    setByName(`test_done_${index}`, row[1]);
+    setByName(`test_result_${index}`, row[2]);
+    const detail = String(row[3] || "");
+    if (TEST_TYPES[index].detail === "uat") {
+      setByName("test_uat_date", (detail.match(/Fecha:\s*([0-9-]+)/i) || [])[1] || "");
+      setByName("test_uat_approver", (detail.match(/Aprobador:\s*([^·]+)/i) || [])[1] || "");
+    } else if (TEST_TYPES[index].detail === "platforms") {
+      setByName("test_platforms", detail);
+    } else {
+      setByName(`test_obs_${index}`, detail);
+    }
   });
 
   fillTableByStaticFirstColumn("defectsTable", findSectionRows(rows, "6. Gestion de defectos"), (tableRow, row) => {
@@ -806,19 +722,15 @@ function importExcelRows(rows) {
     setControlValue($("input[name^='def_obs_']", tableRow), row[6]);
   });
 
-  riskData.forEach((row, index) => {
+  risks.data.forEach((row, index) => {
     const tableRow = $$("#risksTable tbody tr")[index];
     if (!tableRow) return;
-    setControlValue($("input[name^='risk_id_']", tableRow), row[0]);
-    setControlValue($("select[name^='risk_cycle_']", tableRow), row[1]);
-    setControlValue($("select[name^='risk_severity_']", tableRow), row[2]);
-    setControlValue($("textarea[name^='risk_desc_']", tableRow), row[3]);
-    setControlValue($("select[name^='risk_impact_']", tableRow), row[4]);
-    setControlValue($("select[name^='risk_prob_']", tableRow), row[5]);
-    setControlValue($("textarea[name^='risk_mitigation_']", tableRow), row[6]);
-    setControlValue($("input[name^='risk_owner_']", tableRow), row[7]);
-    setControlValue($("input[name^='risk_approver_']", tableRow), row[8]);
-    setControlValue($("input[name^='risk_due_']", tableRow), row[9]);
+    setControlValue($("input[name^='risk_id_']", tableRow), columnValue(row, risks.headers, ["ID bug", "Bug / Riesgo"]));
+    setControlValue($("textarea[name^='risk_desc_']", tableRow), columnValue(row, risks.headers, ["Descripcion"]));
+    setControlValue($("select[name^='risk_impact_']", tableRow), columnValue(row, risks.headers, ["Impacto"]));
+    setControlValue($("input[name^='risk_approver_']", tableRow), columnValue(row, risks.headers, ["Aceptado por", "Aprobador"]));
+    setControlValue($("input[name^='risk_date_']", tableRow), columnValue(row, risks.headers, ["Fecha de aceptacion", "Fecha compromiso"]));
+    setControlValue($("input[name^='risk_obs_']", tableRow), columnValue(row, risks.headers, ["Observaciones", "Mitigacion"]));
   });
 
   fillTableByStaticFirstColumn("evidenceTable", findSectionRows(rows, "8. Evidencias y subtareas Jira"), (tableRow, row) => {
@@ -847,7 +759,7 @@ async function excelRowsFromFile(file) {
 
 function formHasUserData() {
   return $$("#qaForm input, #qaForm textarea, #qaForm select").some((control) => {
-    if (/^cycle_name_/.test(control.name || "") || control.name === "estado_documento") return false;
+    if (control.name === "estado_documento") return false;
     return hasUserValue(control);
   });
 }
@@ -915,86 +827,55 @@ async function importExcelFiles(files, { preserveCurrent = false } = {}) {
 }
 
 function recalc() {
-  let planned = 0;
-  let executed = 0;
-  let passed = 0;
-  let closedCycles = 0;
-  let cycleBugsTotal = 0;
-  const inconsistentCycles = [];
-  const totalCycles = $$(".cycle-card").length;
+  // Punto 3: solo cantidad de ciclos y enlace.
+  const cycles = numberValue("ciclos_cantidad");
+  const cyclesLink = String($("[name='ciclos_link']")?.value || "").trim();
 
-  $$(".cycle-card").forEach((card, cycleIndex) => {
-    const id = card.dataset.cycle;
-    const cyclePlanned = numberValue(`cycle_planned_${id}`);
-    const cycleExecuted = numberValue(`cycle_executed_${id}`);
-    const cyclePassed = numberValue(`cycle_passed_${id}`);
-    const cycleFailed = numberValue(`cycle_failed_${id}`);
-    cycleBugsTotal += numberValue(`cycle_bugs_${id}`);
-    if (cycleExecuted > cyclePlanned || cyclePassed + cycleFailed > cycleExecuted) inconsistentCycles.push(cycleIndex + 1);
-    planned += cyclePlanned;
-    executed += cycleExecuted;
-    passed += cyclePassed;
-    const execution = cyclePlanned ? cycleExecuted / cyclePlanned : 0;
-    const success = cycleExecuted ? cyclePassed / cycleExecuted : 0;
-    $(`[name="cycle_execution_${id}"]`).value = pct(execution);
-    $(`[name="cycle_success_${id}"]`).value = pct(success);
-    if ($(`[name="cycle_end_${id}"]`).value) closedCycles += 1;
-  });
-
-  const requirementRows = $$("#requirementsTable tbody tr");
+  // Punto 4: un requisito esta cubierto si tiene al menos un ID de caso de prueba.
   let filledRequirements = 0;
-  let requirementCases = 0;
-  let requirementExecuted = 0;
-  let inconsistentRequirements = 0;
-  requirementRows.forEach((row) => {
-    const idInput = $("input[name^='req_id_']", row);
-    const casesInput = $("input[name^='req_cases_']", row);
-    const executedInput = $("input[name^='req_executed_']", row);
-    const coverageInput = $("input[name^='req_coverage_']", row);
-    const cases = Number(casesInput.value || 0);
-    const reqExecuted = Number(executedInput.value || 0);
-    if (reqExecuted > cases) inconsistentRequirements += 1;
-    coverageInput.value = pct(cases ? reqExecuted / cases : 0);
-    if (idInput.value.trim() || cases > 0 || reqExecuted > 0) {
-      filledRequirements += 1;
-      requirementCases += cases;
-      requirementExecuted += reqExecuted;
-    }
+  let coveredRequirements = 0;
+  let totalCases = 0;
+  $$("#requirementsTable tbody tr").forEach((row) => {
+    const reqId = $("input[name^='req_id_']", row).value.trim();
+    const hu = $("input[name^='req_hu_']", row).value.trim();
+    const caseIds = parseCaseIds($("input[name^='req_cases_']", row).value);
+    const filled = Boolean(reqId || hu || caseIds.length);
+    $("input[name^='req_count_']", row).value = String(caseIds.length);
+    $("input[name^='req_status_']", row).value = filled ? (caseIds.length ? "Cubierto" : "Sin casos") : "";
+    if (!filled) return;
+    filledRequirements += 1;
+    totalCases += caseIds.length;
+    if (caseIds.length) coveredRequirements += 1;
   });
-  const reqCoverage = requirementCases ? requirementExecuted / requirementCases : 0;
+  const reqCoverage = filledRequirements ? coveredRequirements / filledRequirements : 0;
 
+  // Punto 6: abiertos = encontrados + reabiertos - cerrados.
   let criticalOpen = 0;
   let highOpen = 0;
-  let classifiedBugs = 0;
   $$("#defectsTable tbody tr").forEach((row, index) => {
     const found = numberValue(`def_found_${index}`);
     const closed = numberValue(`def_closed_${index}`);
     const reopened = numberValue(`def_reopened_${index}`);
     const open = Math.max(found + reopened - closed, 0);
-    classifiedBugs += found;
     $(`[name="def_open_${index}"]`).value = open;
     if (index === 0) criticalOpen = open;
     if (index === 1) highOpen = open;
   });
-  // v1.5: los bugs de los ciclos ya no se cuentan como criticos; solo se exige que esten clasificados en la seccion 6.
-  const unclassifiedBugs = cycleBugsTotal > classifiedBugs;
 
-  const executionRate = planned ? executed / planned : 0;
-  const successRate = executed ? passed / executed : 0;
-  const testCoverage = planned ? requirementCases / planned : 0;
-  $("#kpiExecution").textContent = pct(executionRate);
-  $("#kpiSuccess").textContent = pct(successRate);
-  $("#kpiTestCoverage").textContent = pct(testCoverage);
   $("#kpiCoverage").textContent = pct(reqCoverage);
+  $("#kpiRequirements").textContent = `${coveredRequirements}/${filledRequirements}`;
+  $("#kpiCases").textContent = String(totalCases);
   $("#kpiCritical").textContent = String(criticalOpen);
-  $("#kpiCycles").textContent = `${closedCycles}/${totalCycles}`;
-  setKpiStatus("#kpiExecution", executionRate >= 1 ? "ok" : executionRate >= .95 ? "warn" : "bad");
-  setKpiStatus("#kpiSuccess", successRate >= .95 ? "ok" : successRate > 0 ? "warn" : "bad");
-  setKpiStatus("#kpiTestCoverage", testCoverage >= 1 ? "ok" : testCoverage >= .95 ? "warn" : "bad");
-  setKpiStatus("#kpiCoverage", reqCoverage >= 1 ? "ok" : reqCoverage >= .95 ? "warn" : "bad");
+  $("#kpiHigh").textContent = String(highOpen);
+  $("#kpiCycles").textContent = String(cycles);
+  setKpiStatus("#kpiCoverage", filledRequirements && reqCoverage >= 1 ? "ok" : reqCoverage >= .8 ? "warn" : "bad");
+  setKpiStatus("#kpiRequirements", filledRequirements && coveredRequirements === filledRequirements ? "ok" : coveredRequirements ? "warn" : "bad");
+  setKpiStatus("#kpiCases", totalCases > 0 ? "ok" : "bad");
   setKpiStatus("#kpiCritical", criticalOpen === 0 ? "ok" : "bad");
-  setKpiStatus("#kpiCycles", closedCycles === totalCycles ? "ok" : closedCycles > 0 ? "warn" : "bad");
+  setKpiStatus("#kpiHigh", highOpen === 0 ? "ok" : "bad");
+  setKpiStatus("#kpiCycles", cycles >= 1 ? "ok" : "bad");
 
+  // Punto 8: subtareas Jira. "Documentacion y testware" (indice 3) puede quedar Pendiente o En ejecucion.
   const evidencePending = $$("select[name^='ev_status_']").some((item) => item.name !== "ev_status_3" && item.value === "Pendiente");
   const requiredSubtasksComplete = [0, 1, 2, 3].every((index) => {
     const name = $(`[name="ev_jira_name_${index}"]`)?.value.trim();
@@ -1002,58 +883,64 @@ function recalc() {
     if (index === 3) return Boolean(name) && ["Completado", "En ejecucion", "Pendiente"].includes(status);
     return Boolean(name) && status === "Completado";
   });
-  const mandatoryTestTypesComplete = $$("#testTypesTable tbody tr").slice(0, 3).every((row) => $("select[name^='test_done_']", row)?.value === "Si");
-  const riskWithoutApprover = $$("#risksTable tbody tr").some((row) => {
-    const hasRisk = $("input[name^='risk_id_']", row).value.trim() || $("textarea[name^='risk_desc_']", row).value.trim();
+
+  // Punto 5: tipos obligatorios y detalle de E2E / UAT.
+  const mandatoryTestTypesComplete = TEST_TYPES.every((type, index) => !type.required || $(`[name="test_done_${index}"]`)?.value === "Si");
+  const e2eWithoutPlatforms = $(`[name="test_done_${E2E_INDEX}"]`)?.value === "Si" && !$("[name='test_platforms']")?.value.trim();
+  const uatIncomplete = $(`[name="test_done_${UAT_INDEX}"]`)?.value === "Si"
+    && (!$("[name='test_uat_date']")?.value || !$("[name='test_uat_approver']")?.value.trim());
+
+  // Punto 7: cada bug aceptado necesita quien lo acepto y la fecha.
+  const acceptedWithoutApproval = $$("#risksTable tbody tr").filter((row) => {
+    const hasBug = $("input[name^='risk_id_']", row).value.trim() || $("textarea[name^='risk_desc_']", row).value.trim();
     const approver = $("input[name^='risk_approver_']", row).value.trim();
-    return hasRisk && !approver;
-  });
+    const date = $("input[name^='risk_date_']", row).value;
+    return hasBug && (!approver || !date);
+  }).length;
 
   const checks = {
-    execution: executionRate >= 1,
-    success: successRate >= .95,
     critical: criticalOpen <= 0,
     high: highOpen <= 0,
-    trace: reqCoverage >= .95 && filledRequirements > 0,
+    trace: filledRequirements > 0 && coveredRequirements === filledRequirements,
+    testTypes: mandatoryTestTypesComplete,
     subtasks: requiredSubtasksComplete,
-    testTypes: mandatoryTestTypesComplete
+    accepted: acceptedWithoutApproval === 0
   };
 
   const reasons = [];
-  if (!checks.execution) reasons.push("ejecucion de pruebas menor al 100%");
-  if (!checks.success) reasons.push("tasa de exito menor al 95%");
   if (!checks.critical) reasons.push("existen bugs criticos abiertos");
-  if (!checks.high) reasons.push("existen defectos altos abiertos");
-  if (!checks.trace) reasons.push("cobertura de requisitos menor al 95% o sin requisitos diligenciados");
+  if (!checks.high) reasons.push("existen bugs altos abiertos");
+  if (!checks.trace) {
+    reasons.push(filledRequirements
+      ? `${filledRequirements - coveredRequirements} requisito(s) sin casos de prueba asociados`
+      : "no hay requisitos diligenciados");
+  }
+  if (!checks.testTypes) reasons.push("faltan tipos de prueba obligatorios: Funcionales, Regresivas y End to end");
   if (!checks.subtasks) reasons.push("faltan subtareas Jira obligatorias; Documentacion y testware puede quedar Pendiente o En ejecucion");
-  if (!checks.testTypes) reasons.push("faltan tipos de prueba obligatorios: Funcional, Integracion y Regresion");
-  if (closedCycles !== totalCycles) reasons.push("hay ciclos sin fecha fin");
+  if (!checks.accepted) reasons.push(`${acceptedWithoutApproval} bug(s) aceptado(s) sin quien lo acepto o sin fecha`);
   if (evidencePending) reasons.push("hay evidencias pendientes");
-  if (riskWithoutApprover) reasons.push("hay riesgos o defectos aceptados sin aprobador");
-  if (unclassifiedBugs) reasons.push(`los ciclos reportan ${cycleBugsTotal} bugs pero la seccion 6 solo clasifica ${classifiedBugs}`);
-  if (inconsistentCycles.length) reasons.push(`datos inconsistentes en ciclo ${inconsistentCycles.join(", ")} (ejecutados mayor a planeados o aprobados + fallidos mayor a ejecutados)`);
-  if (inconsistentRequirements) reasons.push(`${inconsistentRequirements} requisito(s) con mas casos ejecutados que disenados`);
+  if (cycles < 1) reasons.push("no se registro la cantidad de ciclos");
+  if (!cyclesLink) reasons.push("falta el link de los ciclos");
+  if (e2eWithoutPlatforms) reasons.push("las pruebas End to end no indican las plataformas integradas");
+  if (uatIncomplete) reasons.push("UAT y aceptacion sin fecha o sin aprobador");
 
-  $("#critExecution").textContent = checks.execution ? "Si" : "No";
-  $("#critSuccess").textContent = checks.success ? "Si" : "No";
-  $("#critCritical").textContent = checks.critical ? "Si" : "No";
-  $("#critHigh").textContent = checks.high ? "Si" : "No";
-  $("#critTrace").textContent = checks.trace ? "Si" : "No";
-  $("#critSubtasks").textContent = checks.subtasks ? "Si" : "No";
   Object.entries({
-    critExecution: checks.execution,
-    critSuccess: checks.success,
     critCritical: checks.critical,
     critHigh: checks.high,
     critTrace: checks.trace,
-    critSubtasks: checks.subtasks
-  }).forEach(([id, ok]) => setStatus($(`#${id}`).closest(".criterion"), ok));
+    critTestTypes: checks.testTypes,
+    critSubtasks: checks.subtasks,
+    critAccepted: checks.accepted
+  }).forEach(([id, ok]) => {
+    $(`#${id}`).textContent = ok ? "Si" : "No";
+    setStatus($(`#${id}`).closest(".criterion"), ok);
+  });
 
   let concept = "GO CONDICIONADO";
-  if (checks.execution && checks.success && checks.critical && checks.high && checks.trace && checks.subtasks && checks.testTypes && closedCycles === totalCycles && !evidencePending && !riskWithoutApprover && !unclassifiedBugs && !inconsistentCycles.length && !inconsistentRequirements) {
+  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= 1 && cyclesLink && !e2eWithoutPlatforms && !uatIncomplete) {
     concept = "GO";
   }
-  if (!checks.critical || !checks.high || evidencePending || !checks.subtasks || !checks.testTypes || riskWithoutApprover) {
+  if (!checks.critical || !checks.high || !checks.testTypes || !checks.subtasks || !checks.accepted || evidencePending) {
     concept = "NO GO";
   }
   const decision = $("#decision");
@@ -1067,7 +954,7 @@ function recalc() {
   if ($$(".required-missing").length) validateRequiredFields({ show: true });
 }
 
-const dynamicScopes = ".cycle-card, #requirementsTable, #risksTable";
+const dynamicScopes = "#requirementsTable, #risksTable";
 
 function editableControls(root) {
   return $$("input, textarea, select", root).filter((control) => control.name && !control.readOnly);
@@ -1075,6 +962,7 @@ function editableControls(root) {
 
 // Formato 2: las filas dinamicas se guardan por posicion, no por nombre interno,
 // para que el borrador se restaure igual sin importar el orden en que se agregaron filas.
+// Formato 3 (1.7.0): campos por nombre y filas dinamicas (requisitos, bugs aceptados) por posicion.
 function serialize() {
   const fields = {};
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((field) => {
@@ -1082,26 +970,53 @@ function serialize() {
     fields[field.name] = field.value;
   });
   return {
-    format: 2,
+    format: 3,
     appVersion: APP_VERSION,
     certificationId: currentCertificationId,
     fields,
-    cycles: $$(".cycle-card").map((card) => editableControls(card).map((control) => control.value)),
     requirements: $$("#requirementsTable tbody tr").map((row) => editableControls(row).map((control) => control.value)),
     risks: $$("#risksTable tbody tr").map((row) => editableControls(row).map((control) => control.value))
   };
 }
 
+/** Convierte un borrador de 1.6.0 o anterior (formato 2) al formato 3. */
+function migrateDraftV2(data) {
+  // Tipos de prueba: indice anterior -> indice actual (Integracion y Datos/Reconciliacion ya no existen).
+  const typeIndex = { 0: 0, 2: 1, 3: 2, 4: 3, 9: 4, 5: 5, 6: 6, 7: 7 };
+  const fields = {};
+  Object.entries(data.fields || {}).forEach(([name, value]) => {
+    const match = name.match(/^test_(done|result|obs)_(\d+)$/);
+    if (!match) {
+      fields[name] = value;
+      return;
+    }
+    const target = typeIndex[match[2]];
+    if (target === undefined) return;
+    if (match[1] === "obs" && target === E2E_INDEX) fields.test_platforms = value;
+    else if (match[1] !== "obs" || ![E2E_INDEX, UAT_INDEX].includes(target)) fields[`test_${match[1]}_${target}`] = value;
+  });
+  if (data.cycles?.length && !fields.ciclos_cantidad) fields.ciclos_cantidad = String(data.cycles.length);
+  return {
+    format: 3,
+    certificationId: data.certificationId,
+    fields,
+    // Antes: [id, descripcion, prioridad, casos, ejecutados] -> ahora: [id, HU, IDs de casos].
+    requirements: (data.requirements || []).map((values) => [values[0] || "", "", ""]),
+    // Antes: [id, ciclo, severidad, descripcion, impacto, probabilidad, mitigacion, responsable, aprobador, fecha].
+    risks: (data.risks || []).map((values) => [values[0] || "", values[3] || "", values[4] || "", values[8] || "", values[9] || "", values[6] || ""])
+  };
+}
+
 function applyData(data) {
-  if (!data || data.format !== 2) {
+  if (data?.format === 2) data = migrateDraftV2(data);
+  if (!data || data.format !== 3) {
     applyLegacyData(data || {});
     return;
   }
   $("#qaForm").reset();
   rebuildDynamicAreas({
-    cycles: data.cycles?.length || 2,
     requirements: data.requirements?.length || 1,
-    risks: data.risks?.length || 2
+    risks: data.risks?.length || 1
   });
   currentCertificationId = data.certificationId || currentCertificationId;
   Object.entries(data.fields || {}).forEach(([name, value]) => {
@@ -1117,7 +1032,6 @@ function applyData(data) {
       });
     });
   };
-  fillGroup($$(".cycle-card"), data.cycles);
   fillGroup($$("#requirementsTable tbody tr"), data.requirements);
   fillGroup($$("#risksTable tbody tr"), data.risks);
   applyRolePermissions();
@@ -1125,13 +1039,13 @@ function applyData(data) {
 }
 
 function applyLegacyData(data) {
-  while ($$(".cycle-card").length < (data.cycles || 2)) addCycle();
+  // Formato 1 (versiones muy antiguas): campos sueltos por nombre; se restauran los que aun existen.
   while ($$("#requirementsTable tbody tr").length < (data.requirements || 1)) addRequirement();
-  while ($$("#risksTable tbody tr").length < (data.risks || 2)) addRisk();
+  while ($$("#risksTable tbody tr").length < (data.risks || 1)) addRisk();
   currentCertificationId = data.certificationId || currentCertificationId;
   Object.entries(data).forEach(([name, value]) => {
     const field = $(`[name="${CSS.escape(name)}"]`);
-    if (field) field.value = value;
+    if (field && typeof value === "string") field.value = value;
   });
   applyRolePermissions();
   recalc();
@@ -1148,13 +1062,7 @@ function collectMetrics() {
     open: numberValue(`def_open_${index}`),
     accepted: numberValue(`def_accepted_${index}`)
   }));
-  const cyclesExecuted = $$(".cycle-card").filter((card) => numberValue(`cycle_executed_${card.dataset.cycle}`) > 0).length;
-  const casesExecuted = $$(".cycle-card").reduce((total, card) => total + numberValue(`cycle_executed_${card.dataset.cycle}`), 0);
-  const stories = $$("#requirementsTable tbody tr").filter((row) => {
-    const id = $("input[name^='req_id_']", row)?.value.trim();
-    const desc = $("textarea[name^='req_desc_']", row)?.value.trim();
-    return id || desc;
-  }).length;
+  const [, stories] = $("#kpiRequirements").textContent.split("/").map(Number);
   const bugsTotal = defectTotals.reduce((total, item) => total + item.found, 0);
   const reopenedTotal = defectTotals.reduce((total, item) => total + item.reopened, 0);
   const status = $("[name='estado_documento']")?.value || "";
@@ -1163,15 +1071,13 @@ function collectMetrics() {
   return {
     status,
     concept,
-    cyclesExecuted,
-    casesExecuted,
-    stories,
+    // Se conservan los nombres de las claves para no romper la base de estadisticas existente.
+    cyclesExecuted: numberValue("ciclos_cantidad"),
+    casesExecuted: Number($("#kpiCases").textContent) || 0,
+    stories: stories || 0,
     bugsTotal,
     reopenedTotal,
     defectTotals,
-    executionCoverage: numericPercent($("#kpiExecution").textContent),
-    successCoverage: numericPercent($("#kpiSuccess").textContent),
-    testCoverage: numericPercent($("#kpiTestCoverage").textContent),
     requirementCoverage,
     approvedCoverage: ["Aprobado", "Cerrado"].includes(status) ? requirementCoverage : 0
   };
@@ -1372,7 +1278,7 @@ function offerAutosaveRecovery() {
 function resetFormState() {
   clearTimeout(autosaveTimer);
   $("#qaForm").reset();
-  rebuildDynamicAreas({ cycles: 2, requirements: 1, risks: 2 });
+  rebuildDynamicAreas({ requirements: 1, risks: 1 });
   currentCertificationId = `CERT-${Date.now().toString(36).toUpperCase()}`;
   clearRequiredState();
   recalc();
@@ -1393,11 +1299,12 @@ function exportLegacyExcel() {
     <h1>Certificacion de software - Gerencia de Tecnologia</h1>
     <table>
       <tr><th>Concepto recomendado</th><td class="kpi">${$("#decision").textContent}</td></tr>
-      <tr><th>Ejecucion total</th><td>${$("#kpiExecution").textContent}</td></tr>
-      <tr><th>Exito total</th><td>${$("#kpiSuccess").textContent}</td></tr>
-      <tr><th>Cobertura pruebas</th><td>${$("#kpiTestCoverage").textContent}</td></tr>
       <tr><th>Cobertura requisitos</th><td>${$("#kpiCoverage").textContent}</td></tr>
-      <tr><th>Bugs</th><td>${$("#kpiCritical").textContent}</td></tr>
+      <tr><th>Requisitos trazados</th><td>${$("#kpiRequirements").textContent}</td></tr>
+      <tr><th>Casos de prueba</th><td>${$("#kpiCases").textContent}</td></tr>
+      <tr><th>Bugs criticos abiertos</th><td>${$("#kpiCritical").textContent}</td></tr>
+      <tr><th>Bugs altos abiertos</th><td>${$("#kpiHigh").textContent}</td></tr>
+      <tr><th>Ciclos ejecutados</th><td>${$("#kpiCycles").textContent}</td></tr>
     </table>
     ${(stampSelectValues(), ["general","alcance","ciclos","trazabilidad","tipos","defectos","riesgos","evidencias","concepto"]).map((id) => {
       const section = document.getElementById(id).cloneNode(true);
@@ -1548,7 +1455,7 @@ async function exportExcel() {
     addDashboardRows(rows);
     addSectionRows(rows, "1. Informacion general", fieldGridRows("general"));
     addSectionRows(rows, "2. Objetivo, alcance y configuracion", fieldGridRows("alcance"));
-    addSectionRows(rows, "3. Ciclos de prueba", cycleRows());
+    addSectionRows(rows, "3. Ciclos de prueba", fieldGridRows("ciclos"));
     addSectionRows(rows, "4. Historias, requisitos y trazabilidad", tableRows("requirementsTable"));
     addSectionRows(rows, "5. Tipos de prueba ejecutados", tableRows("testTypesTable"));
     addSectionRows(rows, "6. Gestion de defectos", tableRows("defectsTable"));
@@ -1633,7 +1540,7 @@ async function confirmPdfExport() {
     image: { type: "jpeg", quality: 0.96 },
     html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", width: 1040, windowWidth: 1040 },
     jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cycle-card", ".kpi", ".criterion", ".print-note", ".certificate-footer"] }
+    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer"] }
   };
   let saved = false;
   let result = { savedToFolder: false };
@@ -1668,7 +1575,7 @@ async function confirmPdfExport() {
 }
 
 function clearForm() {
-  if (!confirm("Desea limpiar el formulario? Se eliminaran tambien los ciclos, requisitos y riesgos agregados.")) return;
+  if (!confirm("Desea limpiar el formulario? Se eliminaran tambien los requisitos y bugs aceptados agregados.")) return;
   resetFormState();
   if (autosaveKey()) localStorage.removeItem(autosaveKey());
   applyRolePermissions();
@@ -1693,7 +1600,6 @@ document.addEventListener("click", (event) => {
     recalc();
   }
 });
-$("#addCycle").addEventListener("click", () => addCycle());
 $("#addRequirement").addEventListener("click", addRequirement);
 $("#addRisk").addEventListener("click", addRisk);
 $("#btnPdf").addEventListener("click", openPdfPreview);
@@ -1717,13 +1623,7 @@ $("#loginUser").addEventListener("keydown", (event) => {
 });
 window.addEventListener("beforeprint", preparePrint);
 
-addCycle({ status: "Cerrado" });
-addCycle({ status: "En ejecucion" });
-addRequirement();
-buildTestTypes();
-buildDefects();
-for (let i = 0; i < 2; i += 1) addRisk();
-buildEvidence();
+rebuildDynamicAreas({ requirements: 1, risks: 1 });
 recalc();
 restoreSession();
 initSiteNav({ page: "acta", onLogout: logout });

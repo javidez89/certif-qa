@@ -36,7 +36,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.6.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.7.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -91,17 +91,17 @@
         <h2>3. Diligenciar el acta</h2>
         <p>El acta tiene 9 secciones. Los campos obligatorios se marcan en rojo si faltan al exportar.</p>
         <ol class="sections-list">
-          <li><strong>Información general:</strong> fecha, estado del documento, release, equipo, ambiente, versiones y responsables.</li>
+          <li><strong>Información general:</strong> fecha, estado del documento, equipo, release, build / commit de la versión del aplicativo, ambiente y responsables: Coordinador, Product Owner / Líder técnico, Responsable QA y analistas de prueba.</li>
           <li><strong>Objetivo, alcance y configuración:</strong> qué se probó, qué quedó fuera e insumos usados.</li>
-          <li><strong>Ciclos de prueba:</strong> de 2 a 3 ciclos con fechas, build, casos planeados, ejecutados, exitosos, fallidos y bugs.</li>
-          <li><strong>Historias, requisitos y trazabilidad:</strong> mínimo una historia, con casos diseñados y ejecutados.</li>
-          <li><strong>Tipos de prueba ejecutados:</strong> Funcional, Integración y Regresión son obligatorios.</li>
+          <li><strong>Ciclos de prueba:</strong> la cantidad de ciclos ejecutados y el link donde está su detalle (Jira / Xray).</li>
+          <li><strong>Historias, requisitos y trazabilidad:</strong> por cada requisito, su ID, la HU y los IDs de los casos de prueba que lo cubren, separados por coma (por ejemplo <code>QA-301, QA-302</code>). El número de casos y el estado (Cubierto / Sin casos) se calculan solos. Mínimo un requisito.</li>
+          <li><strong>Tipos de prueba ejecutados:</strong> Funcionales, Regresivas, End to end, UAT y aceptación, Automatización y No funcionales (rendimiento, seguridad y compatibilidad). Funcionales, Regresivas y End to end son obligatorios (marcados con *). En End to end se indican las plataformas integradas; en UAT, la fecha y el aprobador.</li>
           <li><strong>Gestión de defectos:</strong> bugs encontrados, cerrados, reabiertos y aceptados por severidad. Los abiertos se calculan solos.</li>
-          <li><strong>Defectos aceptados y riesgo residual:</strong> cada riesgo debe tener aprobador.</li>
+          <li><strong>Defectos aceptados y riesgo residual:</strong> bugs que se liberan abiertos: ID, descripción, impacto, quién lo aceptó, fecha de aceptación y observaciones.</li>
           <li><strong>Evidencias y subtareas Jira:</strong> enlaces y estado de cada subtarea.</li>
-          <li><strong>Criterios de salida y aprobaciones:</strong> resumen de criterios, justificación y firmas.</li>
+          <li><strong>Criterios de salida y aprobaciones:</strong> resumen de criterios y justificación. Los responsables se registran en el punto 1.</li>
         </ol>
-        <p>Usa <strong>Agregar ciclo</strong>, <strong>Agregar requisito</strong> y <strong>Agregar riesgo</strong> para sumar filas, y el botón <strong>X</strong> de cada fila para quitarla.</p>
+        <p>Usa <strong>Agregar requisito</strong> y <strong>Agregar bug aceptado</strong> para sumar filas, y el botón <strong>X</strong> de cada fila para quitarla.</p>
       </section>
 
       <section id="concepto">
@@ -110,18 +110,18 @@
         <div class="concept-cards">
           <div class="concept-card go">
             <strong>GO</strong>
-            <p>Se cumplen todos los criterios: ejecución 100 %, éxito de al menos 95 %, cobertura de requisitos de al menos 95 %, sin bugs críticos ni altos abiertos, todos los ciclos con fecha fin, subtareas Jira y tipos de prueba obligatorios completos, sin evidencias pendientes, riesgos con aprobador y datos consistentes.</p>
+            <p>Se cumplen todos los criterios: sin bugs críticos ni altos abiertos, todos los requisitos con al menos un caso de prueba, tipos de prueba obligatorios ejecutados, subtareas Jira completas, sin evidencias pendientes, bugs aceptados con quién los aceptó y fecha, cantidad y link de ciclos, plataformas en End to end y, si hubo UAT, su fecha y aprobador.</p>
           </div>
           <div class="concept-card conditional">
             <strong>GO CONDICIONADO</strong>
-            <p>No hay bloqueos, pero falta algo para el GO: por ejemplo ejecución menor al 100 %, éxito o cobertura bajo el 95 %, ciclos sin fecha fin, bugs de ciclo sin clasificar en la sección 6 o datos inconsistentes.</p>
+            <p>No hay bloqueos, pero falta algo para el GO: por ejemplo requisitos sin casos de prueba, falta la cantidad o el link de los ciclos, End to end sin plataformas o UAT sin fecha o aprobador.</p>
           </div>
           <div class="concept-card nogo">
             <strong>NO GO</strong>
-            <p>Hay al menos un bloqueo: bugs críticos o altos abiertos, evidencias pendientes, subtareas Jira obligatorias incompletas, tipos de prueba obligatorios sin ejecutar o riesgos sin aprobador.</p>
+            <p>Hay al menos un bloqueo: bugs críticos o altos abiertos, tipos de prueba obligatorios sin ejecutar, subtareas Jira obligatorias incompletas, evidencias pendientes o bugs aceptados sin quién los aceptó o sin fecha.</p>
           </div>
         </div>
-        <p class="note">Datos inconsistentes son, por ejemplo, más casos ejecutados que planeados, o exitosos más fallidos mayor que ejecutados. La subtarea <em>Documentación y testware</em> puede quedar Pendiente o En ejecución sin bloquear.</p>
+        <p class="note">Los indicadores de arriba muestran la cobertura de requisitos, los requisitos trazados, el total de casos de prueba, los bugs críticos y altos abiertos y los ciclos ejecutados. La subtarea <em>Documentación y testware</em> puede quedar Pendiente o En ejecución sin bloquear.</p>
       </section>
 
       <section id="aprobar">
@@ -129,7 +129,7 @@
         <p>Solo Administrador y Coordinador pueden poner el acta en <strong>Aprobado</strong> o <strong>Cerrado</strong>. Para exportarla en esos estados se exige:</p>
         <ul>
           <li>Seleccionar el <strong>concepto emitido</strong> (GO, GO CONDICIONADO o NO GO).</li>
-          <li>Diligenciar el <strong>coordinador responsable</strong> o el <strong>especialista de calidad</strong> que aprueba.</li>
+          <li>Diligenciar el <strong>Coordinador</strong> en el punto 1.</li>
           <li>Escribir una <strong>justificación</strong> si el concepto emitido es distinto del recomendado.</li>
         </ul>
       </section>
@@ -190,7 +190,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.6.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.7.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>
