@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <meta name="description" content="Acta de certificación de software QA de la Gerencia de Tecnología: concepto GO / NO GO, exportación PDF y Excel, y estadísticas.">
+  <title>Certificación QA | Gerencia de Tecnología</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body class="has-site-nav" data-page="inicio">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="acta" href="app.html">Acta</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="landing-hero">
+      <div class="landing-hero-inner">
+        <p class="eyebrow">Gerencia de Tecnología · Control de calidad</p>
+        <h1>Certificación de software QA</h1>
+        <p class="lead">Formaliza el cierre de pruebas de cada release en un acta única: cobertura, defectos, riesgo residual y aprobaciones, con el concepto <strong>GO / GO CONDICIONADO / NO GO</strong> calculado automáticamente.</p>
+        <div class="hero-actions">
+          <a class="btn primary big" id="ctaIngresar" href="app.html">Ingresar al acta</a>
+          <a class="btn ghost big" href="manual.html">Ver manual de uso</a>
+        </div>
+        <p class="hero-note">Versión <span data-app-version>1.6.0</span> · Funciona en Chrome y Edge, incluso sin internet.</p>
+      </div>
+      <div class="hero-preview" aria-hidden="true">
+        <div class="preview-label">Concepto recomendado</div>
+        <div class="preview-decision">GO</div>
+        <div class="preview-kpis">
+          <div><span>Ejecución</span><strong>100%</strong></div>
+          <div><span>Éxito</span><strong>98%</strong></div>
+          <div><span>Cobertura req.</span><strong>100%</strong></div>
+          <div><span>Críticos abiertos</span><strong>0</strong></div>
+        </div>
+        <p class="preview-reason">Todos los criterios de salida se encuentran completos.</p>
+      </div>
+    </section>
+
+    <section class="landing-section" aria-labelledby="queHace">
+      <div class="section-intro">
+        <p class="eyebrow">Qué resuelve</p>
+        <h2 id="queHace">Todo el cierre de pruebas en un solo lugar</h2>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-num">01</span>
+          <h3>Acta en 9 secciones</h3>
+          <p>Información general, alcance, ciclos de prueba, trazabilidad de historias, tipos de prueba, defectos, riesgo residual, evidencias Jira y aprobaciones.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-num">02</span>
+          <h3>Concepto automático</h3>
+          <p>Calcula ejecución, éxito y cobertura; recomienda GO, GO CONDICIONADO o NO GO, explica el motivo y detecta datos inconsistentes.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-num">03</span>
+          <h3>PDF y Excel</h3>
+          <p>Exporta el acta con vista previa en PDF horizontal y en Excel con formato. Un Excel generado se puede volver a cargar para continuar.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-num">04</span>
+          <h3>Estadísticas</h3>
+          <p>Certificaciones, aprobaciones, casos, historias y bugs por severidad, agrupados por mes, semestre o año.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-section alt" aria-labelledby="comoFunciona">
+      <div class="section-intro">
+        <p class="eyebrow">Cómo funciona</p>
+        <h2 id="comoFunciona">Cuatro pasos para certificar un release</h2>
+      </div>
+      <ol class="steps">
+        <li><strong>Ingresa con tu rol</strong><span>Administrador, Coordinador o Analista de calidad.</span></li>
+        <li><strong>Diligencia el acta</strong><span>Se autoguarda mientras trabajas y la puedes recuperar al volver.</span></li>
+        <li><strong>Revisa el concepto</strong><span>Los indicadores y el motivo se actualizan con cada dato.</span></li>
+        <li><strong>Aprueba y exporta</strong><span>PDF o Excel con nombre único; queda registrada en estadísticas.</span></li>
+      </ol>
+    </section>
+
+    <section class="landing-section" aria-labelledby="roles">
+      <div class="section-intro">
+        <p class="eyebrow">Roles</p>
+        <h2 id="roles">Quién puede hacer qué</h2>
+      </div>
+      <div class="table-wrap roles-table">
+        <table>
+          <thead>
+            <tr><th>Rol</th><th>Diligenciar y exportar</th><th>Aprobar y cerrar</th><th>Estadísticas</th><th>Cargar Excel y borradores</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Administrador</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+            <tr><td>Coordinador</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+            <tr><td>Analista de calidad</td><td>Sí</td><td>No</td><td>No</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cta-band">
+        <div>
+          <h2>¿Listo para certificar?</h2>
+          <p>Ingresa con tu usuario y empieza un acta nueva o recupera la que dejaste en borrador.</p>
+        </div>
+        <a class="btn primary big" href="app.html">Ingresar al acta</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.6.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/site.js"></script>
+</body>
+</html>

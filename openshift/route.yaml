@@ -1,0 +1,14 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: certificacion-qa
+spec:
+  # Sin "host", OpenShift asigna uno automatico: certificacion-qa-<proyecto>.<dominio-apps>
+  to:
+    kind: Service
+    name: certificacion-qa
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

@@ -1,0 +1,29 @@
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: certificacion-qa
+spec:
+  # Construye la imagen desde el Dockerfile del repositorio de GitHub.
+  source:
+    type: Git
+    git:
+      uri: https://github.com/javidez89/certif-qa.git
+      ref: main
+    # Para un repositorio privado, crear el secreto y descomentar:
+    #   oc create secret generic github-cert-qa --from-literal=username=<usuario> --from-literal=password=<token> --type=kubernetes.io/basic-auth
+    # sourceSecret:
+    #   name: github-cert-qa
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: certificacion-qa:latest
+  triggers:
+    - type: ConfigChange
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi

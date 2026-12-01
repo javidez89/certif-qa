@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Acta de certificacion | Certificacion QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body class="has-site-nav" data-page="acta">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="acta" href="app.html">Acta</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <img src="assets/img/logo.png" alt="CCO Credibanco">
+      <div>
+        <h1>Ingreso certificacion QA</h1>
+        <p>Selecciona tu usuario para diligenciar, aprobar o consultar estadisticas del formato.</p>
+      </div>
+      <div class="field">
+        <label for="loginUser">Usuario</label>
+        <select id="loginUser"></select>
+      </div>
+      <div class="auth-error" id="loginError"></div>
+      <button type="button" class="btn primary" id="btnLogin">Ingresar</button>
+      <p class="auth-links"><a href="index.html">&larr; Volver al inicio</a> <a href="manual.html">Ver manual de uso</a></p>
+    </div>
+  </div>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operacion completada</h2>
+        <p id="feedbackMessage">El archivo quedo listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <main class="main" id="contenido">
+      <div class="toolbar">
+        <div class="toolbar-title">
+          <strong>Formato de certificacion de software v<span data-app-version>1.6.0</span></strong>
+          <span>Gerencia de Tecnologia. Cierre de pruebas para servicios, front, back y flujos end-to-end.</span>
+          <div class="session-strip">
+            <span class="role-badge" id="roleBadge">Sin sesion</span>
+            <span id="permissionSummary">Ingresa para habilitar el formato.</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="btnPdf">Exportar PDF</button>
+          <button type="button" class="btn" id="btnExcel">Exportar Excel</button>
+          <a class="btn success" id="btnStats" href="estadisticas.html" hidden>Estadisticas</a>
+          <button type="button" class="btn" id="btnFolder" hidden>Carpeta destino</button>
+          <button type="button" class="btn" id="btnLoadFolderExcels" hidden>Cargar Excel carpeta</button>
+          <button type="button" class="btn" id="btnImportExcel">Cargar Excel</button>
+          <input class="no-print" id="excelFileInput" type="file" accept=".xlsx,.xls" multiple hidden>
+          <button type="button" class="btn" id="btnSave">Guardar borrador</button>
+          <button type="button" class="btn" id="btnLoad">Recuperar</button>
+          <button type="button" class="btn danger" id="btnClear">Limpiar</button>
+          <div class="folder-status" id="folderStatus">Descargas por navegador</div>
+        </div>
+      </div>
+
+      <form id="qaForm" class="certificate" autocomplete="off">
+        <header class="hero">
+          <div class="hero-copy">
+            <img class="hero-logo" src="assets/img/logo.png" alt="CCO Credibanco">
+            <h2>Acta de certificacion de software</h2>
+            <p>Documento de certificacion emitido por CUA para formalizar el cierre de pruebas, la cobertura funcional, los defectos, el riesgo residual y las aprobaciones de liberacion.</p>
+          </div>
+          <div class="decision-card">
+            <p class="decision-label">Concepto recomendado</p>
+            <div id="decision" class="decision">GO CONDICIONADO</div>
+            <select id="conceptoEmitido" name="concepto_emitido" aria-label="Concepto emitido">
+              <option value="">Concepto emitido</option>
+              <option>GO</option>
+              <option>GO CONDICIONADO</option>
+              <option>NO GO</option>
+            </select>
+            <div id="decisionReason" class="decision-reason conditional">Pendiente completar datos para calcular el concepto.</div>
+          </div>
+        </header>
+
+        <div class="kpis">
+          <div class="kpi"><span>Ejecucion total</span><strong id="kpiExecution">0.0%</strong></div>
+          <div class="kpi"><span>Exito total</span><strong id="kpiSuccess">0.0%</strong></div>
+          <div class="kpi"><span>Cobertura pruebas</span><strong id="kpiTestCoverage">0.0%</strong></div>
+          <div class="kpi"><span>Cobertura requisitos</span><strong id="kpiCoverage">0.0%</strong></div>
+          <div class="kpi"><span>Bugs criticos abiertos</span><strong id="kpiCritical">0</strong></div>
+          <div class="kpi"><span>Ciclos cerrados</span><strong id="kpiCycles">0/2</strong></div>
+        </div>
+
+        <div class="content">
+          <section id="general">
+            <div class="section-head">
+              <div>
+                <h3>1. Informacion general</h3>
+                <p>Datos base para identificar el release, el ambiente y los responsables.</p>
+              </div>
+              <span class="pill">Entrada manual</span>
+            </div>
+            <div class="section-body grid">
+              <div class="field"><label>Fecha de certificacion</label><input type="date" name="fecha_certificacion" data-required="true"></div>
+              <div class="field"><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option>En revision</option><option>Aprobado</option><option>Cerrado</option></select></div>
+              <div class="field"><label>Especialista responsable</label><input name="especialista_qa" data-required="true"></div>
+              <div class="field"><label>Analistas de prueba</label><input name="analistas_prueba" data-required="true"></div>
+              <div class="field"><label>Equipo agil / Producto</label><input name="equipo_producto" data-required="true"></div>
+              <div class="field"><label>Release / Version produccion</label><input name="release" data-required="true"></div>
+              <div class="field"><label>Build / Commit certificado</label><input name="build"></div>
+              <div class="field"><label>Ambiente de pruebas</label><input name="ambiente" data-required="true"></div>
+              <div class="field"><label>Version Front probada</label><input name="version_front" data-required="true"></div>
+              <div class="field"><label>Version Back probada</label><input name="version_back" data-required="true"></div>
+            </div>
+          </section>
+
+          <section id="alcance">
+            <div class="section-head">
+              <div>
+                <h3>2. Objetivo, alcance y configuracion</h3>
+                <p>Alcance cubierto, datos usados y condiciones del ambiente.</p>
+              </div>
+            </div>
+            <div class="section-body grid">
+              <div class="field full"><label>Objetivo de las pruebas</label><textarea name="objetivo" data-required="true"></textarea></div>
+              <div class="field full"><label>Alcance funcional y escenarios</label><textarea name="alcance" data-required="true"></textarea></div>
+              <div class="field"><label>Canales / componentes</label><textarea name="componentes" placeholder="Web, app, API, backend, end-to-end"></textarea></div>
+              <div class="field"><label>Dispositivos / navegadores / terminales</label><textarea name="dispositivos"></textarea></div>
+              <div class="field"><label>Insumos y datos de prueba</label><textarea name="insumos" data-required="true"></textarea></div>
+            </div>
+          </section>
+
+          <section id="ciclos">
+            <div class="section-head">
+              <div>
+                <h3>3. Ciclos de prueba</h3>
+                <p>Control por ciclo para validar avance, bugs encontrados y cierre de cobertura.</p>
+              </div>
+              <button type="button" class="btn no-print" id="addCycle">Agregar ciclo</button>
+            </div>
+            <div class="section-body">
+              <div id="cycles"></div>
+            </div>
+          </section>
+
+          <section id="trazabilidad">
+            <div class="section-head">
+              <div>
+                <h3>4. Historias, requisitos y trazabilidad</h3>
+                <p>Cobertura por requisito a partir de casos asociados y ejecutados.</p>
+              </div>
+              <button type="button" class="btn no-print" id="addRequirement">Agregar requisito</button>
+            </div>
+            <div class="section-body">
+              <div class="table-wrap">
+                <table id="requirementsTable">
+                  <thead>
+                    <tr>
+                      <th>ID HU / Req.</th>
+                      <th>Descripcion</th>
+                      <th>Prioridad</th>
+                      <th>Casos asociados</th>
+                      <th>Ejecutados</th>
+                      <th>Cobertura</th>
+                      <th class="row-actions no-print"></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tipos">
+            <div class="section-head">
+              <div>
+                <h3>5. Tipos de prueba ejecutados</h3>
+                <p>Confirmacion de cobertura funcional, no funcional, automatizada y de datos.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="table-wrap">
+                <table id="testTypesTable" class="compact-table">
+                  <thead>
+                    <tr>
+                      <th>Tipo de prueba</th>
+                      <th>Ejecutada</th>
+                      <th>Resultado / Evidencia</th>
+                      <th>Observaciones</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="defectos">
+            <div class="section-head">
+              <div>
+                <h3>6. Gestion de defectos</h3>
+                <p>Resumen por severidad, con encontrados, cerrados, reabiertos, abiertos y aceptados.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="table-wrap">
+                <table id="defectsTable" class="compact-table">
+                  <thead>
+                    <tr>
+                      <th>Severidad</th>
+                      <th>Encontrados</th>
+                      <th>Cerrados</th>
+                      <th>Reabiertos</th>
+                      <th>Abiertos</th>
+                      <th>Aceptados</th>
+                      <th>Observacion</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="riesgos">
+            <div class="section-head">
+              <div>
+                <h3>7. Defectos aceptados y riesgo residual</h3>
+                <p>Registro de desviaciones que condicionan la liberacion o requieren seguimiento.</p>
+              </div>
+              <button type="button" class="btn no-print" id="addRisk">Agregar riesgo</button>
+            </div>
+            <div class="section-body">
+              <div class="grid" style="margin-bottom:12px">
+                <div class="field full"><label>Link filtro de bugs Jira</label><input name="bugs_filter_url" type="url" placeholder="https://..."></div>
+              </div>
+              <div class="table-wrap">
+                <table id="risksTable">
+                  <thead>
+                    <tr>
+                      <th>Bug / Riesgo</th>
+                      <th>Ciclo</th>
+                      <th>Severidad</th>
+                      <th>Descripcion</th>
+                      <th>Impacto</th>
+                      <th>Probabilidad</th>
+                      <th>Mitigacion</th>
+                      <th>Responsable</th>
+                      <th>Aprobador</th>
+                      <th>Fecha compromiso</th>
+                      <th class="row-actions no-print"></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="evidencias">
+            <div class="section-head">
+              <div>
+                <h3>8. Evidencias y subtareas Jira</h3>
+                <p>Control de completitud para las subtareas y evidencias que soportan la liberacion.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="table-wrap">
+                <table id="evidenceTable" class="compact-table">
+                  <thead>
+                    <tr>
+                      <th>Subtarea / artefacto</th>
+                      <th>Nombre en Jira</th>
+                      <th>Ruta / Enlace</th>
+                      <th>Estado</th>
+                      <th>Responsable</th>
+                      <th>Fecha</th>
+                      <th>Observacion</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="concepto">
+            <div class="section-head">
+              <div>
+                <h3>9. Criterios de salida y aprobaciones</h3>
+                <p>Evaluacion automatica, justificacion final y evidencia de aprobacion.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="criteria-grid">
+                <div class="criterion"><span>Ejecucion de pruebas</span><strong id="critExecution">No</strong></div>
+                <div class="criterion"><span>Tasa minima de exito</span><strong id="critSuccess">No</strong></div>
+                <div class="criterion"><span>Defectos criticos abiertos</span><strong id="critCritical">No</strong></div>
+                <div class="criterion"><span>Defectos altos abiertos</span><strong id="critHigh">No</strong></div>
+                <div class="criterion"><span>Trazabilidad requisitos</span><strong id="critTrace">No</strong></div>
+                <div class="criterion"><span>Subtareas Jira</span><strong id="critSubtasks">No</strong></div>
+              </div>
+              <div class="grid" style="margin-top:16px">
+                <div class="field full"><label>Justificacion y observaciones</label><textarea name="justificacion"></textarea></div>
+                <div class="field"><label>Coordinador responsable</label><input name="aprobador_coordinador"></div>
+                <div class="field"><label>Especialista de calidad</label><input name="aprobador_especialista"></div>
+                <div class="field"><label>Analista de calidad</label><input name="aprobador_analista_calidad"></div>
+                <div class="field"><label>Product Owner / Lider tecnico</label><input name="aprobador_po_lider"></div>
+              </div>
+              <p class="print-note">El concepto informa el riesgo de calidad. La autorizacion final de despliegue corresponde a los roles de gobierno definidos por la organizacion.</p>
+            </div>
+          </section>
+        </div>
+        <footer class="certificate-footer">
+          <strong>Version <span data-app-version>1.6.0</span></strong> - Desarrollado por Javier Chilatra, especialista en control de calidad.
+        </footer>
+      </form>
+    </main>
+  </div>
+
+
+  <div class="modal-backdrop" id="pdfPreviewModal" hidden>
+    <div class="pdf-preview-panel" role="dialog" aria-modal="true" aria-labelledby="pdfPreviewTitle">
+      <div class="pdf-preview-head">
+        <div>
+          <h2 id="pdfPreviewTitle">Previsualizacion PDF</h2>
+          <p>Revisa el documento antes de generar el archivo final.</p>
+        </div>
+        <div class="pdf-preview-actions">
+          <button type="button" class="btn ghost" id="btnCancelPdf">Cancelar</button>
+          <button type="button" class="btn primary" id="btnConfirmPdf">Confirmar exportacion</button>
+        </div>
+      </div>
+      <div class="pdf-preview-body">
+        <div class="pdf-preview-sheet" id="pdfPreviewBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.6.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+
+  <script src="vendor/html2pdf.bundle.min.js"></script>
+  <script src="vendor/xlsx-js-style.bundle.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

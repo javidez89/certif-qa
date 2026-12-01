@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Estadísticas | Certificación QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body class="has-site-nav" data-page="estadisticas">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="acta" href="app.html">Acta</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operacion completada</h2>
+        <p id="feedbackMessage">El archivo quedo listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <main class="page-main" id="contenido">
+    <section class="page-gate" id="statsGate" hidden>
+      <div class="gate-card">
+        <h1 id="gateTitle">Ingresa para ver las estadisticas</h1>
+        <p id="gateMessage">Esta seccion esta disponible para Administrador y Coordinador.</p>
+        <a class="btn primary" id="gateAction" href="app.html?next=estadisticas.html">Ingresar</a>
+      </div>
+    </section>
+
+    <div class="stats-panel stats-page" id="statsContent" hidden>
+      <div class="stats-head">
+        <div>
+          <h1 id="statsTitle">Estadísticas de certificación</h1>
+          <p>Base local alimentada por los documentos generados desde este navegador. Consultando como <strong id="statsUser"></strong>.</p>
+        </div>
+        <a class="btn ghost" href="app.html">Ir al acta</a>
+      </div>
+      <div class="stats-body">
+        <div class="stats-controls">
+          <div class="actions">
+            <select id="statsPeriod" aria-label="Periodo estadistico">
+              <option value="month">Mensual</option>
+              <option value="semester">Semestral</option>
+              <option value="year">Anual</option>
+            </select>
+            <button type="button" class="btn" id="btnExportStats">Exportar base</button>
+            <button type="button" class="btn" id="btnImportStats">Importar base</button>
+            <input id="statsFileInput" type="file" accept=".json" hidden>
+            <button type="button" class="btn danger" id="btnClearStats">Limpiar estadisticas</button>
+          </div>
+          <span class="role-badge" id="statsCount">0 registros</span>
+        </div>
+        <div class="stats-grid" id="statsSummary"></div>
+        <div class="chart" id="statsChart"></div>
+        <div class="table-wrap">
+          <table id="statsPivotTable" class="compact-table">
+            <thead>
+              <tr>
+                <th>Periodo</th>
+                <th>Certificaciones</th>
+                <th>Aprobadas</th>
+                <th>Ciclos</th>
+                <th>Casos ejecutados</th>
+                <th>Historias / requisitos</th>
+                <th>Bugs</th>
+                <th>Reabiertos</th>
+                <th>Cobertura aprobada prom.</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table id="statsSeverityTable" class="compact-table">
+            <thead>
+              <tr>
+                <th>Severidad</th>
+                <th>Encontrados</th>
+                <th>Cerrados</th>
+                <th>Reabiertos</th>
+                <th>Abiertos</th>
+                <th>Aceptados</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.6.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/estadisticas.js"></script>
+</body>
+</html>

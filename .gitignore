@@ -1,0 +1,24 @@
+# Salidas de build
+dist/
+
+# Dependencias y caches
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+test-results/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Archivos generados por la aplicacion al probar localmente
+certificacion_*.xlsx
+certificacion_*.pdf
+base_estadisticas_certificacion_*.json
+
+# Secretos
+.env
+*.pem

@@ -1,0 +1,17 @@
+{
+  "name": "certificacion-qa",
+  "version": "1.6.0",
+  "private": true,
+  "description": "Acta de certificacion de software (QA) de la Gerencia de Tecnologia: concepto GO / NO GO, exportacion PDF y Excel, y estadisticas.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node --check src/js/core.js && node --check src/js/app.js && node --check src/js/estadisticas.js && node --check src/js/site.js",
+    "test": "npm run build && python3 tests/e2e/test_app.py dist && python3 tests/e2e/test_app.py src"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "Javier Chilatra",
+  "license": "UNLICENSED"
+}

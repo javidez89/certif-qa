@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+# Librerias minificadas de terceros: fuera de los diffs y de las estadisticas de lenguaje
+src/vendor/** -diff linguist-vendored
