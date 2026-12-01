@@ -11,8 +11,12 @@
 - **Concepto GO / NO GO:** ya no usa ejecución ni éxito. Indicadores: cobertura de requisitos, requisitos trazados, casos de prueba, bugs críticos y altos abiertos y ciclos ejecutados. Bugs aceptados sin quién o sin fecha dan NO GO.
 - Estadísticas: "Casos ejecutados" pasa a "Casos de prueba" (IDs trazados en el punto 4).
 
+### Eliminado
+- Exportar Excel, Cargar Excel, Cargar Excel carpeta y Carpeta destino: la herramienta queda en la nube y solo exporta el PDF. Se retira la librería xlsx-js-style (el sitio pesa cerca de 1 MB menos).
+- Tarjeta "Archivos carpeta" en estadísticas.
+
 ### Compatibilidad
-- Los Excel y borradores de la versión 1.6.0 se cargan en el nuevo formato; los datos que ya no existen se descartan.
+- Los borradores de la versión 1.6.0 se cargan en el nuevo formato; los datos que ya no existen se descartan.
 
 ## [1.6.0] - 2026-12-01
 ### Agregado

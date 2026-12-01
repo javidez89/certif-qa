@@ -50,11 +50,10 @@
       <a href="#acta">3. Diligenciar el acta</a>
       <a href="#concepto">4. Concepto automático</a>
       <a href="#aprobar">5. Aprobar un acta</a>
-      <a href="#exportar">6. Exportar PDF y Excel</a>
-      <a href="#cargar">7. Cargar un Excel</a>
-      <a href="#borradores">8. Borradores y autoguardado</a>
-      <a href="#estadisticas">9. Estadísticas</a>
-      <a href="#faq">10. Preguntas frecuentes</a>
+      <a href="#exportar">6. Exportar el PDF</a>
+      <a href="#borradores">7. Borradores y autoguardado</a>
+      <a href="#estadisticas">8. Estadísticas</a>
+      <a href="#faq">9. Preguntas frecuentes</a>
     </nav>
 
     <article class="manual-content">
@@ -76,7 +75,7 @@
         <h2>2. Roles y permisos</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rol</th><th>Estados del documento</th><th>Concepto emitido y aprobaciones</th><th>Estadísticas y carpeta destino</th><th>Cargar Excel, borradores, limpiar</th></tr></thead>
+            <thead><tr><th>Rol</th><th>Estados del documento</th><th>Concepto emitido y aprobaciones</th><th>Estadísticas</th><th>Borradores y limpiar</th></tr></thead>
             <tbody>
               <tr><td>Administrador</td><td>Borrador, En revisión, Aprobado, Cerrado</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
               <tr><td>Coordinador</td><td>Borrador, En revisión, Aprobado, Cerrado</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
@@ -84,7 +83,7 @@
             </tbody>
           </table>
         </div>
-        <p>Todos los roles pueden diligenciar el acta y exportarla en PDF o Excel.</p>
+        <p>Todos los roles pueden diligenciar el acta y exportarla en PDF.</p>
       </section>
 
       <section id="acta">
@@ -135,33 +134,25 @@
       </section>
 
       <section id="exportar">
-        <h2>6. Exportar PDF y Excel</h2>
+        <h2>6. Exportar el PDF</h2>
         <ul>
-          <li><strong>Exportar PDF</strong> muestra una vista previa; con <strong>Confirmar exportación</strong> genera el archivo en A4 horizontal.</li>
-          <li><strong>Exportar Excel</strong> genera el libro con formato, el ID de certificación y la versión de la herramienta.</li>
-          <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;</code>.</li>
+          <li><strong>Exportar PDF</strong> muestra una vista previa; con <strong>Confirmar exportación</strong> se descarga el archivo en A4 horizontal.</li>
+          <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code>.</li>
           <li>Cada exportación queda registrada en estadísticas (sin duplicar la misma acta).</li>
-          <li><strong>Carpeta destino</strong> (Administrador y Coordinador, en Chrome o Edge) guarda los archivos directo en una carpeta. En otros navegadores se usan las descargas.</li>
         </ul>
       </section>
 
-      <section id="cargar">
-        <h2>7. Cargar un Excel</h2>
-        <p><strong>Cargar Excel</strong> reconstruye el acta desde un Excel generado por esta herramienta; conserva el ID de certificación y el concepto emitido.</p>
-        <p><strong>Cargar Excel carpeta</strong> lee todos los Excel de la carpeta destino para alimentar las estadísticas, sin reemplazar el acta que tienes en pantalla.</p>
-      </section>
-
       <section id="borradores">
-        <h2>8. Borradores y autoguardado</h2>
+        <h2>7. Borradores y autoguardado</h2>
         <ul>
-          <li><strong>Guardar borrador</strong> guarda el acta en este navegador; <strong>Recuperar</strong> la trae de vuelta.</li>
+          <li><strong>Guardar borrador</strong> guarda el acta en este navegador; <strong>Recuperar</strong> la trae de vuelta. Es la forma de continuar un acta otro día.</li>
           <li>Mientras escribes, el acta se <strong>autoguarda</strong> por usuario. Al volver a ingresar se te ofrece recuperarla.</li>
           <li><strong>Limpiar</strong> vacía el formulario, incluidas las filas agregadas.</li>
         </ul>
       </section>
 
       <section id="estadisticas">
-        <h2>9. Estadísticas</h2>
+        <h2>8. Estadísticas</h2>
         <p>Disponible para Administrador y Coordinador desde el menú <strong>Estadísticas</strong>. Muestra certificaciones, aprobadas, casos, historias y bugs por severidad, agrupados por mes, semestre o año.</p>
         <ul>
           <li><strong>Exportar base</strong> descarga un respaldo en JSON.</li>
@@ -171,10 +162,10 @@
       </section>
 
       <section id="faq">
-        <h2>10. Preguntas frecuentes</h2>
+        <h2>9. Preguntas frecuentes</h2>
         <details>
           <summary>¿Dónde quedan guardados mis datos?</summary>
-          <p>En el navegador del equipo (almacenamiento local). Si cambias de equipo o borras la caché se pierden; usa <strong>Exportar base</strong> para respaldar las estadísticas y conserva los Excel exportados.</p>
+          <p>En el navegador del equipo (almacenamiento local). Si cambias de equipo o borras la caché se pierden; usa <strong>Exportar base</strong> para respaldar las estadísticas y conserva los PDF exportados.</p>
         </details>
         <details>
           <summary>¿Funciona sin internet?</summary>

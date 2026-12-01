@@ -14,7 +14,7 @@ const users = [
 
 ## Permisos por rol
 
-| Rol | Diligenciar | Estados permitidos | Aprobar / concepto emitido | Estadísticas y carpeta destino | Cargar Excel, borradores, limpiar |
+| Rol | Diligenciar | Estados permitidos | Aprobar / concepto emitido | Estadísticas | Borradores y limpiar |
 |---|---|---|---|---|---|
 | administrador | Sí | Borrador, En revisión, Aprobado, Cerrado | Sí | Sí | Sí |
 | coordinador | Sí | Borrador, En revisión, Aprobado, Cerrado | Sí | Sí | Sí |

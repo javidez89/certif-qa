@@ -28,8 +28,8 @@ Todas comparten la misma barra de navegación. La sesión vale para la pestaña 
 |---|---|
 | **Acta de certificación** | 9 secciones: información general y responsables, alcance, ciclos de prueba (cantidad y link), trazabilidad de requisitos (ID, HU e IDs de casos), tipos de prueba, defectos por severidad, bugs aceptados, evidencias Jira y criterios de salida. |
 | **Concepto automático** | Calcula cobertura de requisitos, casos de prueba trazados y bugs críticos y altos abiertos; revisa tipos de prueba obligatorios, subtareas Jira y bugs aceptados. Recomienda GO / GO CONDICIONADO / NO GO y explica el motivo. |
-| **Exportación** | PDF (A4 horizontal, con vista previa) y Excel con formato. Nombre de archivo único: `certificacion_<release>_<fecha>_<ID>`. |
-| **Reimportación** | Un Excel generado por la herramienta se puede volver a cargar para reconstruir el acta (conserva el ID de certificación). También acepta Excel y borradores de la versión 1.6.0. |
+| **Exportación** | Solo PDF (A4 horizontal, con vista previa). Nombre de archivo único: `certificacion_<release>_<fecha>_<ID>.pdf`. |
+| **Borradores** | El acta se autoguarda mientras se trabaja y se puede guardar y recuperar como borrador. Acepta borradores de la versión 1.6.0. |
 | **Estadísticas** | Página propia. Por mes, semestre o año: certificaciones, aprobadas, casos, historias, bugs por severidad. Base exportable/importable en JSON (la importación fusiona). |
 | **Roles** | Administrador, Coordinador y Analista de calidad (el analista no aprueba ni ve estadísticas). |
 | **Continuidad** | Borrador manual, autoguardado por usuario y recuperación al volver a ingresar. |
@@ -51,7 +51,7 @@ certificacion-qa/
 │   ├── js/estadisticas.js     Lógica de la página de estadísticas
 │   ├── js/site.js             Portada y manual
 │   ├── assets/img/            Logo e imagen de fondo
-│   └── vendor/                Librerías de terceros (html2pdf, xlsx-js-style)
+│   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
 ├── tests/e2e/test_app.py      38 pruebas end-to-end con Playwright
@@ -77,8 +77,6 @@ Cada página de `dist/` lleva embebidos su CSS, JavaScript e imágenes. Se entre
 
 Requiere Node.js 18 o superior. El proyecto no tiene dependencias npm.
 
-> La opción **Carpeta destino** usa la File System Access API, disponible en Chrome y Edge. En otros navegadores los archivos se descargan a la carpeta de descargas.
-
 ## Usuarios
 
 Los usuarios están definidos en `src/js/core.js` (constante `users`). El ingreso **no pide clave**: se elige el usuario y su rol define los permisos. Ver [docs/usuarios.md](docs/usuarios.md) para agregar usuarios.
@@ -91,7 +89,7 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 38 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación Excel y PDF, reimportación, borradores, autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
+`npm test` genera el build y ejecuta las 38 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
 
 ## Despliegue en OpenShift
 

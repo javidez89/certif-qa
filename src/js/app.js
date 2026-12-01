@@ -21,21 +21,8 @@ const TEST_TYPES = [
 ];
 const E2E_INDEX = 2;
 const UAT_INDEX = 3;
-// Nombres usados en Excel de versiones anteriores (hasta 1.6.0) -> nombre actual.
-const LEGACY_TEST_TYPE_LABELS = {
-  "funcional": "Funcionales",
-  "regresion": "Regresivas",
-  "end-to-end": "End to end",
-  "uat / aceptacion": "UAT y aceptacion",
-  "automatizacion": "Automatizacion",
-  "rendimiento": "No funcionales - Rendimiento",
-  "seguridad": "No funcionales - Seguridad",
-  "compatibilidad": "No funcionales - Compatibilidad"
-};
 let currentUser = null;
-let directoryHandle = null;
 let currentCertificationId = `CERT-${Date.now().toString(36).toUpperCase()}`;
-let folderFileSummary = { excel: 0, pdf: 0, total: 0 };
 let lastSessionTouch = 0;
 let autosaveTimer = null;
 
@@ -73,10 +60,8 @@ function applyRolePermissions() {
   document.body.dataset.role = currentUser.role;
   $("#roleBadge").textContent = currentUser.label;
   $("#btnStats").hidden = !canViewStats();
-  $("#btnFolder").hidden = !canViewStats();
-  $("#btnLoadFolderExcels").hidden = !canViewStats();
   const analystOnly = currentUser.role === "analista";
-  ["btnImportExcel", "btnSave", "btnLoad", "btnClear"].forEach((id) => {
+  ["btnSave", "btnLoad", "btnClear"].forEach((id) => {
     const control = $(`#${id}`);
     if (control) control.hidden = analystOnly;
   });
@@ -86,11 +71,11 @@ function applyRolePermissions() {
   setApprovalControls(approving);
 
   if (currentUser.role === "analista") {
-    $("#permissionSummary").textContent = "Puede diligenciar el formato, dejarlo en Borrador o En revision, y exportar PDF/Excel para entrega.";
+    $("#permissionSummary").textContent = "Puede diligenciar el formato, dejarlo en Borrador o En revision, y exportar el PDF para entrega.";
   } else if (currentUser.role === "coordinador") {
-    $("#permissionSummary").textContent = "Puede crear, editar, aprobar, cerrar, exportar y consultar estadisticas locales.";
+    $("#permissionSummary").textContent = "Puede crear, editar, aprobar, cerrar, exportar el PDF y consultar estadisticas.";
   } else {
-    $("#permissionSummary").textContent = "Puede diligenciar, aprobar, exportar y consultar estadisticas.";
+    $("#permissionSummary").textContent = "Puede diligenciar, aprobar, exportar el PDF y consultar estadisticas.";
   }
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
     control.disabled = false;
@@ -398,34 +383,6 @@ function rowHasUserData(row) {
   return $$("input, textarea, select", row).some(hasUserValue);
 }
 
-function fieldRows(sectionId) {
-  return $$(".field", document.getElementById(sectionId)).map((field) => {
-    const label = $("label", field)?.innerText.trim() || "";
-    const control = $("input, textarea, select", field);
-    return [label, control?.value || ""];
-  }).filter((row) => row[1] !== "");
-}
-
-function cellValue(td) {
-  const controls = $$("input, textarea, select", td);
-  if (!controls.length) return td.innerText.trim();
-  if (controls.length === 1) return controls[0].value;
-  return controls.map((control) => {
-    const label = control.closest("label")?.firstChild?.textContent.trim() || "";
-    return control.value ? `${label}: ${control.value}` : "";
-  }).filter(Boolean).join(" · ");
-}
-
-function tableRows(tableId) {
-  const table = document.getElementById(tableId);
-  const headers = $$("thead th", table).map((th) => th.innerText.trim()).filter(Boolean);
-  const rows = $$("tbody tr", table).map((tr) => $$("td", tr)
-    .filter((td) => !td.classList.contains("row-actions"))
-    .map(cellValue))
-    .filter((_, index) => rowHasUserData($$("tbody tr", table)[index]));
-  return [headers, ...rows];
-}
-
 function isUrl(value) {
   return /^https?:\/\//i.test(String(value || "").trim());
 }
@@ -484,68 +441,6 @@ function makeExportClone() {
   return clone;
 }
 
-function addRows(target, sectionTitle, rows) {
-  if (!rows.length || (rows.length === 1 && rows[0].every((value) => !String(value || "").trim()))) return;
-  target.push([sectionTitle]);
-  rows.forEach((row) => target.push(row));
-  target.push([]);
-}
-
-function fieldGridRows(sectionId) {
-  const fields = fieldRows(sectionId);
-  if (!fields.length) return [];
-  const rows = [["Campo", "Valor", "Campo", "Valor"]];
-  for (let index = 0; index < fields.length; index += 2) {
-    const left = fields[index] || ["", ""];
-    const right = fields[index + 1] || ["", ""];
-    rows.push([left[0], left[1], right[0], right[1]]);
-  }
-  return rows;
-}
-
-function addSectionRows(target, sectionTitle, rows) {
-  if (!rows.length || rows.every((row) => row.every((value) => !String(value || "").trim()))) return;
-  target.push([]);
-  target.push([sectionTitle]);
-  rows.forEach((row) => target.push(row));
-}
-
-function addDashboardRows(target) {
-  target.push(["Certificacion de software - Gerencia de Tecnologia", "", "", ""]);
-  target.push(["Concepto recomendado", $("#decision").textContent, "Concepto emitido", $("#conceptoEmitido").value]);
-  target.push(["Motivo del concepto", $("#decisionReason").textContent, "", ""]);
-  target.push(["Cobertura requisitos", $("#kpiCoverage").textContent, "Requisitos trazados", $("#kpiRequirements").textContent]);
-  target.push(["Casos de prueba", $("#kpiCases").textContent, "Ciclos ejecutados", $("#kpiCycles").textContent]);
-  target.push(["Bugs criticos abiertos", $("#kpiCritical").textContent, "Bugs altos abiertos", $("#kpiHigh").textContent]);
-  target.push(["ID certificacion", currentCertificationId, "Version herramienta", APP_VERSION]);
-}
-
-function addFooterRows(target) {
-  target.push([]);
-  target.push([`Version ${APP_VERSION} - Desarrollado por Javier Chilatra, especialista en control de calidad.`, "", "", ""]);
-}
-
-function riskSectionRows() {
-  const rows = [];
-  const fields = fieldGridRows("riesgos");
-  const table = tableRows("risksTable");
-  if (fields.length) rows.push(...fields);
-  if (fields.length && table.length > 1) rows.push([]);
-  if (table.length > 1) rows.push(...table);
-  return rows;
-}
-
-const excelSectionTitles = [
-  "1. Informacion general",
-  "2. Objetivo, alcance y configuracion",
-  "3. Ciclos de prueba",
-  "4. Historias, requisitos y trazabilidad",
-  "5. Tipos de prueba ejecutados",
-  "6. Gestion de defectos",
-  "7. Defectos aceptados y riesgo residual",
-  "8. Evidencias y subtareas Jira",
-  "9. Criterios de salida y aprobaciones"
-];
 
 function normalizeText(value) {
   return String(value || "")
@@ -555,65 +450,8 @@ function normalizeText(value) {
     .toLowerCase();
 }
 
-function setControlValue(control, value) {
-  if (!control) return;
-  const cleanValue = String(value ?? "").trim();
-  if (control.tagName === "SELECT") {
-    const option = [...control.options].find((item) => normalizeText(item.value || item.textContent) === normalizeText(cleanValue));
-    control.value = option ? option.value : "";
-    return;
-  }
-  control.value = cleanValue;
-}
-
-function setByName(name, value) {
-  setControlValue($(`[name="${CSS.escape(name)}"]`), value);
-}
-
-function findSectionRows(rows, title) {
-  const normalizedTitles = excelSectionTitles.map(normalizeText);
-  const start = rows.findIndex((row) => normalizeText(row[0]) === normalizeText(title));
-  if (start < 0) return [];
-  const section = [];
-  for (let index = start + 1; index < rows.length; index += 1) {
-    if (normalizedTitles.includes(normalizeText(rows[index][0]))) break;
-    if (rows[index].some((cell) => String(cell || "").trim())) section.push(rows[index]);
-  }
-  return section;
-}
-
-function rowsWithoutHeader(rows) {
-  return rows.filter((row, index) => index > 0 && row.some((cell) => String(cell || "").trim()));
-}
-
 /** Ubica la fila de encabezados (por el texto de su primera celda) y devuelve encabezados normalizados y filas. */
-function tableFromSection(rows, firstHeaders) {
-  const wanted = firstHeaders.map(normalizeText);
-  const headerIndex = rows.findIndex((row) => wanted.includes(normalizeText(row[0])));
-  if (headerIndex < 0) return { headers: [], data: [] };
-  return {
-    headers: rows[headerIndex].map(normalizeText),
-    data: rows.slice(headerIndex + 1).filter((row) => row.some((cell) => String(cell || "").trim()))
-  };
-}
-
 /** Valor de la primera columna cuyo encabezado coincide con alguno de los nombres dados. */
-function columnValue(row, headers, names) {
-  const index = names.map(normalizeText).map((name) => headers.indexOf(name)).find((item) => item >= 0);
-  return index === undefined ? "" : row[index] ?? "";
-}
-
-function applyFieldRows(rows, mapping) {
-  rows.forEach((row) => {
-    [[row[0], row[1]], [row[2], row[3]]].forEach(([label, value]) => {
-      const key = normalizeText(label);
-      if (!key || key === "campo") return;
-      const target = Object.entries(mapping).find(([mapLabel]) => normalizeText(mapLabel) === key)?.[1];
-      if (target) setByName(target, value);
-    });
-  });
-}
-
 function rebuildDynamicAreas({ requirements = 1, risks = 2 } = {}) {
   $("#requirementsTable tbody").innerHTML = "";
   $("#risksTable tbody").innerHTML = "";
@@ -625,205 +463,11 @@ function rebuildDynamicAreas({ requirements = 1, risks = 2 } = {}) {
   buildEvidence();
 }
 
-function fillTableByStaticFirstColumn(tableId, rows, fillers) {
-  rowsWithoutHeader(rows).forEach((row) => {
-    const label = normalizeText(row[0]);
-    const tableRow = $$(`#${tableId} tbody tr`).find((item) => normalizeText($$("td", item)[0]?.innerText) === label);
-    if (tableRow) fillers(tableRow, row);
-  });
-}
-
-function importExcelRows(rows) {
-  // Se aceptan las etiquetas actuales y las de versiones anteriores (hasta 1.6.0).
-  const generalMap = {
-    "Fecha de certificacion": "fecha_certificacion",
-    "Estado del documento": "estado_documento",
-    "Equipo agil / Producto": "equipo_producto",
-    "Release / Version produccion": "release",
-    "Build / Commit version aplicativo": "build",
-    "Build / Commit certificado": "build",
-    "Ambiente de pruebas": "ambiente",
-    "Coordinador": "aprobador_coordinador",
-    "Product Owner / Lider tecnico": "aprobador_po_lider",
-    "Responsable QA": "especialista_qa",
-    "Especialista responsable": "especialista_qa",
-    "Analistas de prueba": "analistas_prueba"
-  };
-  const alcanceMap = {
-    "Objetivo de las pruebas": "objetivo",
-    "Alcance funcional y escenarios": "alcance",
-    "Canales / componentes": "componentes",
-    "Dispositivos / navegadores / terminales": "dispositivos",
-    "Insumos y datos de prueba": "insumos"
-  };
-  const ciclosMap = {
-    "Cantidad de ciclos": "ciclos_cantidad",
-    "Link de los ciclos (Jira / Xray)": "ciclos_link"
-  };
-  const riesgoMap = {
-    "Link filtro de bugs Jira": "bugs_filter_url"
-  };
-  const conceptoMap = {
-    "Justificacion y observaciones": "justificacion",
-    "Coordinador responsable": "aprobador_coordinador",
-    "Product Owner / Lider tecnico": "aprobador_po_lider"
-  };
-
-  const cycleSection = findSectionRows(rows, "3. Ciclos de prueba");
-  const requirements = tableFromSection(findSectionRows(rows, "4. Historias, requisitos y trazabilidad"), ["ID requisito", "ID HU / Req."]);
-  const riskSection = findSectionRows(rows, "7. Defectos aceptados y riesgo residual");
-  const risks = tableFromSection(riskSection, ["ID bug", "Bug / Riesgo"]);
-  $("#qaForm").reset();
-  rebuildDynamicAreas({ requirements: requirements.data.length || 1, risks: risks.data.length || 1 });
-  const idRow = rows.find((row) => normalizeText(row[0]) === "id certificacion");
-  if (idRow && String(idRow[1] || "").trim()) currentCertificationId = String(idRow[1]).trim();
-  const conceptRow = rows.find((row) => normalizeText(row[2]) === "concepto emitido");
-  if (conceptRow) setControlValue($("#conceptoEmitido"), conceptRow[3]);
-
-  applyFieldRows(findSectionRows(rows, "1. Informacion general"), generalMap);
-  applyFieldRows(findSectionRows(rows, "2. Objetivo, alcance y configuracion"), alcanceMap);
-  applyFieldRows(riskSection, riesgoMap);
-  applyFieldRows(findSectionRows(rows, "9. Criterios de salida y aprobaciones"), conceptoMap);
-  // Hasta 1.6.0 el punto 3 era una tabla con una fila por ciclo: se toma la cantidad de filas.
-  const legacyCycles = tableFromSection(cycleSection, ["Ciclo"]);
-  if (legacyCycles.headers.length) setByName("ciclos_cantidad", legacyCycles.data.length);
-  else applyFieldRows(cycleSection, ciclosMap);
-
-  requirements.data.forEach((row, index) => {
-    const tableRow = $$("#requirementsTable tbody tr")[index];
-    if (!tableRow) return;
-    setControlValue($("input[name^='req_id_']", tableRow), columnValue(row, requirements.headers, ["ID requisito", "ID HU / Req."]));
-    setControlValue($("input[name^='req_hu_']", tableRow), columnValue(row, requirements.headers, ["HU"]));
-    setControlValue($("input[name^='req_cases_']", tableRow), columnValue(row, requirements.headers, ["IDs casos de prueba"]));
-  });
-
-  findSectionRows(rows, "5. Tipos de prueba ejecutados").slice(1).forEach((row) => {
-    const label = LEGACY_TEST_TYPE_LABELS[normalizeText(row[0])] || row[0];
-    const index = TEST_TYPES.findIndex((type) => normalizeText(type.label) === normalizeText(label));
-    if (index < 0) return;
-    setByName(`test_done_${index}`, row[1]);
-    setByName(`test_result_${index}`, row[2]);
-    const detail = String(row[3] || "");
-    if (TEST_TYPES[index].detail === "uat") {
-      setByName("test_uat_date", (detail.match(/Fecha:\s*([0-9-]+)/i) || [])[1] || "");
-      setByName("test_uat_approver", (detail.match(/Aprobador:\s*([^·]+)/i) || [])[1] || "");
-    } else if (TEST_TYPES[index].detail === "platforms") {
-      setByName("test_platforms", detail);
-    } else {
-      setByName(`test_obs_${index}`, detail);
-    }
-  });
-
-  fillTableByStaticFirstColumn("defectsTable", findSectionRows(rows, "6. Gestion de defectos"), (tableRow, row) => {
-    setControlValue($("input[name^='def_found_']", tableRow), row[1]);
-    setControlValue($("input[name^='def_closed_']", tableRow), row[2]);
-    setControlValue($("input[name^='def_reopened_']", tableRow), row[3]);
-    setControlValue($("input[name^='def_accepted_']", tableRow), row[5]);
-    setControlValue($("input[name^='def_obs_']", tableRow), row[6]);
-  });
-
-  risks.data.forEach((row, index) => {
-    const tableRow = $$("#risksTable tbody tr")[index];
-    if (!tableRow) return;
-    setControlValue($("input[name^='risk_id_']", tableRow), columnValue(row, risks.headers, ["ID bug", "Bug / Riesgo"]));
-    setControlValue($("textarea[name^='risk_desc_']", tableRow), columnValue(row, risks.headers, ["Descripcion"]));
-    setControlValue($("select[name^='risk_impact_']", tableRow), columnValue(row, risks.headers, ["Impacto"]));
-    setControlValue($("input[name^='risk_approver_']", tableRow), columnValue(row, risks.headers, ["Aceptado por", "Aprobador"]));
-    setControlValue($("input[name^='risk_date_']", tableRow), columnValue(row, risks.headers, ["Fecha de aceptacion", "Fecha compromiso"]));
-    setControlValue($("input[name^='risk_obs_']", tableRow), columnValue(row, risks.headers, ["Observaciones", "Mitigacion"]));
-  });
-
-  fillTableByStaticFirstColumn("evidenceTable", findSectionRows(rows, "8. Evidencias y subtareas Jira"), (tableRow, row) => {
-    setControlValue($("input[name^='ev_jira_name_']", tableRow), row[1]);
-    setControlValue($("input[name^='ev_url_']", tableRow), row[2]);
-    setControlValue($("select[name^='ev_status_']", tableRow), row[3]);
-    setControlValue($("input[name^='ev_owner_']", tableRow), row[4]);
-    setControlValue($("input[name^='ev_date_']", tableRow), row[5]);
-    setControlValue($("input[name^='ev_obs_']", tableRow), row[6]);
-  });
-
-  recalc();
-}
-
-function certificationIdFromFile(file) {
-  return `IMPORT-${file.name}-${file.size}-${file.lastModified}`.replace(/[^A-Za-z0-9_-]/g, "_");
-}
-
-async function excelRowsFromFile(file) {
-  const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: "array", cellDates: false });
-  const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-  return XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false, defval: "", blankrows: false })
-    .map((row) => row.map((cell) => String(cell || "").trim()));
-}
-
 function formHasUserData() {
   return $$("#qaForm input, #qaForm textarea, #qaForm select").some((control) => {
     if (control.name === "estado_documento") return false;
     return hasUserValue(control);
   });
-}
-
-async function importExcelFiles(files, { preserveCurrent = false } = {}) {
-  const excelFiles = [...(files || [])].filter((file) => /\.(xlsx|xls)$/i.test(file.name));
-  if (!excelFiles.length) return;
-  const bulk = preserveCurrent || excelFiles.length > 1;
-  if (!bulk && formHasUserData() && !confirm("Cargar este Excel reemplazara el acta que esta en pantalla. Desea continuar?")) {
-    $("#excelFileInput").value = "";
-    return;
-  }
-  // En cargas masivas (estadisticas) se conserva el acta en pantalla y se restaura al final.
-  const snapshot = bulk ? serialize() : null;
-  if (!window.XLSX) {
-    showPopup({
-      type: "error",
-      title: "No se pudo cargar Excel",
-      message: "No fue posible activar la libreria de Excel.",
-      detail: "Vuelve a abrir el HTML final y reintenta."
-    });
-    return;
-  }
-  showPopup({
-    type: "info",
-    title: excelFiles.length > 1 ? "Cargando archivos Excel" : "Cargando Excel",
-    message: excelFiles.length > 1 ? "Estamos leyendo los archivos y actualizando estadisticas." : "Estamos leyendo el archivo y reconstruyendo el acta.",
-    loading: true,
-    autoClose: 0
-  });
-  let loaded = 0;
-  const failed = [];
-  try {
-    for (const file of excelFiles) {
-      try {
-        currentCertificationId = certificationIdFromFile(file);
-        const rows = await excelRowsFromFile(file);
-        importExcelRows(rows);
-        if (canViewStats()) registerCertification("Excel cargado", file.name);
-        loaded += 1;
-      } catch (error) {
-        console.error(error);
-        failed.push(file.name);
-      }
-    }
-    if (snapshot) applyData(snapshot);
-    applyRolePermissions();
-    showPopup({
-      type: loaded ? "success" : "error",
-      title: loaded === 1 ? "Excel cargado correctamente" : `${loaded} Excel cargados`,
-      message: bulk ? "Las certificaciones fueron registradas en estadisticas. El acta en pantalla no se modifico." : "El acta fue reconstruida y ya puedes ajustar los datos.",
-      detail: failed.length ? `No se pudieron cargar: ${failed.join(", ")}` : `${loaded} archivo${loaded === 1 ? "" : "s"} procesado${loaded === 1 ? "" : "s"}.`
-    });
-  } catch (error) {
-    console.error(error);
-    showPopup({
-      type: "error",
-      title: "No fue posible cargar Excel",
-      message: "Usa archivos generados desde esta herramienta para recuperar las actas.",
-      detail: "No se registraron estadisticas."
-    });
-  } finally {
-    $("#excelFileInput").value = "";
-  }
 }
 
 function recalc() {
@@ -1117,104 +761,6 @@ function outputFileName(extension) {
 }
 
 
-async function saveOutputBlob(blob, filename) {
-  if (directoryHandle) {
-    try {
-      const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
-      const writable = await fileHandle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      return { savedToFolder: true };
-    } catch (error) {
-      console.warn(error);
-      showPopup({
-        type: "error",
-        title: "Carpeta no disponible",
-        message: "No fue posible guardar en la carpeta seleccionada.",
-        detail: "El archivo se descargara desde el navegador."
-      });
-    }
-  }
-  downloadBlob(blob, filename);
-  return { savedToFolder: false };
-}
-
-async function scanOutputFolder() {
-  if (!directoryHandle || !directoryHandle.values) return folderFileSummary;
-  const summary = { excel: 0, pdf: 0, total: 0 };
-  for await (const entry of directoryHandle.values()) {
-    if (entry.kind !== "file") continue;
-    summary.total += 1;
-    if (/\.(xlsx|xls)$/i.test(entry.name)) summary.excel += 1;
-    if (/\.pdf$/i.test(entry.name)) summary.pdf += 1;
-  }
-  folderFileSummary = summary;
-  $("#folderStatus").textContent = `Carpeta destino: ${directoryHandle.name} · ${summary.excel} Excel · ${summary.pdf} PDF`;
-  // La pagina de estadisticas muestra este resumen (la carpeta solo se puede elegir desde el acta).
-  sessionStorage.setItem(folderSummaryKey, JSON.stringify({ ...summary, name: directoryHandle.name }));
-  return summary;
-}
-
-async function importFolderExcels() {
-  if (!directoryHandle || !directoryHandle.values) {
-    showPopup({
-      type: "error",
-      title: "Selecciona una carpeta",
-      message: "Primero configura la carpeta destino.",
-      detail: "Luego podras cargar todos los Excel encontrados en esa carpeta."
-    });
-    return;
-  }
-  showPopup({
-    type: "info",
-    title: "Leyendo carpeta",
-    message: "Estamos buscando archivos Excel para alimentar estadisticas.",
-    loading: true,
-    autoClose: 0
-  });
-  const files = [];
-  for await (const entry of directoryHandle.values()) {
-    if (entry.kind === "file" && /\.(xlsx|xls)$/i.test(entry.name)) {
-      files.push(await entry.getFile());
-    }
-  }
-  await scanOutputFolder();
-  if (!files.length) {
-    showPopup({
-      type: "error",
-      title: "No hay Excel en la carpeta",
-      message: "La carpeta seleccionada no contiene archivos Excel.",
-      detail: directoryHandle.name
-    });
-    return;
-  }
-  await importExcelFiles(files, { preserveCurrent: true });
-}
-
-async function chooseOutputFolder() {
-  if (!window.showDirectoryPicker) {
-    showPopup({
-      type: "error",
-      title: "Carpeta destino no disponible",
-      message: "Este navegador no permite seleccionar carpeta desde HTML local.",
-      detail: "Se usara la carpeta de descargas del navegador."
-    });
-    return;
-  }
-  try {
-    directoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-    const summary = await scanOutputFolder();
-    showPopup({
-      type: "success",
-      title: "Carpeta destino configurada",
-      message: "Las certificaciones se intentaran guardar en la carpeta seleccionada.",
-      detail: `${directoryHandle.name} · ${summary.excel} Excel · ${summary.pdf} PDF`
-    });
-  } catch {
-    $("#folderStatus").textContent = "Descargas por navegador";
-  }
-}
-
 function saveLocal() {
   localStorage.setItem(storageKey, JSON.stringify({ ...serialize(), savedAt: new Date().toISOString() }));
   showPopup({ title: "Borrador guardado", message: "El borrador quedo guardado en este navegador.", detail: `ID ${currentCertificationId}` });
@@ -1284,215 +830,6 @@ function resetFormState() {
   recalc();
 }
 
-function exportLegacyExcel() {
-  recalc();
-  const html = `
-    <html><head><meta charset="utf-8"><style>
-      body{font-family:Arial,sans-serif;color:#17202a}
-      h1{background:#073763;color:white;padding:12px}
-      h2{background:#0f5d9a;color:white;padding:8px}
-      table{border-collapse:collapse;width:100%;margin-bottom:16px}
-      th{background:#0f5d9a;color:white}
-      th,td{border:1px solid #c9d5e2;padding:6px;vertical-align:top}
-      .kpi{font-size:18px;font-weight:bold;color:#073763}
-    </style></head><body>
-    <h1>Certificacion de software - Gerencia de Tecnologia</h1>
-    <table>
-      <tr><th>Concepto recomendado</th><td class="kpi">${$("#decision").textContent}</td></tr>
-      <tr><th>Cobertura requisitos</th><td>${$("#kpiCoverage").textContent}</td></tr>
-      <tr><th>Requisitos trazados</th><td>${$("#kpiRequirements").textContent}</td></tr>
-      <tr><th>Casos de prueba</th><td>${$("#kpiCases").textContent}</td></tr>
-      <tr><th>Bugs criticos abiertos</th><td>${$("#kpiCritical").textContent}</td></tr>
-      <tr><th>Bugs altos abiertos</th><td>${$("#kpiHigh").textContent}</td></tr>
-      <tr><th>Ciclos ejecutados</th><td>${$("#kpiCycles").textContent}</td></tr>
-    </table>
-    ${(stampSelectValues(), ["general","alcance","ciclos","trazabilidad","tipos","defectos","riesgos","evidencias","concepto"]).map((id) => {
-      const section = document.getElementById(id).cloneNode(true);
-      $$(".no-print, button", section).forEach((node) => node.remove());
-      $$("input, textarea, select", section).forEach((field) => {
-        const value = exportValue(field);
-        const span = document.createElement("span");
-        span.textContent = value;
-        field.replaceWith(span);
-      });
-      return section.outerHTML;
-    }).join("")}
-    </body></html>`;
-  const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = outputFileName("xls");
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
-function sheetFromRows(rows) {
-  const worksheet = XLSX.utils.aoa_to_sheet(rows);
-  const maxCols = rows.reduce((max, row) => Math.max(max, row.length), 0);
-  const sectionKeys = excelSectionTitles.map(normalizeText);
-  const titleStyle = {
-    font: { bold: true, color: { rgb: "FFFFFF" }, sz: 16 },
-    fill: { fgColor: { rgb: "0E2841" } },
-    alignment: { horizontal: "center", vertical: "center", wrapText: true }
-  };
-  const sectionStyle = {
-    font: { bold: true, color: { rgb: "FFFFFF" }, sz: 12 },
-    fill: { fgColor: { rgb: "156082" } },
-    alignment: { horizontal: "left", vertical: "center", wrapText: true }
-  };
-  const headerStyle = {
-    font: { bold: true, color: { rgb: "FFFFFF" } },
-    fill: { fgColor: { rgb: "00AFAA" } },
-    alignment: { horizontal: "center", vertical: "center", wrapText: true },
-    border: {
-      top: { style: "thin", color: { rgb: "B7C9D6" } },
-      bottom: { style: "thin", color: { rgb: "B7C9D6" } },
-      left: { style: "thin", color: { rgb: "B7C9D6" } },
-      right: { style: "thin", color: { rgb: "B7C9D6" } }
-    }
-  };
-  const labelStyle = {
-    font: { bold: true, color: { rgb: "0E2841" } },
-    fill: { fgColor: { rgb: "F3F7FB" } },
-    alignment: { vertical: "top", wrapText: true },
-    border: {
-      top: { style: "thin", color: { rgb: "D8E0EA" } },
-      bottom: { style: "thin", color: { rgb: "D8E0EA" } },
-      left: { style: "thin", color: { rgb: "D8E0EA" } },
-      right: { style: "thin", color: { rgb: "D8E0EA" } }
-    }
-  };
-  const valueStyle = {
-    fill: { fgColor: { rgb: "FFFFFF" } },
-    alignment: { vertical: "top", wrapText: true },
-    border: {
-      top: { style: "thin", color: { rgb: "D8E0EA" } },
-      bottom: { style: "thin", color: { rgb: "D8E0EA" } },
-      left: { style: "thin", color: { rgb: "D8E0EA" } },
-      right: { style: "thin", color: { rgb: "D8E0EA" } }
-    }
-  };
-  const normalStyle = {
-    alignment: { vertical: "top", wrapText: true },
-    border: {
-      top: { style: "thin", color: { rgb: "D8E0EA" } },
-      bottom: { style: "thin", color: { rgb: "D8E0EA" } },
-      left: { style: "thin", color: { rgb: "D8E0EA" } },
-      right: { style: "thin", color: { rgb: "D8E0EA" } }
-    }
-  };
-  const linkStyle = {
-    font: { color: { rgb: "156082" }, underline: true },
-    alignment: { vertical: "top", wrapText: true },
-    border: normalStyle.border
-  };
-  const footerStyle = {
-    font: { italic: true, color: { rgb: "5F6B7A" } },
-    fill: { fgColor: { rgb: "F6F9FC" } },
-    alignment: { horizontal: "center", vertical: "center", wrapText: true }
-  };
-  worksheet["!cols"] = Array.from({ length: maxCols }, (_, index) => ({
-    wch: Math.min(index === 1 || index === 3 ? 58 : 28, Math.max(index === 1 || index === 3 ? 24 : 14, ...rows.map((row) => String(row[index] ?? "").length + 2)))
-  }));
-  worksheet["!merges"] = rows.reduce((merges, row, index) => {
-    const firstCell = normalizeText(row[0]);
-    if (index === 0 || sectionKeys.includes(firstCell) || firstCell.startsWith("version 1.")) {
-      merges.push({ s: { r: index, c: 0 }, e: { r: index, c: Math.max(3, maxCols - 1) } });
-    }
-    if (firstCell === "motivo del concepto") {
-      merges.push({ s: { r: index, c: 1 }, e: { r: index, c: Math.max(3, maxCols - 1) } });
-    }
-    return merges;
-  }, []);
-  worksheet["!rows"] = rows.map((row) => ({
-    hpt: row.some((cell) => String(cell || "").length > 80) ? 44 : 22
-  }));
-  let activeFieldGrid = false;
-  rows.forEach((row, rowIndex) => {
-    const firstCell = normalizeText(row[0]);
-    const isTitle = rowIndex === 0;
-    const isSection = sectionKeys.includes(firstCell);
-    const isFooter = firstCell.startsWith("version 1.");
-    const isHeader = firstCell === "campo" || (rowIndex > 0 && sectionKeys.includes(normalizeText(rows[rowIndex - 1]?.[0])));
-    if (isSection) activeFieldGrid = false;
-    if (isHeader) activeFieldGrid = firstCell === "campo";
-    for (let colIndex = 0; colIndex < maxCols; colIndex += 1) {
-      const address = XLSX.utils.encode_cell({ r: rowIndex, c: colIndex });
-      if (!worksheet[address]) worksheet[address] = { t: "s", v: "" };
-      if (isTitle) worksheet[address].s = titleStyle;
-      else if (isSection) worksheet[address].s = sectionStyle;
-      else if (isFooter) worksheet[address].s = footerStyle;
-      else if (isHeader) worksheet[address].s = headerStyle;
-      else if (activeFieldGrid && (colIndex === 0 || colIndex === 2)) worksheet[address].s = labelStyle;
-      else worksheet[address].s = isUrl(worksheet[address].v) ? linkStyle : valueStyle;
-    }
-  });
-  return worksheet;
-}
-
-async function exportExcel() {
-  recalc();
-  if (!ensureRequiredForExport()) return;
-  if (!window.XLSX) {
-    exportLegacyExcel();
-    return;
-  }
-  showPopup({
-    type: "info",
-    title: "Generando Excel",
-    message: "Estamos preparando el formato organizado en una sola hoja.",
-    loading: true,
-    autoClose: 0
-  });
-  try {
-    const workbook = XLSX.utils.book_new();
-    workbook.Props = {
-      Title: "Certificacion de software",
-      Subject: "Gerencia de Tecnologia",
-      Company: "Credibanco"
-    };
-    const rows = [];
-    addDashboardRows(rows);
-    addSectionRows(rows, "1. Informacion general", fieldGridRows("general"));
-    addSectionRows(rows, "2. Objetivo, alcance y configuracion", fieldGridRows("alcance"));
-    addSectionRows(rows, "3. Ciclos de prueba", fieldGridRows("ciclos"));
-    addSectionRows(rows, "4. Historias, requisitos y trazabilidad", tableRows("requirementsTable"));
-    addSectionRows(rows, "5. Tipos de prueba ejecutados", tableRows("testTypesTable"));
-    addSectionRows(rows, "6. Gestion de defectos", tableRows("defectsTable"));
-    addSectionRows(rows, "7. Defectos aceptados y riesgo residual", riskSectionRows());
-    addSectionRows(rows, "8. Evidencias y subtareas Jira", tableRows("evidenceTable"));
-    addSectionRows(rows, "9. Criterios de salida y aprobaciones", fieldGridRows("concepto"));
-    addFooterRows(rows);
-    const worksheet = sheetFromRows(rows);
-    Object.keys(worksheet).forEach((address) => {
-      if (!address.startsWith("!")) {
-        const cell = worksheet[address];
-        if (cell && isUrl(cell.v)) cell.l = { Target: cell.v, Tooltip: cell.v };
-      }
-    });
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Certificacion");
-    const filename = outputFileName("xlsx");
-    const output = XLSX.write(workbook, { bookType: "xlsx", type: "array", compression: true });
-    const blob = new Blob([output], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    const result = await saveOutputBlob(blob, filename);
-    registerCertification("Excel", filename);
-    showPopup({
-      type: "success",
-      title: "Excel generado",
-      message: "El formato quedo listo y la certificacion fue registrada en estadisticas.",
-      detail: result.savedToFolder ? `Guardado en carpeta destino: ${filename}` : `Descargado desde el navegador: ${filename}`
-    });
-  } catch (error) {
-    console.error(error);
-    showPopup({
-      type: "error",
-      title: "No se pudo generar el Excel",
-      message: "Revisa los datos del formato y vuelve a intentarlo.",
-      detail: "La certificacion no fue registrada en estadisticas."
-    });
-  }
-}
-
 function preparePrint() {
   recalc();
   $$("textarea").forEach((item) => {
@@ -1543,11 +880,10 @@ async function confirmPdfExport() {
     pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer"] }
   };
   let saved = false;
-  let result = { savedToFolder: false };
   let exportError = null;
   try {
     const blob = await html2pdf().set(options).from(clone).outputPdf("blob");
-    result = await saveOutputBlob(blob, options.filename);
+    downloadBlob(blob, options.filename);
     saved = true;
   } catch (error) {
     exportError = error;
@@ -1562,7 +898,7 @@ async function confirmPdfExport() {
       type: "success",
       title: "PDF generado",
       message: "El documento quedo listo y la certificacion fue registrada en estadisticas.",
-      detail: result.savedToFolder ? `Guardado en carpeta destino: ${options.filename}` : `Descargado desde el navegador: ${options.filename}`
+      detail: `Descargado desde el navegador: ${options.filename}`
     });
   } else {
     showPopup({
@@ -1608,11 +944,6 @@ $("#btnCancelPdf").addEventListener("click", closePdfPreview);
 $("#pdfPreviewModal").addEventListener("click", (event) => {
   if (event.target.id === "pdfPreviewModal") closePdfPreview();
 });
-$("#btnExcel").addEventListener("click", exportExcel);
-$("#btnFolder").addEventListener("click", chooseOutputFolder);
-$("#btnLoadFolderExcels").addEventListener("click", importFolderExcels);
-$("#btnImportExcel").addEventListener("click", () => $("#excelFileInput").click());
-$("#excelFileInput").addEventListener("change", (event) => importExcelFiles(event.target.files));
 $("#btnSave").addEventListener("click", saveLocal);
 $("#btnLoad").addEventListener("click", loadLocal);
 $("#btnClear").addEventListener("click", clearForm);

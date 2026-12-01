@@ -138,7 +138,6 @@ function downloadBlob(blob, filename) {
 
 /* ---------- Sesion compartida entre paginas ---------- */
 // La sesion vive en sessionStorage (por pestana) y expira por inactividad.
-const folderSummaryKey = "gerencia-tecnologia-certificacion-carpeta-v16";
 const STATS_ROLES = ["administrador", "coordinador"];
 const PAGES = {
   inicio: "index.html",

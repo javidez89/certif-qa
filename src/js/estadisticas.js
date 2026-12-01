@@ -1,14 +1,6 @@
 "use strict";
 /* Pagina de estadisticas: solo Administrador y Coordinador. Usa la base local (localStorage). */
 
-function folderSummary() {
-  try {
-    const data = JSON.parse(sessionStorage.getItem(folderSummaryKey) || "null");
-    return data && typeof data === "object" ? data : { excel: 0, pdf: 0, total: 0 };
-  } catch {
-    return { excel: 0, pdf: 0, total: 0 };
-  }
-}
 
 /** Muestra el contenido segun la sesion: sin sesion -> invita a ingresar; analista -> sin permiso. */
 function guardStatsPage() {
@@ -53,14 +45,12 @@ function renderStats() {
     acc.coverageCount += item.approvedCoverageCount;
     return acc;
   }, { certifications: 0, approved: 0, cycles: 0, cases: 0, stories: 0, bugs: 0, reopened: 0, coverageSum: 0, coverageCount: 0 });
-  const folder = folderSummary();
   const avgCoverage = totals.coverageCount ? totals.coverageSum / totals.coverageCount : 0;
   $("#statsCount").textContent = `${records.length} certificaciones · ${processedFiles} archivos`;
   $("#statsSummary").innerHTML = [
     ["Certificaciones", totals.certifications],
     ["Aprobadas", totals.approved],
     ["Archivos procesados", processedFiles],
-    ["Archivos carpeta", folder.total ? `${folder.excel} Excel / ${folder.pdf} PDF` : "Sin carpeta"],
     ["Casos de prueba", totals.cases],
     ["Cobertura aprobada prom.", `${avgCoverage.toFixed(1)}%`],
     ["Ciclos ejecutados", totals.cycles],

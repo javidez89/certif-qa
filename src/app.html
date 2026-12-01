@@ -76,16 +76,10 @@
         </div>
         <div class="actions">
           <button type="button" class="btn primary" id="btnPdf">Exportar PDF</button>
-          <button type="button" class="btn" id="btnExcel">Exportar Excel</button>
           <a class="btn success" id="btnStats" href="estadisticas.html" hidden>Estadisticas</a>
-          <button type="button" class="btn" id="btnFolder" hidden>Carpeta destino</button>
-          <button type="button" class="btn" id="btnLoadFolderExcels" hidden>Cargar Excel carpeta</button>
-          <button type="button" class="btn" id="btnImportExcel">Cargar Excel</button>
-          <input class="no-print" id="excelFileInput" type="file" accept=".xlsx,.xls" multiple hidden>
           <button type="button" class="btn" id="btnSave">Guardar borrador</button>
           <button type="button" class="btn" id="btnLoad">Recuperar</button>
           <button type="button" class="btn danger" id="btnClear">Limpiar</button>
-          <div class="folder-status" id="folderStatus">Descargas por navegador</div>
         </div>
       </div>
 
@@ -363,7 +357,6 @@
   </footer>
 
   <script src="vendor/html2pdf.bundle.min.js"></script>
-  <script src="vendor/xlsx-js-style.bundle.js"></script>
   <script src="js/core.js"></script>
   <script src="js/app.js"></script>
 </body>

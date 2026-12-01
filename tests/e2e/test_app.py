@@ -110,8 +110,10 @@ async def main():
         check("UAT con fecha y aprobador -> GO", (await page.text_content("#decision")) == "GO")
 
         # Aprobado sin concepto -> bloquea exportacion
+        absent = await page.evaluate("['btnExcel','btnImportExcel','btnFolder','btnLoadFolderExcels','excelFileInput'].every(id => !document.getElementById(id)) && !window.XLSX")
+        check("sin Excel ni carpeta destino: solo exportacion PDF", absent)
         await page.select_option("[name='estado_documento']", "Aprobado")
-        await page.click("#btnExcel")
+        await page.click("#btnPdf")
         await page.wait_for_timeout(400)
         t = await page.text_content("#feedbackTitle")
         check("Aprobado sin concepto/aprobador bloquea export", t == "Faltan campos obligatorios", t)
@@ -130,12 +132,6 @@ async def main():
           reqs[2].querySelector("[name^='req_cases_']").value='QA-320';
           document.dispatchEvent(new Event('input')); }""")
 
-        # Export Excel
-        async with page.expect_download() as dl:
-            await page.click("#btnExcel")
-        xl = await dl.value
-        xl_path = os.path.join(DL, xl.suggested_filename); await xl.save_as(xl_path)
-        check("nombre Excel unico", xl.suggested_filename.startswith("certificacion_r_2026_12_pagos_2026-12-01_cert"), xl.suggested_filename)
         cert_id = await page.evaluate("currentCertificationId")
 
         # Export PDF
@@ -149,7 +145,8 @@ async def main():
             await page.click("#btnConfirmPdf")
         pdf = await dl2.value
         pdf_path = os.path.join(DL, pdf.suggested_filename); await pdf.save_as(pdf_path)
-        check("PDF generado", pdf.suggested_filename.endswith(".pdf") and os.path.getsize(pdf_path) > 20000, f"{pdf.suggested_filename} {os.path.getsize(pdf_path)} bytes")
+        check("PDF generado con nombre unico", pdf.suggested_filename.startswith("certificacion_r_2026_12_pagos_2026-12-01_cert")
+              and pdf.suggested_filename.endswith(".pdf") and os.path.getsize(pdf_path) > 20000, f"{pdf.suggested_filename} {os.path.getsize(pdf_path)} bytes")
         
         # Borrador
         await page.click("#btnSave")
@@ -164,20 +161,21 @@ async def main():
           release: document.querySelector("[name='release']").value, id: currentCertificationId })""")
         check("filas restauradas en orden correcto", vals["req2"] == "REQ-3" and vals["risk3"] == "R-3" and vals["id"] == cert_id, json.dumps(vals))
 
-        # Limpiar y reimportar Excel
+        # Limpiar y recuperar el borrador guardado
         await page.click("#btnClear")
         n = await page.evaluate("document.querySelectorAll('#requirementsTable tbody tr').length + '/' + document.querySelectorAll('#risksTable tbody tr').length")
         check("Limpiar quita filas extra", n == "1/1", n)
-        await page.set_input_files("#excelFileInput", xl_path)
-        await page.wait_for_timeout(1500)
+        await page.click("#btnLoad")
+        await page.wait_for_timeout(500)
+        await page.click("#feedbackClose")
         vals = await page.evaluate("""() => ({ id: currentCertificationId, concept: document.querySelector('#conceptoEmitido').value,
           release: document.querySelector("[name='release']").value, decision: document.querySelector('#decision').textContent,
           cases: document.querySelector("[name^='req_cases_']").value, uat: document.querySelector("[name='test_uat_approver']").value,
           uatDate: document.querySelector("[name='test_uat_date']").value, plat: document.querySelector("[name='test_platforms']").value,
           ciclos: document.querySelector("[name='ciclos_cantidad']").value, coord: document.querySelector("[name='aprobador_coordinador']").value,
           bugDate: document.querySelectorAll("[name^='risk_date_']")[1]?.value })""")
-        check("reimportacion conserva ID y concepto emitido", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
-        check("reimportacion recupera trazabilidad, UAT, E2E, ciclos, coordinador y bugs aceptados",
+        check("Recuperar borrador conserva ID, concepto emitido y release", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
+        check("Recuperar borrador trae trazabilidad, UAT, E2E, ciclos, coordinador y bugs aceptados",
               vals["cases"].startswith("QA-301") and vals["uat"] == "Laura PO" and vals["uatDate"] == "2026-11-28" and vals["plat"] == "Web, Switch"
               and vals["ciclos"] == "2" and vals["coord"] == "Coord" and vals["bugDate"] == "2026-11-30" and vals["decision"] == "GO", json.dumps(vals))
         stats = await page.evaluate("JSON.parse(localStorage.getItem('gerencia-tecnologia-certificacion-estadisticas-v12')).length")
@@ -225,7 +223,7 @@ async def main():
         check("portada: boton Ingresar abre el acta", site.url.endswith("app.html") and await site.is_visible("#authScreen"), site.url)
         await site.goto(page_url("manual.html"))
         n = await site.evaluate("document.querySelectorAll('.manual-content section').length")
-        check("manual carga sus 10 secciones", n == 10, str(n))
+        check("manual carga sus 9 secciones", n == 9, str(n))
 
         await site.goto(page_url("estadisticas.html"))
         gate = await site.is_visible("#statsGate") and await site.is_hidden("#statsContent")
