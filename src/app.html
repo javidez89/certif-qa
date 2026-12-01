@@ -8,6 +8,7 @@
   <link rel="icon" href="assets/img/logo.png">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/ui.css">
 </head>
 <body class="has-site-nav" data-page="acta">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -34,19 +35,33 @@
     </div>
   </header>
   <div class="auth-screen" id="authScreen">
-    <div class="auth-card">
-      <img src="assets/img/logo.png" alt="CCO Credibanco">
-      <div>
-        <h1>Ingreso a Certificación QA</h1>
-        <p>Elige tu usuario. Tu rol define qué puedes diligenciar y aprobar.</p>
+    <div class="auth-card v2">
+      <div class="auth-intro">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <div>
+          <h1>Certificación QA</h1>
+          <p>Diligencia, revisa y aprueba las actas de certificación de software, con el concepto GO calculado al instante.</p>
+        </div>
+        <ol class="auth-steps">
+          <li><strong>1. Diligencia</strong>El analista completa el acta por secciones.</li>
+          <li><strong>2. Revisa</strong>Coordinador o administrador aprueba o rechaza.</li>
+          <li><strong>3. Exporta</strong>Con el acta aprobada se genera el PDF.</li>
+        </ol>
       </div>
-      <div class="field">
-        <label for="loginUser">Usuario</label>
-        <select id="loginUser"></select>
+      <div class="auth-form">
+        <div>
+          <h2>¿Con qué rol vas a ingresar?</h2>
+          <p>Elige tu usuario. Tu rol define qué puedes diligenciar y aprobar. No se necesita clave.</p>
+        </div>
+        <div class="role-cards" id="roleCards" role="radiogroup" aria-label="Rol"></div>
+        <div class="field">
+          <label for="loginUser">Usuario</label>
+          <select id="loginUser"></select>
+        </div>
+        <div class="auth-error" id="loginError"></div>
+        <button type="button" class="btn primary" id="btnLogin">Ingresar</button>
+        <p class="auth-links"><a href="index.html">&larr; Volver al inicio</a> <a href="manual.html">Ver manual de uso</a></p>
       </div>
-      <div class="auth-error" id="loginError"></div>
-      <button type="button" class="btn primary" id="btnLogin">Ingresar</button>
-      <p class="auth-links"><a href="index.html">&larr; Volver al inicio</a> <a href="manual.html">Ver manual de uso</a></p>
     </div>
   </div>
 
@@ -124,6 +139,14 @@
           <div class="kpi"><span>Ciclos ejecutados</span><strong id="kpiCycles">0</strong></div>
         </div>
 
+        <div class="editor-layout">
+        <nav class="section-nav no-print" id="sectionNav" aria-label="Secciones del acta">
+          <div class="section-progress">
+            <div><strong>Avance del acta</strong><span id="sectionProgressText">0 de 9 secciones</span></div>
+            <div class="section-progress-bar"><span id="sectionProgressBar"></span></div>
+          </div>
+          <div id="sectionLinks"></div>
+        </nav>
         <div class="content">
           <section id="general">
             <div class="section-head">
@@ -334,13 +357,25 @@
             </div>
           </section>
         </div>
+        </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>1.9.0</span></strong> · Gerencia de Tecnología · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>1.10.0</span></strong> · Gerencia de Tecnología · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
     </main>
   </div>
 
+
+  <div class="modal-backdrop" id="sendModal" hidden>
+    <div class="send-panel" role="dialog" aria-modal="true" aria-labelledby="sendTitle">
+      <h2 id="sendTitle">Antes de enviar a revisión</h2>
+      <p id="sendIntro">Faltan campos obligatorios. Complétalos para enviar el acta.</p>
+      <ul class="pending-list" id="pendingList"></ul>
+      <div class="send-actions">
+        <button type="button" class="btn" id="btnCloseSend">Seguir editando</button>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="rejectModal" hidden>
     <div class="reject-panel" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
@@ -376,7 +411,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.9.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.10.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

@@ -8,6 +8,7 @@
   <link rel="icon" href="assets/img/logo.png">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/ui.css">
 </head>
 <body class="has-site-nav" data-page="manual">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -36,7 +37,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.9.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.10.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -87,7 +88,7 @@
 
       <section id="acta">
         <h2>3. Diligenciar el acta</h2>
-        <p>El acta tiene 9 secciones. Los campos obligatorios se marcan en rojo si faltan al exportar.</p>
+        <p>El acta tiene 9 secciones. A la izquierda, el panel <strong>Avance del acta</strong> muestra cada sección como completa, con obligatorios pendientes o sin iniciar, y lleva a ella con un clic. Los campos obligatorios se marcan en rojo si faltan al enviar o exportar.</p>
         <ol class="sections-list">
           <li><strong>Información general:</strong> fecha, estado del documento, equipo, release, build / commit de la versión del aplicativo, ambiente y responsables: Coordinador, Product Owner / Líder técnico, Responsable QA y analistas de prueba.</li>
           <li><strong>Objetivo, alcance y configuración:</strong> qué se probó, qué quedó fuera e insumos usados.</li>
@@ -127,7 +128,7 @@
         <p>El estado del acta lo define el flujo; no se cambia a mano.</p>
         <ol class="flow-steps">
           <li><strong>Borrador.</strong> El analista diligencia el acta y la va guardando con <strong>Guardar</strong>.</li>
-          <li><strong>En revisión.</strong> Con <strong>Enviar a revisión</strong> (exige los campos obligatorios) el Coordinador y el Administrador reciben una notificación. El analista ya no puede editarla.</li>
+          <li><strong>En revisión.</strong> Con <strong>Enviar a revisión</strong> (exige los campos obligatorios; si falta alguno, una ventana los lista con un enlace directo a cada campo) el Coordinador y el Administrador reciben una notificación. El analista ya no puede editarla.</li>
           <li><strong>Revisión.</strong> El Coordinador o el Administrador la abre desde la campana o desde <strong>Actas → Por revisar</strong>. Puede corregir lo necesario, guardar y luego:
             <ul>
               <li><strong>Aprobar:</strong> exige el concepto emitido, el Coordinador del punto 1 y una justificación si el concepto emitido difiere del recomendado.</li>
@@ -190,7 +191,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.9.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.10.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.10.0] - 2026-12-01
+### Interfaz (UX/UI v2, fase 1)
+- **Sistema visual v2** (`src/css/ui.css`): paleta con contraste AA (texto secundario #4D5D70), fondo plano, tarjetas con radio de 14 px, botones de 44 px con una sola acción principal sólida, foco visible y chips de estado con color y texto (Borrador, En revisión, Rechazado, Aprobado). Tipografía Inter / Plus Jakarta Sans si están instaladas, con respaldo Segoe UI y Arial (el sitio sigue funcionando sin internet).
+- **Ingreso por rol:** tarjetas por usuario con lo que puede hacer cada rol; la lista de usuarios se mantiene y queda sincronizada con las tarjetas.
+- **Editor del acta:** panel lateral **Avance del acta** con las 9 secciones, su estado (completa, obligatorios pendientes, sin iniciar), barra de avance y salto directo a cada sección. No aparece en el PDF ni al imprimir.
+- **Enviar a revisión:** si faltan obligatorios, en vez de un aviso genérico se abre una ventana que lista cada campo pendiente con su sección y un botón **Ir** que lleva al campo.
+- **Bandeja de actas:** contadores por estado que filtran la tabla y, para el analista, el aviso **Requiere tu atención** con las actas rechazadas, el comentario del revisor y el botón **Ajustar y reenviar**.
+- Manual actualizado con el panel de avance y la ventana de pendientes.
+- Pruebas e2e nuevas para las tarjetas de rol, el panel de avance, la ventana de pendientes y los contadores de la bandeja.
+
 ## [1.9.0] - 2026-12-01
 ### Agregado
 - **Flujo de aprobación:** Borrador → En revisión → Aprobado o Rechazado.

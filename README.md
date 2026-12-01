@@ -11,7 +11,7 @@ Funciona en dos modos, que se detectan solos:
 | **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones y estadísticas en el servidor, para todo el equipo. |
 | **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
 
-> Versión actual: **1.9.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **1.10.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -57,6 +57,7 @@ certificacion-qa/
 │   ├── manual.html            Manual de uso
 │   ├── css/styles.css         Estilos del acta
 │   ├── css/site.css           Navegación, portada, manual, estadísticas
+│   ├── css/ui.css             Interfaz v2: tokens visuales, ingreso por rol, avance del acta, bandeja
 │   ├── js/core.js             Compartido: usuarios, sesión, navegación, datos (API o navegador) y notificaciones
 │   ├── js/app.js              Lógica del acta y del flujo de aprobación
 │   ├── js/actas.js            Bandeja de actas
@@ -66,7 +67,7 @@ certificacion-qa/
 │   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      59 pruebas end-to-end con Playwright
+├── tests/e2e/test_app.py      65 pruebas end-to-end con Playwright
 ├── tests/e2e/server_mode.py   Corre las pruebas contra el servidor real
 ├── openshift/                 Manifiestos (BuildConfig, Deployment, PVC, Service, Route)
 ├── docs/                      Guías de despliegue y de usuarios
@@ -103,7 +104,7 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 59 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Coordinador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar.
+`npm test` genera el build y ejecuta las 65 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Coordinador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar.
 
 ## Despliegue en OpenShift
 
