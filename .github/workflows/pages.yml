@@ -1,5 +1,6 @@
 # Publica el sitio autocontenido (dist/) en GitHub Pages con cada push a main.
 # Requiere: Settings > Pages > Source: "GitHub Actions".
+# En GitHub Pages no hay servidor: el sitio funciona en modo demo (datos en el navegador).
 name: Pages
 
 on:
@@ -17,11 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +38,15 @@ jobs:
         with:
           path: dist
 
+  # Job separado: evita el error intermitente "No artifacts named github-pages"
+  # que aparece cuando se publica en el mismo job que sube el artefacto.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
