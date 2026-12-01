@@ -16,6 +16,10 @@
 - El código compartido (usuarios, sesión, navegación, base de estadísticas) se mueve a `src/js/core.js`. Los usuarios ahora se editan allí.
 - `npm run build` genera `dist/` con cada página autocontenida, en lugar de un único `dist/certificacion-qa.html`.
 - Imagen de fondo optimizada (780 KB a 148 KB).
+- Publicación automática en GitHub Pages (`.github/workflows/pages.yml`).
+
+### Corregido
+- Dockerfile: la configuración de nginx se copiaba con una variable inexistente (`NGINX_DEFAULT_CONF_DIR`) y quedaba fuera de la carpeta que nginx carga; por eso el contenedor no enviaba las cabeceras de seguridad ni de caché. Ahora se copia a `/opt/app-root/etc/nginx.default.d/` y la prueba de humo del CI verifica las cabeceras.
 - nginx: todas las páginas HTML, JS y CSS se revalidan en cada visita para que un despliegue nuevo no mezcle archivos viejos en caché.
 
 ## [1.5.1] - 2026-12-01

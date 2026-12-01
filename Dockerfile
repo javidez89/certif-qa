@@ -10,7 +10,9 @@ LABEL name="certificacion-qa" \
       io.openshift.expose-services="8080:http"
 
 # Cabeceras de seguridad y cache (se incluyen dentro del bloque server por defecto).
-COPY deploy/nginx/security-headers.conf "${NGINX_DEFAULT_CONF_DIR}/security-headers.conf"
+# Ruta fija (la imagen la define como NGINX_DEFAULT_CONF_PATH): si la variable no existiera,
+# el archivo terminaria en "/" y nginx no lo cargaria. La prueba de humo del CI lo verifica.
+COPY deploy/nginx/security-headers.conf /opt/app-root/etc/nginx.default.d/security-headers.conf
 
 # Contenido estatico de la aplicacion.
 COPY src/ .

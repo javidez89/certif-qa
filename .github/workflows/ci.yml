@@ -68,9 +68,6 @@ jobs:
       - name: Prueba de humo del contenedor
         run: |
           set -euo pipefail
-          echo "--- diagnostico de configuracion nginx ---"
-          docker run --rm --entrypoint sh certificacion-qa:${{ github.sha }} -c 'id; nginx -T 2>&1' | head -150 || true
-          docker run --rm --entrypoint sh certificacion-qa:${{ github.sha }} -c 'head -3 /opt/app-root/etc/nginx.default.d/security-headers.conf' || true
           docker run -d --name web -p 8080:8080 certificacion-qa:${{ github.sha }}
           trap 'echo "--- logs del contenedor ---"; docker logs web || true; docker rm -f web >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
@@ -80,9 +77,11 @@ jobs:
             echo "$headers" | grep -qi "$2" || { echo "FALTA la cabecera '$2' en /$1"; exit 1; }
           }
           check_header "" "x-content-type-options: nosniff"
+          check_header "" "x-frame-options: sameorigin"
           check_header index.html "cache-control: no-cache"
           check_header app.html "cache-control: no-cache"
           check_header js/core.js "cache-control: no-cache"
+          check_header assets/img/logo.png "cache-control: max-age=604800"
           for f in estadisticas.html manual.html js/app.js css/site.css assets/img/logo.png; do
             curl -fsS -o /dev/null "http://localhost:8080/$f" || { echo "No responde /$f"; exit 1; }
           done
