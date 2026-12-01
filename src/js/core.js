@@ -5,7 +5,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 const users = [
@@ -142,9 +142,15 @@ const STATS_ROLES = ["administrador", "coordinador"];
 const PAGES = {
   inicio: "index.html",
   acta: "app.html",
+  actas: "actas.html",
   estadisticas: "estadisticas.html",
   manual: "manual.html"
 };
+const REVIEWER_ROLES = ["administrador", "coordinador"];
+
+function isReviewer(role) {
+  return REVIEWER_ROLES.includes(role);
+}
 
 function roleCanViewStats(role) {
   return STATS_ROLES.includes(role);
@@ -194,8 +200,9 @@ function renderSiteNav() {
     userChip.hidden = !user;
     userChip.textContent = user ? user.label : "";
   }
-  if (loginLink) loginLink.hidden = Boolean(user) || siteNavOptions.page === "acta";
+  if (loginLink) loginLink.hidden = Boolean(user) || document.body.dataset.page === "acta";
   if (logoutButton) logoutButton.hidden = !user;
+  renderBell(user);
 }
 
 function initSiteNav(options = {}) {
@@ -227,4 +234,228 @@ function initSiteNav(options = {}) {
   if (year) year.textContent = String(new Date().getFullYear());
   $$("[data-app-version]").forEach((el) => { el.textContent = APP_VERSION; });
   renderSiteNav();
+}
+
+
+/* =====================================================================
+   Datos compartidos: actas, notificaciones y estadisticas.
+   - Modo "servidor": hay backend (OpenShift) y todo se guarda en la API.
+   - Modo "demo": sin backend (GitHub Pages o archivo local); se guarda en
+     localStorage, compartido entre los usuarios de este navegador.
+   ===================================================================== */
+const ACTAS_KEY = "certqa-actas-v1";
+const NOTIF_KEY = "certqa-notificaciones-v1";
+const WORKFLOW_STATUS = {
+  borrador: "Borrador",
+  revision: "En revision",
+  rechazado: "Rechazado",
+  aprobado: "Aprobado"
+};
+const STATUS_LABELS = { "En revision": "En revisión" };
+
+function statusLabel(status) {
+  return STATUS_LABELS[status] || status || "Borrador";
+}
+
+function readJson(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const LocalStore = {
+  mode: "demo",
+  async listActas() {
+    return Object.values(readJson(ACTAS_KEY, {}));
+  },
+  async getActa(id) {
+    return readJson(ACTAS_KEY, {})[id] || null;
+  },
+  async saveActa(acta) {
+    const all = readJson(ACTAS_KEY, {});
+    all[acta.id] = acta;
+    localStorage.setItem(ACTAS_KEY, JSON.stringify(all));
+    return acta;
+  },
+  async listNotifications() {
+    const list = readJson(NOTIF_KEY, []);
+    return Array.isArray(list) ? list : [];
+  },
+  async addNotification(notification) {
+    const list = await this.listNotifications();
+    list.push(notification);
+    localStorage.setItem(NOTIF_KEY, JSON.stringify(list.slice(-300)));
+  },
+  async markRead(ids, userId) {
+    const list = await this.listNotifications();
+    list.forEach((item) => {
+      if (ids.includes(item.id) && !(item.readBy || []).includes(userId)) item.readBy = [...(item.readBy || []), userId];
+    });
+    localStorage.setItem(NOTIF_KEY, JSON.stringify(list));
+  },
+  async pullStats() {
+    return statsRecords();
+  },
+  async pushStat() {}
+};
+
+function apiHeaders() {
+  const user = readSession();
+  return { "Content-Type": "application/json", "X-User": user?.id || "" };
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(`api/${path}`, { cache: "no-store", ...options, headers: { ...apiHeaders(), ...(options.headers || {}) } });
+  if (!response.ok) throw new Error(`API ${path}: ${response.status}`);
+  return response.status === 204 ? null : response.json();
+}
+
+const ApiStore = {
+  mode: "servidor",
+  listActas: () => api("actas"),
+  getActa: (id) => api(`actas/${encodeURIComponent(id)}`).catch(() => null),
+  saveActa: (acta) => api(`actas/${encodeURIComponent(acta.id)}`, { method: "PUT", body: JSON.stringify(acta) }),
+  listNotifications: () => api("notificaciones"),
+  addNotification: (notification) => api("notificaciones", { method: "POST", body: JSON.stringify(notification) }),
+  markRead: (ids, userId) => api("notificaciones/leidas", { method: "POST", body: JSON.stringify({ ids, user: userId }) }),
+  async pullStats() {
+    const records = await api("estadisticas");
+    saveStatsRecords(records);
+    return records;
+  },
+  pushStat: (record) => api(`estadisticas/${encodeURIComponent(record.id)}`, { method: "PUT", body: JSON.stringify(record) })
+};
+
+let Store = LocalStore;
+
+/** Usa la API si el backend responde; si no (GitHub Pages, archivo local), el modo demo. */
+const storeReady = (async () => {
+  if (!/^https?:$/.test(window.location.protocol)) return Store;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const response = await fetch("api/health", { cache: "no-store", signal: controller.signal });
+    clearTimeout(timer);
+    const body = response.ok ? await response.json() : null;
+    if (body?.ok) Store = ApiStore;
+  } catch {
+    Store = LocalStore;
+  }
+  document.documentElement.dataset.storeMode = Store.mode;
+  return Store;
+})();
+
+/* ---------- Notificaciones ---------- */
+function notificationIsFor(item, user) {
+  if (!user) return false;
+  if (item.to === user.id) return true;
+  return item.to === "revisores" && isReviewer(user.role);
+}
+
+function notificationIsUnread(item, user) {
+  return !(item.readBy || []).includes(user.id);
+}
+
+async function notify({ to, type, acta, message, comment = "" }) {
+  const user = readSession();
+  await storeReady;
+  await Store.addNotification({
+    id: `N-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    to,
+    type,
+    actaId: acta.id,
+    release: acta.release || "",
+    message,
+    comment,
+    from: user?.label || "",
+    at: new Date().toISOString(),
+    readBy: []
+  });
+}
+
+async function myNotifications(user) {
+  await storeReady;
+  const list = await Store.listNotifications().catch(() => []);
+  return list.filter((item) => notificationIsFor(item, user)).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+function timeAgo(iso) {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "hace un momento";
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  return new Date(iso).toLocaleDateString("es-CO");
+}
+
+let bellPollTimer = null;
+
+/** Campana en la barra: contador de no leidas y panel con las ultimas notificaciones. */
+async function renderBell(user = readSession()) {
+  const session = $("#siteNav .site-session");
+  if (!session) return;
+  let bell = $("#navBell");
+  if (!user) {
+    if (bell) bell.closest(".bell-wrap").remove();
+    return;
+  }
+  if (!bell) {
+    session.insertAdjacentHTML("afterbegin", `
+      <div class="bell-wrap">
+        <button type="button" class="nav-bell" id="navBell" aria-haspopup="true" aria-expanded="false" aria-label="Notificaciones">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
+          <span class="bell-count" id="bellCount" hidden>0</span>
+        </button>
+        <div class="bell-panel" id="bellPanel" hidden>
+          <div class="bell-head"><strong>Notificaciones</strong><button type="button" class="bell-readall" id="bellReadAll">Marcar todo como leído</button></div>
+          <div class="bell-list" id="bellList"></div>
+        </div>
+      </div>`);
+    bell = $("#navBell");
+    bell.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const panel = $("#bellPanel");
+      panel.hidden = !panel.hidden;
+      bell.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    document.addEventListener("click", (event) => {
+      const panel = $("#bellPanel");
+      if (panel && !event.target.closest(".bell-wrap")) panel.hidden = true;
+    });
+    $("#bellReadAll").addEventListener("click", async () => {
+      const current = readSession();
+      const unread = (await myNotifications(current)).filter((item) => notificationIsUnread(item, current)).map((item) => item.id);
+      if (unread.length) await Store.markRead(unread, current.id);
+      renderBell(current);
+    });
+    $("#bellList").addEventListener("click", async (event) => {
+      const link = event.target.closest("[data-notification]");
+      if (!link) return;
+      event.preventDefault();
+      const current = readSession();
+      await Store.markRead([link.dataset.notification], current.id);
+      window.location.href = link.getAttribute("href");
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === NOTIF_KEY) renderBell();
+    });
+    clearInterval(bellPollTimer);
+    bellPollTimer = setInterval(() => renderBell(), 20000);
+  }
+  const items = await myNotifications(user);
+  const unread = items.filter((item) => notificationIsUnread(item, user));
+  const count = $("#bellCount");
+  count.hidden = unread.length === 0;
+  count.textContent = unread.length > 9 ? "9+" : String(unread.length);
+  $("#bellList").innerHTML = items.length
+    ? items.slice(0, 12).map((item) => `
+      <a class="bell-item ${item.type} ${notificationIsUnread(item, user) ? "unread" : ""}" href="${PAGES.acta}?acta=${encodeURIComponent(item.actaId)}" data-notification="${escapeHtml(item.id)}">
+        <strong>${escapeHtml(item.message)}</strong>
+        ${item.comment ? `<span class="bell-comment">“${escapeHtml(item.comment)}”</span>` : ""}
+        <small>${escapeHtml(item.from)} · ${escapeHtml(timeAgo(item.at))}</small>
+      </a>`).join("")
+    : `<p class="bell-empty">No tienes notificaciones.</p>`;
 }

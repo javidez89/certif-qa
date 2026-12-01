@@ -634,3 +634,138 @@ details p { margin: 8px 0 0; }
   .site-nav, .site-footer, .skip-link { display: none !important; }
   .has-site-nav .toolbar { top: 0; }
 }
+
+/* ---------- Notificaciones (campana) ---------- */
+.bell-wrap { position: relative; }
+.nav-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 10px;
+  background: rgba(255,255,255,.08);
+  color: white;
+}
+.nav-bell:hover, .nav-bell[aria-expanded="true"] { background: rgba(255,255,255,.18); }
+.bell-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #0E2841;
+}
+.bell-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  width: min(380px, calc(100vw - 24px));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(9,27,44,.28);
+  overflow: hidden;
+}
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.bell-head strong { color: var(--navy); }
+.bell-readall { border: 0; background: none; color: var(--blue); font-size: 12px; font-weight: 700; }
+.bell-list { max-height: 360px; overflow-y: auto; }
+.bell-item {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 12px 18px;
+  border-bottom: 1px solid #edf2f6;
+  border-left: 4px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+.bell-item:hover { background: var(--soft); }
+.bell-item.unread { background: #f2f9fb; }
+.bell-item.revision { border-left-color: var(--blue); }
+.bell-item.aprobada { border-left-color: var(--green); }
+.bell-item.rechazada { border-left-color: var(--red); }
+.bell-item strong { font-size: 14px; }
+.bell-comment { color: #46586b; font-size: 13px; font-style: italic; }
+.bell-item small { color: var(--muted); font-size: 12px; }
+.bell-empty { margin: 0; padding: 18px 14px; color: var(--muted); }
+
+/* ---------- Flujo de aprobacion en el acta ---------- */
+.workflow-banner {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--blue);
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+}
+.workflow-banner.review { border-left-color: var(--blue); background: #eef7fb; }
+.workflow-banner.rejected { border-left-color: var(--red); background: var(--bad-bg); }
+.workflow-banner.approved { border-left-color: var(--green); background: var(--ok-bg); }
+.workflow-banner.draft { border-left-color: var(--amber); background: #fffaf0; }
+.btn.danger-outline { color: var(--red); border-color: rgba(180,35,24,.35); }
+.btn.danger-solid { background: var(--red); border-color: var(--red); color: white; }
+.acta-locked #addRequirement,
+.acta-locked #addRisk,
+.acta-locked [data-remove-row] { display: none !important; }
+.acta-locked #qaForm input:disabled,
+.acta-locked #qaForm select:disabled,
+.acta-locked #qaForm textarea:disabled { opacity: 1; background: #f7fafc; color: var(--ink); cursor: default; }
+.reject-panel {
+  width: min(520px, 100%);
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 24px 80px rgba(0,0,0,.24);
+}
+.reject-panel h2 { margin: 0; color: var(--navy); font-size: 20px; }
+.reject-panel p { margin: 0; color: var(--muted); }
+.reject-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Bandeja de actas ---------- */
+.status-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--navy);
+  font-weight: 700;
+}
+.status-tab span { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #edf2f6; color: var(--muted); font-size: 12px; text-align: center; }
+.status-tab.active { border-color: var(--blue); background: var(--blue); color: white; }
+.status-tab.active span { background: rgba(255,255,255,.2); color: white; }
+.actas-table { min-width: 820px; }
+.actas-table td small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.actas-table td:last-child { text-align: right; }
+.status-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.status-chip.draft { background: #fff4de; color: var(--amber); }
+.status-chip.review { background: #e3f1f8; color: var(--blue); }
+.status-chip.rejected { background: var(--bad-bg); color: var(--red); }
+.status-chip.approved { background: var(--ok-bg); color: var(--green); }
+.mode-note { margin: 0; color: var(--muted); font-size: 13px; }

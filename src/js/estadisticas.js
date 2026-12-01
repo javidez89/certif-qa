@@ -159,4 +159,14 @@ $("#statsFileInput").addEventListener("change", (event) => importStatsDatabase(e
 $("#btnClearStats").addEventListener("click", clearStatsDatabase);
 
 initSiteNav({ page: "estadisticas" });
-if (guardStatsPage()) renderStats();
+if (guardStatsPage()) {
+  renderStats();
+  // En modo servidor la base de estadisticas es compartida: se trae del backend.
+  storeReady.then(async () => {
+    if (Store.mode !== "servidor") return;
+    $("#btnImportStats").hidden = true;
+    $("#btnClearStats").hidden = true;
+    await Store.pullStats().catch(() => null);
+    renderStats();
+  });
+}

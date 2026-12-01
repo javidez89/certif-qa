@@ -7,7 +7,11 @@ metadata:
     image.openshift.io/triggers: >-
       [{"from":{"kind":"ImageStreamTag","name":"certificacion-qa:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"web\")].image"}]
 spec:
-  replicas: 2
+  # Una sola replica: los datos viven en un volumen ReadWriteOnce (archivos JSON).
+  # Para varias replicas, migrar el almacenamiento a una base de datos.
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: certificacion-qa
@@ -22,22 +26,28 @@ spec:
           ports:
             - containerPort: 8080
               protocol: TCP
+          env:
+            - name: DATA_DIR
+              value: /data
+          volumeMounts:
+            - name: data
+              mountPath: /data
           resources:
             requests:
               cpu: 20m
-              memory: 32Mi
+              memory: 64Mi
             limits:
-              cpu: 200m
-              memory: 128Mi
+              cpu: 300m
+              memory: 256Mi
           readinessProbe:
             httpGet:
-              path: /index.html
+              path: /api/health
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /index.html
+              path: /api/health
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 20
@@ -48,3 +58,7 @@ spec:
               drop: ["ALL"]
             seccompProfile:
               type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: certificacion-qa-data

@@ -1,21 +1,28 @@
-# Imagen para OpenShift: nginx de Red Hat UBI 9.
-# - Escucha en el puerto 8080 y corre como usuario no root (compatible con la SCC "restricted" de OpenShift).
-# - Sirve el sitio desde src/: portada (index.html), acta (app.html), estadisticas y manual.
-#   Los archivos van separados para que el navegador cachee CSS, JS e imagenes.
-FROM registry.access.redhat.com/ubi9/nginx-124
+# Imagen para OpenShift: Node.js 20 de Red Hat UBI 9 (minimal).
+# - Sirve el sitio (src/) y la API de actas y notificaciones desde server/server.mjs.
+# - Escucha en el puerto 8080 y corre como usuario no root (compatible con la SCC "restricted").
+# - Guarda los datos en /data: en OpenShift se monta un volumen persistente (openshift/pvc.yaml).
+FROM registry.access.redhat.com/ubi9/nodejs-20-minimal
 
 LABEL name="certificacion-qa" \
-      version="1.8.0" \
+      version="1.9.0" \
       summary="Acta de certificacion de software QA - Gerencia de Tecnologia" \
       io.openshift.expose-services="8080:http"
 
-# Cabeceras de seguridad y cache (se incluyen dentro del bloque server por defecto).
-# Ruta fija (la imagen la define como NGINX_DEFAULT_CONF_PATH): si la variable no existiera,
-# el archivo terminaria en "/" y nginx no lo cargaria. La prueba de humo del CI lo verifica.
-COPY deploy/nginx/security-headers.conf /opt/app-root/etc/nginx.default.d/security-headers.conf
+WORKDIR /opt/app-root/src
+COPY package.json ./
+COPY server/ server/
+COPY src/ public/
 
-# Contenido estatico de la aplicacion.
-COPY src/ .
+# /data debe poder escribirlo cualquier UID del grupo root (OpenShift asigna UIDs aleatorios).
+USER 0
+RUN mkdir -p /data && chgrp -R 0 /data && chmod -R g=u /data
+USER 1001
+
+ENV PORT=8080 \
+    STATIC_DIR=/opt/app-root/src/public \
+    DATA_DIR=/data \
+    NODE_ENV=production
 
 EXPOSE 8080
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "server/server.mjs"]

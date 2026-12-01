@@ -1,8 +1,9 @@
 """Pruebas end-to-end del sitio con Playwright (Chromium).
 
-Recibe la carpeta del sitio (con index.html, app.html, estadisticas.html y manual.html):
-  python3 tests/e2e/test_app.py dist   # paginas autocontenidas generadas por npm run build
-  python3 tests/e2e/test_app.py src    # version web con archivos separados
+Recibe la carpeta del sitio o la URL del servidor:
+  python3 tests/e2e/test_app.py dist                    # paginas autocontenidas (modo demo)
+  python3 tests/e2e/test_app.py src                     # version web con archivos separados (modo demo)
+  python3 tests/e2e/test_app.py http://localhost:8080   # servidor con API (modo compartido)
 
 Variables opcionales:
   CHROME_PATH  ruta a un Chrome/Chromium instalado (por defecto usa el de Playwright)
@@ -11,17 +12,25 @@ import asyncio, json, os, sys, tempfile
 from pathlib import Path
 from playwright.async_api import async_playwright
 
-TARGET = Path(sys.argv[1] if len(sys.argv) > 1 else "dist").resolve()
-if TARGET.is_file():
-    TARGET = TARGET.parent
-def page_url(name):
-    return (TARGET / name).as_uri()
+ARG = sys.argv[1] if len(sys.argv) > 1 else "dist"
+if ARG.startswith("http"):
+    # Modo servidor: el sitio lo sirve server/server.mjs (actas y notificaciones en la API).
+    TARGET = ARG.rstrip("/")
+    def page_url(name):
+        return f"{TARGET}/{name}"
+else:
+    TARGET = Path(ARG).resolve()
+    if TARGET.is_file():
+        TARGET = TARGET.parent
+    def page_url(name):
+        return (TARGET / name).as_uri()
 URL = page_url("app.html")
 SESSION_KEY = "gerencia-tecnologia-certificacion-sesion-v12"
 DL = tempfile.mkdtemp(prefix="certqa-")
 results = []
 
 def check(name, cond, extra=""):
+    extra = " ".join(str(extra).split())[:160]
     results.append(("OK " if cond else "FALLA ") + name + (f"  [{extra}]" if extra else ""))
 
 async def fill_valid(page):
@@ -117,11 +126,13 @@ async def main():
         # Aprobado sin concepto -> bloquea exportacion
         absent = await page.evaluate("['btnExcel','btnImportExcel','btnFolder','btnLoadFolderExcels','excelFileInput'].every(id => !document.getElementById(id)) && !window.XLSX")
         check("sin Excel ni carpeta destino: solo exportacion PDF", absent)
-        await page.select_option("[name='estado_documento']", "Aprobado")
-        await page.click("#btnPdf")
+        # ---------- Acta propia del administrador: guardar, reabrir, aprobar y exportar ----------
+        vis = await page.evaluate("['btnSave','btnApprove','btnSubmit','btnReject','btnPdf'].map(i => !document.getElementById(i).hidden ? 1 : 0).join('')")
+        check("revisor ve Guardar, Aprobar y PDF (no Enviar ni Rechazar en su propia acta)", vis == "11001", vis)
+        await page.click("#btnApprove")
         await page.wait_for_timeout(400)
         t = await page.text_content("#feedbackTitle")
-        check("Aprobado sin concepto/aprobador bloquea export", t == "Faltan campos obligatorios", t)
+        check("Aprobar sin concepto emitido ni coordinador queda bloqueado", t == "Faltan campos obligatorios", t)
         await page.click("#feedbackClose")
         await page.select_option("#conceptoEmitido", "GO")
         await page.fill("[name='aprobador_coordinador']", "Coord")
@@ -136,8 +147,24 @@ async def main():
           const reqs = document.querySelectorAll('#requirementsTable tbody tr'); reqs[2].querySelector("[name^='req_id_']").value='REQ-3';
           reqs[2].querySelector("[name^='req_cases_']").value='QA-320';
           document.dispatchEvent(new Event('input')); }""")
-
         cert_id = await page.evaluate("currentCertificationId")
+        await page.click("#btnSave")
+        await page.wait_for_timeout(500)
+        check("Guardar deja el acta en la URL", page.url.endswith(f"app.html?acta={cert_id}"), page.url)
+        await page.click("#feedbackClose")
+        await page.reload()
+        await page.wait_for_timeout(700)
+        vals = await page.evaluate("""() => ({
+          req2: document.querySelectorAll('#requirementsTable tbody tr')[2]?.querySelector("[name^='req_id_']").value,
+          risk3: document.querySelectorAll('#risksTable tbody tr')[1]?.querySelector("[name^='risk_id_']").value,
+          release: document.querySelector("[name='release']").value, id: currentCertificationId })""")
+        check("al reabrir el acta las filas vuelven en orden", vals["req2"] == "REQ-3" and vals["risk3"] == "R-3" and vals["id"] == cert_id, json.dumps(vals))
+
+        await page.click("#btnApprove")
+        await page.wait_for_timeout(600)
+        st = await page.evaluate("[document.querySelector('[name=estado_documento]').value, document.body.classList.contains('acta-locked'), document.getElementById('btnSave').hidden].join('|')")
+        check("Aprobar deja el acta Aprobada y bloqueada", st == "Aprobado|true|true", st)
+        await page.click("#feedbackClose")
 
         # Export PDF
         await page.click("#btnPdf")
@@ -152,50 +179,136 @@ async def main():
         pdf_path = os.path.join(DL, pdf.suggested_filename); await pdf.save_as(pdf_path)
         check("PDF generado con nombre unico", pdf.suggested_filename.startswith("certificacion_r_2026_12_pagos_2026-12-01_cert")
               and pdf.suggested_filename.endswith(".pdf") and os.path.getsize(pdf_path) > 20000, f"{pdf.suggested_filename} {os.path.getsize(pdf_path)} bytes")
-        
-        # Borrador
-        await page.click("#btnSave")
-        await page.click("#feedbackClose")
-        await page.reload()
-        await page.wait_for_timeout(500)
-        # restoreSession ofrece autoguardado (se acepta)
-        check("autoguardado ofrecido al recargar", any("autoguardada" in d for d in dialogs), str(dialogs[-1:]))
-        vals = await page.evaluate("""() => ({
-          req2: document.querySelectorAll('#requirementsTable tbody tr')[2]?.querySelector("[name^='req_id_']").value,
-          risk3: document.querySelectorAll('#risksTable tbody tr')[1]?.querySelector("[name^='risk_id_']").value,
-          release: document.querySelector("[name='release']").value, id: currentCertificationId })""")
-        check("filas restauradas en orden correcto", vals["req2"] == "REQ-3" and vals["risk3"] == "R-3" and vals["id"] == cert_id, json.dumps(vals))
+        stats = await page.evaluate("JSON.parse(localStorage.getItem('gerencia-tecnologia-certificacion-estadisticas-v12')).length")
+        check("estadisticas sin duplicar la misma acta", stats == 1, str(stats))
 
-        # Limpiar y recuperar el borrador guardado
+        # Nueva acta y autoguardado
         await page.click("#btnClear")
-        n = await page.evaluate("document.querySelectorAll('#requirementsTable tbody tr').length + '/' + document.querySelectorAll('#risksTable tbody tr').length")
-        check("Limpiar quita filas extra", n == "1/1", n)
-        await page.click("#btnLoad")
-        await page.wait_for_timeout(500)
+        n = await page.evaluate("document.querySelectorAll('#requirementsTable tbody tr').length + '/' + document.querySelectorAll('#risksTable tbody tr').length + '/' + document.querySelector('[name=release]').value")
+        check("Nueva acta deja el formulario vacio", n == "1/1/", n)
+        await page.fill("[name='release']", "R borrador sin guardar")
+        await page.dispatch_event("[name='release']", "input")
+        await page.wait_for_timeout(1800)
+        await page.reload()
+        await page.wait_for_timeout(600)
+        check("autoguardado ofrecido al recargar", any("autoguardada" in d for d in dialogs), str(dialogs[-1:]))
         await page.click("#feedbackClose")
+        await page.click("#btnClear")
+
+        # Pagina de estadisticas: la sesion se conserva al navegar desde el menu
+        await page.click("#siteNav [data-nav='estadisticas']")
+        await page.wait_for_load_state("load")
+        await page.wait_for_timeout(300)
+        visible = await page.is_visible("#statsContent")
+        summary = await page.text_content("#statsSummary")
+        check("menu lleva a estadisticas con la sesion activa", visible and page.url.endswith("estadisticas.html"), page.url)
+        check("estadisticas muestra la certificacion exportada", "Certificaciones1" in summary.replace(" ", ""), summary[:60])
+
+        # Bandeja: el acta aprobada aparece y se reabre con todos sus datos
+        await page.click("#siteNav [data-nav='actas']")
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(500)
+        rows = await page.text_content("#actasTable tbody")
+        check("bandeja lista el acta aprobada sin pedir clave", "R 2026.12 Pagos" in rows and "Aprobado" in rows, rows[:120].strip())
+        await page.click("#actasTable tbody a")
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
         vals = await page.evaluate("""() => ({ id: currentCertificationId, concept: document.querySelector('#conceptoEmitido').value,
           release: document.querySelector("[name='release']").value, decision: document.querySelector('#decision').textContent,
           cases: document.querySelector("[name^='req_cases_']").value, uat: document.querySelector("[name='test_uat_approver']").value,
           uatDate: document.querySelector("[name='test_uat_date']").value, plat: document.querySelector("[name='test_platforms']").value,
           ciclos: document.querySelector("[name='ciclos_cantidad']").value, coord: document.querySelector("[name='aprobador_coordinador']").value,
           bugDate: document.querySelectorAll("[name^='risk_date_']")[1]?.value })""")
-        check("Recuperar borrador conserva ID, concepto emitido y release", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
-        check("Recuperar borrador trae trazabilidad, UAT, E2E, ciclos, coordinador y bugs aceptados",
+        check("reabrir desde la bandeja conserva ID, concepto emitido y release", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
+        check("reabrir trae trazabilidad, UAT, E2E, ciclos, coordinador y bugs aceptados",
               vals["cases"].startswith("QA-301") and vals["uat"] == "Laura PO" and vals["uatDate"] == "2026-11-28" and vals["plat"] == "Web, Switch"
               and vals["ciclos"] == "2" and vals["coord"] == "Coord" and vals["bugDate"] == "2026-11-30" and vals["decision"] == "GO", json.dumps(vals))
-        stats = await page.evaluate("JSON.parse(localStorage.getItem('gerencia-tecnologia-certificacion-estadisticas-v12')).length")
-        check("estadisticas sin duplicar la misma acta", stats == 1, str(stats))
-
-        # Pagina de estadisticas: la sesion se conserva al navegar desde el menu
-        await page.click("#siteNav [data-nav='estadisticas']")
-        await page.wait_for_load_state("load")
-        visible = await page.is_visible("#statsContent")
-        summary = await page.text_content("#statsSummary")
-        check("menu lleva a estadisticas con la sesion activa", visible and page.url.endswith("estadisticas.html"), page.url)
-        check("estadisticas muestra la certificacion exportada", "Certificaciones1" in summary.replace(" ", ""), summary[:60])
-        await page.click("#siteNav [data-nav='acta']")
-        await page.wait_for_load_state("load"); await page.wait_for_timeout(500)
         check("volver al acta sin pedir clave", await page.is_hidden("#authScreen"))
+
+        # ---------- Flujo Analista -> Coordinador -> Analista ----------
+        async def login_as(user):
+            await page.goto(URL)
+            await page.wait_for_timeout(300)
+            if await page.is_visible("#navLogout"):
+                await page.click("#navLogout"); await page.wait_for_timeout(200)
+            await page.select_option("#loginUser", user)
+            await page.click("#btnLogin")
+            await page.wait_for_timeout(600)
+            if await page.is_visible("#feedbackClose"):
+                await page.click("#feedbackClose")
+
+        async def buttons():
+            return await page.evaluate("['btnSave','btnSubmit','btnApprove','btnReject','btnPdf'].map(i => document.getElementById(i).hidden ? 0 : 1).join('')")
+
+        await login_as("analista")
+        await fill_valid(page)
+        await page.fill("[name='release']", "R Flujo 1")
+        await page.dispatch_event("[name='release']", "input")
+        b = await buttons()
+        check("analista: Guardar y Enviar a revision, sin PDF ni aprobar", b == "11000", b)
+        await page.click("#btnSubmit")
+        await page.wait_for_timeout(700)
+        flow_id = await page.evaluate("currentCertificationId")
+        st = await page.evaluate("[document.querySelector('[name=estado_documento]').value, document.body.classList.contains('acta-locked'), document.querySelector('[name=release]').disabled].join('|')")
+        check("enviar a revision bloquea la edicion del analista", st == "En revision|true|true", st)
+        check("analista sin PDF mientras esta en revision", (await buttons())[4] == "0")
+
+        await login_as("coordinador")
+        bell = await page.text_content("#bellCount")
+        check("coordinador recibe la notificacion de revision", await page.is_visible("#bellCount") and int(bell) >= 1, bell)
+        await page.goto(page_url("actas.html")); await page.wait_for_timeout(600)
+        tab = await page.text_content(".status-tab.active")
+        rows = await page.text_content("#actasTable tbody")
+        check("bandeja del coordinador abre en Por revisar con el acta", tab.startswith("Por revisar") and "R Flujo 1" in rows, tab + " / " + rows[:80].strip())
+        await page.click("#actasTable tbody a")
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
+        b = await buttons()
+        check("coordinador puede editar, rechazar, aprobar y exportar", b == "10111", b)
+        await page.click("#btnReject")
+        await page.click("#btnConfirmReject")
+        err = await page.text_content("#rejectError")
+        check("rechazar exige un comentario", "ajustar" in err, err)
+        await page.fill("#rejectComment", "Falta la evidencia de regresion")
+        await page.click("#btnConfirmReject")
+        await page.wait_for_timeout(700)
+        check("acta queda Rechazada", (await page.evaluate("document.querySelector('[name=estado_documento]').value")) == "Rechazado")
+
+        await login_as("analista")
+        await page.click("#navBell")
+        panel = await page.text_content("#bellList")
+        check("analista recibe el rechazo con el comentario", "rechazada" in panel and "Falta la evidencia de regresion" in panel, panel.strip()[:120])
+        await page.click("#bellList .bell-item.rechazada")
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
+        banner = await page.text_content("#workflowBanner")
+        b = await buttons()
+        check("acta rechazada vuelve editable y se puede reenviar", "Falta la evidencia" in banner and b == "11000"
+              and not await page.evaluate("document.querySelector('[name=release]').disabled"), b + " / " + banner[:60])
+        await page.click("#btnSubmit")
+        await page.wait_for_timeout(700)
+
+        await login_as("coordinador")
+        await page.goto(f"{page_url('app.html')}?acta={flow_id}"); await page.wait_for_timeout(700)
+        await page.select_option("#conceptoEmitido", "GO")
+        await page.fill("[name='aprobador_coordinador']", "Carolina Ruiz")
+        await page.dispatch_event("[name='aprobador_coordinador']", "input")
+        await page.click("#btnApprove")
+        await page.wait_for_timeout(700)
+        check("coordinador aprueba despues de corregir", (await page.evaluate("document.querySelector('[name=estado_documento]').value")) == "Aprobado")
+
+        await login_as("analista")
+        await page.click("#navBell")
+        panel = await page.text_content("#bellList")
+        check("analista recibe la aprobacion", "aprobada" in panel and "R Flujo 1" in panel, panel.strip()[:120])
+        await page.click("#bellList .bell-item.aprobada")
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
+        b = await buttons()
+        check("acta aprobada: el analista ya puede exportar el PDF (y no editar)", b == "00001", b)
+        await page.click("#btnPdf")
+        await page.wait_for_selector("#pdfPreviewModal:not([hidden])")
+        check("analista abre la vista previa del PDF de su acta aprobada", "R Flujo 1" in await page.text_content("#pdfPreviewBody"))
+        await page.click("#btnCancelPdf")
+        await page.goto(page_url("actas.html")); await page.wait_for_timeout(500)
+        rows = await page.text_content("#actasTable tbody")
+        check("el analista solo ve sus actas", "R Flujo 1" in rows and "R 2026.12 Pagos" not in rows, rows[:100].strip())
+        await login_as("admin")
 
         # Logout limpia la pantalla
         await page.click("#navLogout")
@@ -223,7 +336,7 @@ async def main():
         site.on("dialog", on_dialog)
         await site.goto(page_url("index.html"))
         links = await site.evaluate("[...document.querySelectorAll('#siteNav [data-nav]')].filter((a) => !a.hidden).map((a) => a.dataset.nav).join(',')")
-        check("portada: menu sin Estadisticas cuando no hay sesion", links == "inicio,acta,manual", links)
+        check("portada: menu sin Estadisticas cuando no hay sesion", links == "inicio,actas,manual", links)
         await site.click("#ctaIngresar"); await site.wait_for_load_state("load")
         check("portada: boton Ingresar abre el acta", site.url.endswith("app.html") and await site.is_visible("#authScreen"), site.url)
         await site.goto(page_url("manual.html"))

@@ -22,7 +22,7 @@
       <div class="site-menu" id="navMenu">
         <nav class="site-links" aria-label="Principal">
           <a data-nav="inicio" href="index.html">Inicio</a>
-          <a data-nav="acta" href="app.html">Acta</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
           <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
           <a data-nav="manual" href="manual.html">Manual</a>
         </nav>
@@ -45,7 +45,7 @@
           <a class="btn primary big" id="ctaIngresar" href="app.html">Ingresar al acta</a>
           <a class="btn ghost big" href="manual.html">Ver manual de uso</a>
         </div>
-        <p class="hero-note">Versión <span data-app-version>1.8.0</span> · En línea, sin instalar nada.</p>
+        <p class="hero-note">Versión <span data-app-version>1.9.0</span> · En línea, sin instalar nada.</p>
       </div>
       <div class="hero-preview" aria-hidden="true">
         <div class="preview-label">Concepto recomendado</div>
@@ -96,9 +96,9 @@
       </div>
       <ol class="steps">
         <li><strong>Ingresa con tu rol</strong><span>Administrador, Coordinador o Analista de calidad.</span></li>
-        <li><strong>Diligencia el acta</strong><span>Se autoguarda mientras trabajas y la puedes recuperar al volver.</span></li>
-        <li><strong>Revisa el concepto</strong><span>Los indicadores y el motivo se actualizan con cada dato.</span></li>
-        <li><strong>Aprueba y exporta</strong><span>PDF con nombre único; queda registrada en estadísticas.</span></li>
+        <li><strong>Diligencia y envía</strong><span>El concepto se calcula con cada dato; al terminar, envíala a revisión.</span></li>
+        <li><strong>El coordinador revisa</strong><span>Recibe la notificación, corrige si hace falta y aprueba o rechaza con comentario.</span></li>
+        <li><strong>Exporta el PDF</strong><span>Con el acta aprobada se habilita el PDF; queda registrada en estadísticas.</span></li>
       </ol>
     </section>
 
@@ -110,12 +110,12 @@
       <div class="table-wrap roles-table">
         <table>
           <thead>
-            <tr><th>Rol</th><th>Diligenciar y exportar</th><th>Aprobar y cerrar</th><th>Estadísticas</th><th>Borradores y limpiar</th></tr>
+            <tr><th>Rol</th><th>Diligenciar</th><th>Enviar a revisión</th><th>Aprobar o rechazar</th><th>Exportar PDF</th><th>Estadísticas</th></tr>
           </thead>
           <tbody>
-            <tr><td>Administrador</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-            <tr><td>Coordinador</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-            <tr><td>Analista de calidad</td><td>Sí</td><td>No</td><td>No</td><td>No</td></tr>
+            <tr><td>Administrador</td><td>Sí</td><td>—</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+            <tr><td>Coordinador</td><td>Sí</td><td>—</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+            <tr><td>Analista de calidad</td><td>Sí</td><td>Sí</td><td>No</td><td>Al aprobarse</td><td>No</td></tr>
           </tbody>
         </table>
       </div>
@@ -131,7 +131,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.8.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.9.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

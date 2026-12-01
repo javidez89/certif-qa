@@ -22,3 +22,6 @@ base_estadisticas_certificacion_*.json
 # Secretos
 .env
 *.pem
+
+# Datos del servidor en desarrollo (npm start)
+data/

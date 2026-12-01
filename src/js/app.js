@@ -1,12 +1,10 @@
 "use strict";
-const storageKey = "gerencia-tecnologia-certificacion-software-v12";
-const statusOptionsByRole = {
-  administrador: ["Borrador", "En revision", "Aprobado", "Cerrado"],
-  analista: ["Borrador", "En revision"],
-  coordinador: ["Borrador", "En revision", "Aprobado", "Cerrado"]
-};
+// El estado del acta lo define el flujo de aprobacion (no se edita a mano).
+const ALL_STATUSES = ["Borrador", "En revision", "Rechazado", "Aprobado", "Cerrado"];
 const autosaveKeyPrefix = "gerencia-tecnologia-certificacion-autoguardado-v15";
 let rowSeq = 0;
+// Datos del acta en el flujo: dueno, estado e historial (el contenido del formulario va aparte).
+let currentActa = null;
 
 // Punto 5: tipos de prueba. "required" = obligatorio para GO; "detail" define la columna Detalle.
 const TEST_TYPES = [
@@ -37,11 +35,11 @@ function canViewStats() {
 
 function rebuildStatusOptions() {
   const control = $("[name='estado_documento']");
-  if (!control || !currentUser) return;
-  const current = control.value;
-  const allowed = statusOptionsByRole[currentUser.role] || statusOptionsByRole.analista;
-  control.innerHTML = allowed.map((item) => `<option value="${item}">${optionLabel(item)}</option>`).join("");
-  control.value = allowed.includes(current) ? current : allowed[0];
+  if (!control) return;
+  const current = currentActa?.status || control.value || "Borrador";
+  control.innerHTML = ALL_STATUSES.map((item) => `<option value="${item}">${optionLabel(item)}</option>`).join("");
+  control.value = current;
+  control.disabled = true;
 }
 
 function setApprovalControls(enabled) {
@@ -59,27 +57,14 @@ function applyRolePermissions() {
   if (!currentUser) return;
   document.body.dataset.role = currentUser.role;
   $("#roleBadge").textContent = currentUser.label;
-    const analystOnly = currentUser.role === "analista";
-  ["btnSave", "btnLoad", "btnClear"].forEach((id) => {
-    const control = $(`#${id}`);
-    if (control) control.hidden = analystOnly;
-  });
-  rebuildStatusOptions();
-
-  const approving = canApprove();
-  setApprovalControls(approving);
-
-  if (currentUser.role === "analista") {
-    $("#permissionSummary").textContent = "Diligencia el acta, déjala en Borrador o En revisión y exporta el PDF.";
-  } else if (currentUser.role === "coordinador") {
-    $("#permissionSummary").textContent = "Diligencia, aprueba, cierra y exporta el acta; consulta estadísticas.";
-  } else {
-    $("#permissionSummary").textContent = "Acceso completo: diligencia, aprueba, exporta y consulta estadísticas.";
-  }
+  $("#permissionSummary").textContent = canApprove()
+    ? "Revisa, edita, aprueba o rechaza actas y exporta el PDF."
+    : "Diligencia el acta y envíala a revisión. El PDF se habilita cuando sea aprobada.";
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
     control.disabled = false;
   });
-  setApprovalControls(approving);
+  setApprovalControls(canApprove());
+  applyWorkflowState();
   recalc();
 }
 
@@ -131,12 +116,14 @@ function login() {
     window.location.href = next;
     return;
   }
-  offerAutosaveRecovery();
+  openInitialActa();
 }
 
 function logout() {
   autosaveNow();
   resetFormState();
+  currentActa = null;
+  history.replaceState(null, "", PAGES.acta);
   sessionStorage.removeItem(sessionStorageKey);
   currentUser = null;
   $("#authScreen").hidden = false;
@@ -162,7 +149,7 @@ function restoreSession() {
     writeSession();
     $("#authScreen").hidden = true;
     applyRolePermissions();
-    offerAutosaveRecovery();
+    openInitialActa();
   } catch {
     sessionStorage.removeItem(sessionStorageKey);
     $("#authScreen").hidden = false;
@@ -782,6 +769,7 @@ function registerCertification(format, filename) {
   if (existingIndex >= 0) records[existingIndex] = record;
   else records.push(record);
   saveStatsRecords(records);
+  storeReady.then(() => Store.pushStat(record)).catch((error) => console.warn("No se pudo enviar la estadistica", error));
 }
 
 
@@ -793,37 +781,15 @@ function outputFileName(extension) {
 }
 
 
-function saveLocal() {
-  localStorage.setItem(storageKey, JSON.stringify({ ...serialize(), savedAt: new Date().toISOString() }));
-  showPopup({ title: "Borrador guardado", message: "El borrador quedó guardado en este navegador.", detail: `ID ${currentCertificationId}` });
-}
-
-function loadLocal() {
-  const raw = localStorage.getItem(storageKey);
-  if (!raw) {
-    showPopup({ type: "error", title: "Sin borrador", message: "No hay borrador guardado en este navegador." });
-    return;
-  }
-  if (formHasUserData() && !confirm("Recuperar el borrador reemplazará el acta que está en pantalla. ¿Desea continuar?")) return;
-  try {
-    const data = JSON.parse(raw);
-    applyData(data);
-    showPopup({ title: "Borrador recuperado", message: "El acta fue restaurada.", detail: data.savedAt ? `Guardado el ${new Date(data.savedAt).toLocaleString("es-CO")}` : "" });
-  } catch (error) {
-    console.error(error);
-    showPopup({ type: "error", title: "Borrador dañado", message: "No fue posible leer el borrador guardado." });
-  }
-}
-
 function autosaveKey() {
   return currentUser ? `${autosaveKeyPrefix}:${currentUser.id}` : "";
 }
 
 function autosaveNow() {
   clearTimeout(autosaveTimer);
-  if (!currentUser || !formHasUserData()) return;
+  if (!currentUser || !formHasUserData() || isLocked()) return;
   try {
-    localStorage.setItem(autosaveKey(), JSON.stringify({ savedAt: new Date().toISOString(), data: serialize() }));
+    localStorage.setItem(autosaveKey(), JSON.stringify({ savedAt: new Date().toISOString(), data: serialize(), acta: currentActa }));
   } catch (error) {
     console.warn("No fue posible autoguardar", error);
   }
@@ -843,7 +809,10 @@ function offerAutosaveRecovery() {
     const saved = JSON.parse(raw);
     const when = new Date(saved.savedAt).toLocaleString("es-CO");
     if (confirm(`Se encontró un acta autoguardada el ${when}. ¿Desea recuperarla?`)) {
+      currentActa = saved.acta || null;
       applyData(saved.data);
+      if (!currentActa) currentActa = newActaMeta();
+      applyWorkflowState();
       showPopup({ title: "Acta recuperada", message: "Se restauró el trabajo autoguardado.", detail: when });
     } else {
       localStorage.removeItem(key);
@@ -851,6 +820,238 @@ function offerAutosaveRecovery() {
   } catch {
     localStorage.removeItem(key);
   }
+}
+
+/* ---------- Flujo de aprobacion ---------- */
+function newActaMeta() {
+  return {
+    id: currentCertificationId,
+    owner: currentUser ? { id: currentUser.id, label: currentUser.label, role: currentUser.role } : null,
+    status: "Borrador",
+    history: [],
+    createdAt: new Date().toISOString()
+  };
+}
+
+function actaStatus() {
+  return currentActa?.status || "Borrador";
+}
+
+function isOwner() {
+  return !currentActa?.owner || currentActa.owner.id === currentUser?.id;
+}
+
+/** Bloqueado: el analista no edita mientras esta en revision o aprobada; nadie edita una aprobada. */
+function isLocked() {
+  const status = actaStatus();
+  if (["Aprobado", "Cerrado"].includes(status)) return true;
+  return status === "En revision" && !canApprove();
+}
+
+function canExportPdf() {
+  return canApprove() || ["Aprobado", "Cerrado"].includes(actaStatus());
+}
+
+function lastHistory(action) {
+  return [...(currentActa?.history || [])].reverse().find((item) => item.action === action);
+}
+
+function formatWhen(iso) {
+  return iso ? new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }) : "";
+}
+
+/** Botones, bloqueo y aviso segun el rol y el estado del acta. */
+function applyWorkflowState() {
+  if (!currentUser) return;
+  if (!currentActa) currentActa = newActaMeta();
+  const status = actaStatus();
+  const locked = isLocked();
+  const reviewer = canApprove();
+  rebuildStatusOptions();
+  $("[name='estado_documento']").value = status;
+
+  $("#btnSave").hidden = locked;
+  $("#btnSubmit").hidden = reviewer || !["Borrador", "Rechazado"].includes(status);
+  $("#btnApprove").hidden = !reviewer || !(status === "En revision" || (status !== "Aprobado" && status !== "Cerrado" && isOwner()));
+  $("#btnReject").hidden = !reviewer || status !== "En revision";
+  $("#btnPdf").hidden = !canExportPdf();
+
+  document.body.classList.toggle("acta-locked", locked);
+  $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
+    if (control.name === "estado_documento") return;
+    if (locked) control.disabled = true;
+  });
+  if (!locked) {
+    $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
+      if (control.name !== "estado_documento") control.disabled = false;
+    });
+    setApprovalControls(reviewer);
+  }
+
+  const banner = $("#workflowBanner");
+  const owner = currentActa.owner?.label || "";
+  let html = "";
+  let cls = "";
+  if (status === "En revision") {
+    const sent = lastHistory("enviada");
+    cls = "review";
+    html = reviewer
+      ? `<strong>Pendiente de tu revisión.</strong> ${escapeHtml(owner)} la envió el ${escapeHtml(formatWhen(sent?.at))} · Puedes editarla, aprobarla o rechazarla.`
+      : `<strong>En revisión.</strong> Enviada el ${escapeHtml(formatWhen(sent?.at))} · Te avisaremos cuando el coordinador la apruebe o la rechace.`;
+  } else if (status === "Rechazado") {
+    const rejected = lastHistory("rechazada");
+    cls = "rejected";
+    html = `<strong>Rechazada por ${escapeHtml(rejected?.by || "el revisor")}.</strong> ${rejected?.comment ? `“${escapeHtml(rejected.comment)}”` : ""} ${reviewer ? "" : "Ajusta y vuelve a enviarla."}`;
+  } else if (["Aprobado", "Cerrado"].includes(status)) {
+    const approved = lastHistory("aprobada");
+    cls = "approved";
+    html = `<strong>Aprobada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF está habilitado.`;
+  } else if (!reviewer) {
+    cls = "draft";
+    html = "<strong>Borrador.</strong> Guarda tus avances y envíala a revisión cuando esté completa.";
+  }
+  banner.hidden = !html;
+  banner.className = `workflow-banner ${cls}`;
+  banner.innerHTML = html;
+  updateSummary();
+}
+
+function actaRecord() {
+  recalc();
+  return {
+    ...currentActa,
+    id: currentCertificationId,
+    status: actaStatus(),
+    release: $("[name='release']")?.value.trim() || "",
+    team: $("[name='equipo_producto']")?.value.trim() || "",
+    concept: $("#conceptoEmitido").value || "",
+    recommended: $("#decision").textContent,
+    updatedAt: new Date().toISOString(),
+    updatedBy: currentUser?.label || "",
+    data: serialize()
+  };
+}
+
+async function persistActa({ status, action, comment = "" } = {}) {
+  await storeReady;
+  if (!currentActa) currentActa = newActaMeta();
+  if (status) currentActa.status = status;
+  if (action) currentActa.history = [...(currentActa.history || []), { at: new Date().toISOString(), by: currentUser.label, role: currentUser.role, action, comment }];
+  const record = actaRecord();
+  await Store.saveActa(record);
+  currentActa = { ...record };
+  delete currentActa.data;
+  localStorage.removeItem(autosaveKey());
+  history.replaceState(null, "", `${PAGES.acta}?acta=${encodeURIComponent(record.id)}`);
+  applyWorkflowState();
+  return record;
+}
+
+async function saveActa() {
+  try {
+    await persistActa();
+    showPopup({ title: "Acta guardada", message: Store.mode === "servidor" ? "Los cambios quedaron guardados." : "Los cambios quedaron guardados en este navegador (modo demo).", detail: `ID ${currentCertificationId}` });
+  } catch (error) {
+    console.error(error);
+    showPopup({ type: "error", title: "No se pudo guardar", message: "Revisa la conexión e intenta de nuevo." });
+  }
+}
+
+async function submitForReview() {
+  const previous = actaStatus();
+  currentActa.status = "En revision";
+  $("[name='estado_documento']").value = "En revision";
+  if (!validateRequiredFields({ show: true })) {
+    currentActa.status = previous;
+    $("[name='estado_documento']").value = previous;
+    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Completa los campos marcados antes de enviar a revisión.", detail: "El primer campo pendiente quedó resaltado." });
+    return;
+  }
+  try {
+    const record = await persistActa({ status: "En revision", action: "enviada" });
+    await notify({ to: "revisores", type: "revision", acta: record, message: `${currentUser.label} envió ${record.release || record.id} a revisión` });
+    renderSiteNav();
+    showPopup({ title: "Enviada a revisión", message: "El coordinador y el administrador recibieron la notificación.", detail: "Te avisaremos cuando sea aprobada o rechazada." });
+  } catch (error) {
+    console.error(error);
+    showPopup({ type: "error", title: "No se pudo enviar", message: "Revisa la conexión e intenta de nuevo." });
+  }
+}
+
+async function approveActa() {
+  const previous = actaStatus();
+  $("[name='estado_documento']").value = "Aprobado";
+  if (!validateRequiredFields({ show: true })) {
+    $("[name='estado_documento']").value = previous;
+    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Para aprobar se requieren el concepto emitido, el coordinador y la justificación si el concepto difiere del recomendado.", detail: "El primer campo pendiente quedó resaltado." });
+    return;
+  }
+  try {
+    const record = await persistActa({ status: "Aprobado", action: "aprobada" });
+    if (record.owner && record.owner.id !== currentUser.id) {
+      await notify({ to: record.owner.id, type: "aprobada", acta: record, message: `Tu acta ${record.release || record.id} fue aprobada (${record.concept || record.recommended}). Ya puedes exportar el PDF.` });
+    }
+    showPopup({ title: "Acta aprobada", message: "Quedó aprobada y el PDF está habilitado.", detail: record.owner && record.owner.id !== currentUser.id ? `Se notificó a ${record.owner.label}.` : "" });
+  } catch (error) {
+    console.error(error);
+    showPopup({ type: "error", title: "No se pudo aprobar", message: "Revisa la conexión e intenta de nuevo." });
+  }
+}
+
+function openRejectDialog() {
+  $("#rejectComment").value = "";
+  $("#rejectError").textContent = "";
+  $("#rejectModal").hidden = false;
+  $("#rejectComment").focus();
+}
+
+async function confirmReject() {
+  const comment = $("#rejectComment").value.trim();
+  if (comment.length < 5) {
+    $("#rejectError").textContent = "Escribe qué debe ajustar el analista.";
+    return;
+  }
+  $("#rejectModal").hidden = true;
+  try {
+    const record = await persistActa({ status: "Rechazado", action: "rechazada", comment });
+    if (record.owner && record.owner.id !== currentUser.id) {
+      await notify({ to: record.owner.id, type: "rechazada", acta: record, message: `Tu acta ${record.release || record.id} fue rechazada`, comment });
+    }
+    showPopup({ title: "Acta rechazada", message: "Se devolvió al analista con tu comentario." });
+  } catch (error) {
+    console.error(error);
+    showPopup({ type: "error", title: "No se pudo rechazar", message: "Revisa la conexión e intenta de nuevo." });
+  }
+}
+
+/** Abre el acta de la URL (?acta=ID) o, si no hay, ofrece recuperar el autoguardado. */
+async function openInitialActa() {
+  const id = new URLSearchParams(window.location.search).get("acta");
+  if (!id) {
+    currentActa = newActaMeta();
+    applyWorkflowState();
+    offerAutosaveRecovery();
+    return;
+  }
+  await storeReady;
+  const record = await Store.getActa(id);
+  if (!record) {
+    currentActa = newActaMeta();
+    applyWorkflowState();
+    showPopup({ type: "error", title: "Acta no encontrada", message: "No existe o no está disponible en este modo." });
+    return;
+  }
+  if (!canApprove() && record.owner && record.owner.id !== currentUser.id) {
+    currentActa = newActaMeta();
+    applyWorkflowState();
+    showPopup({ type: "error", title: "Sin acceso", message: "Esta acta pertenece a otro analista." });
+    return;
+  }
+  applyData(record.data);
+  currentActa = { ...record };
+  delete currentActa.data;
+  currentCertificationId = record.id;
+  applyRolePermissions();
 }
 
 function resetFormState() {
@@ -871,6 +1072,10 @@ function preparePrint() {
 }
 
 function openPdfPreview() {
+  if (!canExportPdf()) {
+    showPopup({ type: "error", title: "PDF no disponible", message: "El PDF se habilita cuando el acta es aprobada." });
+    return;
+  }
   preparePrint();
   if (!ensureRequiredForExport()) return;
   const previewBody = $("#pdfPreviewBody");
@@ -943,9 +1148,11 @@ async function confirmPdfExport() {
 }
 
 function clearForm() {
-  if (!confirm("¿Desea limpiar el acta? Se borrarán todos los datos en pantalla, incluidas las filas agregadas.")) return;
+  if (formHasUserData() && !isLocked() && !confirm("¿Crear un acta nueva? Los cambios sin guardar de la actual se perderán.")) return;
   resetFormState();
   if (autosaveKey()) localStorage.removeItem(autosaveKey());
+  currentActa = newActaMeta();
+  history.replaceState(null, "", PAGES.acta);
   applyRolePermissions();
 }
 
@@ -976,8 +1183,12 @@ $("#btnCancelPdf").addEventListener("click", closePdfPreview);
 $("#pdfPreviewModal").addEventListener("click", (event) => {
   if (event.target.id === "pdfPreviewModal") closePdfPreview();
 });
-$("#btnSave").addEventListener("click", saveLocal);
-$("#btnLoad").addEventListener("click", loadLocal);
+$("#btnSave").addEventListener("click", saveActa);
+$("#btnSubmit").addEventListener("click", submitForReview);
+$("#btnApprove").addEventListener("click", approveActa);
+$("#btnReject").addEventListener("click", openRejectDialog);
+$("#btnConfirmReject").addEventListener("click", confirmReject);
+$("#btnCancelReject").addEventListener("click", () => { $("#rejectModal").hidden = true; });
 $("#btnClear").addEventListener("click", clearForm);
 $("#feedbackClose").addEventListener("click", hidePopup);
 $("#btnLogin").addEventListener("click", login);
@@ -989,4 +1200,4 @@ window.addEventListener("beforeprint", preparePrint);
 rebuildDynamicAreas({ requirements: 1, risks: 1 });
 recalc();
 restoreSession();
-initSiteNav({ page: "acta", onLogout: logout });
+initSiteNav({ page: "actas", onLogout: logout });

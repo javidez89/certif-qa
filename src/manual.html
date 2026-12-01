@@ -21,7 +21,7 @@
       <div class="site-menu" id="navMenu">
         <nav class="site-links" aria-label="Principal">
           <a data-nav="inicio" href="index.html">Inicio</a>
-          <a data-nav="acta" href="app.html">Acta</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
           <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
           <a data-nav="manual" href="manual.html">Manual</a>
         </nav>
@@ -36,7 +36,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.8.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.9.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -49,9 +49,9 @@
       <a href="#roles">2. Roles y permisos</a>
       <a href="#acta">3. Diligenciar el acta</a>
       <a href="#concepto">4. Concepto automático</a>
-      <a href="#aprobar">5. Aprobar un acta</a>
+      <a href="#aprobar">5. Flujo de aprobación</a>
       <a href="#exportar">6. Exportar el PDF</a>
-      <a href="#borradores">7. Borradores y autoguardado</a>
+      <a href="#borradores">7. Guardar, bandeja y autoguardado</a>
       <a href="#estadisticas">8. Estadísticas</a>
       <a href="#faq">9. Preguntas frecuentes</a>
     </nav>
@@ -75,15 +75,14 @@
         <h2>2. Roles y permisos</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rol</th><th>Estados del documento</th><th>Concepto emitido y aprobaciones</th><th>Estadísticas</th><th>Borradores y limpiar</th></tr></thead>
+            <thead><tr><th>Rol</th><th>Diligenciar y guardar</th><th>Enviar a revisión</th><th>Revisar, aprobar o rechazar</th><th>Exportar PDF</th><th>Estadísticas</th></tr></thead>
             <tbody>
-              <tr><td>Administrador</td><td>Borrador, En revisión, Aprobado, Cerrado</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><td>Coordinador</td><td>Borrador, En revisión, Aprobado, Cerrado</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-              <tr><td>Analista de calidad</td><td>Borrador, En revisión</td><td>No</td><td>No</td><td>No</td></tr>
+              <tr><td>Administrador</td><td>Sí</td><td>No lo necesita</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+              <tr><td>Coordinador</td><td>Sí</td><td>No lo necesita</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+              <tr><td>Analista de calidad</td><td>Sí (sus actas)</td><td>Sí</td><td>No</td><td>Cuando el acta está aprobada</td><td>No</td></tr>
             </tbody>
           </table>
         </div>
-        <p>Todos los roles pueden diligenciar el acta y exportarla en PDF.</p>
       </section>
 
       <section id="acta">
@@ -124,30 +123,40 @@
       </section>
 
       <section id="aprobar">
-        <h2>5. Aprobar un acta</h2>
-        <p>Solo Administrador y Coordinador pueden poner el acta en <strong>Aprobado</strong> o <strong>Cerrado</strong>. Para exportarla en esos estados se exige:</p>
-        <ul>
-          <li>Seleccionar el <strong>concepto emitido</strong> (GO, GO CONDICIONADO o NO GO).</li>
-          <li>Diligenciar el <strong>Coordinador</strong> en el punto 1.</li>
-          <li>Escribir una <strong>justificación</strong> si el concepto emitido es distinto del recomendado.</li>
-        </ul>
+        <h2>5. Flujo de aprobación</h2>
+        <p>El estado del acta lo define el flujo; no se cambia a mano.</p>
+        <ol class="flow-steps">
+          <li><strong>Borrador.</strong> El analista diligencia el acta y la va guardando con <strong>Guardar</strong>.</li>
+          <li><strong>En revisión.</strong> Con <strong>Enviar a revisión</strong> (exige los campos obligatorios) el Coordinador y el Administrador reciben una notificación. El analista ya no puede editarla.</li>
+          <li><strong>Revisión.</strong> El Coordinador o el Administrador la abre desde la campana o desde <strong>Actas → Por revisar</strong>. Puede corregir lo necesario, guardar y luego:
+            <ul>
+              <li><strong>Aprobar:</strong> exige el concepto emitido, el Coordinador del punto 1 y una justificación si el concepto emitido difiere del recomendado.</li>
+              <li><strong>Rechazar:</strong> exige un comentario con lo que se debe ajustar.</li>
+            </ul>
+          </li>
+          <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la vuelve a enviar. Si fue aprobada, se habilita <strong>Exportar PDF</strong>.</li>
+        </ol>
+        <p class="note">Un acta aprobada queda bloqueada para todos. El Coordinador y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
       </section>
 
       <section id="exportar">
         <h2>6. Exportar el PDF</h2>
         <ul>
-          <li><strong>Exportar PDF</strong> muestra una vista previa; con <strong>Confirmar exportación</strong> se descarga el archivo en A4 horizontal.</li>
+          <li><strong>Exportar PDF</strong> muestra una vista previa; con <strong>Descargar PDF</strong> se descarga el archivo en A4 horizontal.</li>
+          <li>El analista lo ve cuando su acta está aprobada; el Coordinador y el Administrador, siempre.</li>
           <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code>.</li>
           <li>Cada exportación queda registrada en estadísticas (sin duplicar la misma acta).</li>
         </ul>
       </section>
 
       <section id="borradores">
-        <h2>7. Borradores y autoguardado</h2>
+        <h2>7. Guardar, bandeja y autoguardado</h2>
         <ul>
-          <li><strong>Guardar borrador</strong> guarda el acta en este navegador; <strong>Recuperar</strong> la trae de vuelta. Es la forma de continuar un acta otro día.</li>
-          <li>Mientras escribes, el acta se <strong>autoguarda</strong> por usuario. Al volver a ingresar se te ofrece recuperarla.</li>
-          <li><strong>Limpiar</strong> vacía el formulario, incluidas las filas agregadas.</li>
+          <li><strong>Guardar</strong> deja el acta en la bandeja <strong>Actas</strong>, desde donde se vuelve a abrir otro día.</li>
+          <li>La bandeja filtra por estado: Por revisar (Coordinador y Administrador), Borrador, En revisión, Rechazadas y Aprobadas. El analista solo ve sus actas.</li>
+          <li>La <strong>campana</strong> del menú muestra las notificaciones sin leer; al hacer clic se abre el acta.</li>
+          <li>Mientras escribes, el acta se <strong>autoguarda</strong> por usuario. Si cierras sin guardar, al volver se te ofrece recuperarla.</li>
+          <li><strong>Nueva acta</strong> deja el formulario vacío para empezar otra.</li>
         </ul>
       </section>
 
@@ -165,7 +174,7 @@
         <h2>9. Preguntas frecuentes</h2>
         <details>
           <summary>¿Dónde quedan guardados mis datos?</summary>
-          <p>En el navegador del equipo (almacenamiento local). Si cambias de equipo o borras la caché se pierden; usa <strong>Exportar base</strong> para respaldar las estadísticas y conserva los PDF exportados.</p>
+          <p>Depende de dónde abras la herramienta. Instalada en OpenShift, las actas, notificaciones y estadísticas quedan en el servidor y las ve todo el equipo. En la versión de demostración (GitHub Pages o archivos HTML) quedan en el navegador: el flujo se prueba entre usuarios del mismo navegador, por ejemplo con dos pestañas.</p>
         </details>
         <details>
           <summary>¿Necesito instalar algo?</summary>
@@ -181,7 +190,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.8.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.9.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

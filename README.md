@@ -2,9 +2,16 @@
 
 Acta de certificación de software de la **Gerencia de Tecnología**. Formaliza el cierre de pruebas de un release (cobertura, defectos, riesgo residual y aprobaciones) y calcula automáticamente el concepto **GO / GO CONDICIONADO / NO GO**.
 
-Es un sitio web estático: no necesita servidor de aplicaciones ni base de datos, y se puede entregar como **una carpeta de páginas HTML autocontenidas** que abre sin internet.
+Incluye un **flujo de aprobación**: el analista envía el acta a revisión, el Coordinador o el Administrador la revisa, la aprueba o la rechaza con comentario, y el analista recibe la notificación. El PDF del analista se habilita cuando su acta está aprobada.
 
-> Versión actual: **1.8.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+Funciona en dos modos, que se detectan solos:
+
+| Modo | Dónde | Datos |
+|---|---|---|
+| **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones y estadísticas en el servidor, para todo el equipo. |
+| **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
+
+> Versión actual: **1.9.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -16,7 +23,8 @@ Es un sitio web estático: no necesita servidor de aplicaciones ni base de datos
 | Página | Archivo | Acceso |
 |---|---|---|
 | **Inicio** | `index.html` | Público. Portada: qué hace la herramienta, cómo funciona, roles y botón **Ingresar al acta**. |
-| **Acta** | `app.html` | Ingreso eligiendo el usuario (sin clave); luego el acta de certificación. |
+| **Acta** | `app.html` | Ingreso eligiendo el usuario (sin clave); luego el acta. `app.html?acta=<ID>` abre un acta guardada. |
+| **Actas** | `actas.html` | Bandeja: el analista ve sus actas; Coordinador y Administrador, las que están por revisar y todas las demás. |
 | **Estadísticas** | `estadisticas.html` | Administrador y Coordinador. Sin sesión pide ingresar y vuelve a esta página después del login. |
 | **Manual** | `manual.html` | Público. Guía de uso por secciones. |
 
@@ -29,42 +37,48 @@ Todas comparten la misma barra de navegación. La sesión vale para la pestaña 
 | **Acta de certificación** | 9 secciones: información general y responsables, alcance, ciclos de prueba (cantidad y link), trazabilidad de requisitos (ID, HU e IDs de casos), tipos de prueba, defectos por severidad, bugs aceptados, evidencias Jira y criterios de salida. |
 | **Concepto automático** | Calcula cobertura de requisitos, casos de prueba trazados y bugs críticos y altos abiertos; revisa tipos de prueba obligatorios, subtareas Jira y bugs aceptados. Recomienda GO / GO CONDICIONADO / NO GO y explica el motivo. |
 | **Exportación** | Solo PDF (A4 horizontal, con vista previa). Nombre de archivo único: `certificacion_<release>_<fecha>_<ID>.pdf`. |
-| **Borradores** | El acta se autoguarda mientras se trabaja y se puede guardar y recuperar como borrador. Acepta borradores de la versión 1.6.0. |
+| **Flujo de aprobación** | Borrador → En revisión → Aprobado o Rechazado (con comentario). Notificaciones en la campana del menú. El analista no edita mientras está en revisión y exporta el PDF cuando se aprueba. |
+| **Bandeja** | Actas filtradas por estado; Coordinador y Administrador abren directamente en "Por revisar". |
 | **Estadísticas** | Página propia. Por mes, semestre o año: certificaciones, aprobadas, casos, historias, bugs por severidad. Base exportable/importable en JSON (la importación fusiona). |
 | **Roles** | Administrador, Coordinador y Analista de calidad (el analista no aprueba ni ve estadísticas). |
-| **Continuidad** | Borrador manual, autoguardado por usuario y recuperación al volver a ingresar. |
+| **Continuidad** | Guardar en la bandeja, autoguardado por usuario y recuperación al volver a ingresar. Acepta borradores de la versión 1.6.0. |
 | **Sesión** | Ingreso sin clave eligiendo el usuario, cierre de sesión por 30 min de inactividad, limpieza del acta al salir. |
 
 ## Estructura del repositorio
 
 ```
 certificacion-qa/
-├── src/                       Sitio web (lo que sirve nginx)
+├── server/server.mjs          Servidor para OpenShift: sitio + API (actas, notificaciones, estadísticas)
+├── src/                       Sitio web
 │   ├── index.html             Portada
 │   ├── app.html               Ingreso + acta de certificación
+│   ├── actas.html             Bandeja de actas
 │   ├── estadisticas.html      Estadísticas (Administrador y Coordinador)
 │   ├── manual.html            Manual de uso
 │   ├── css/styles.css         Estilos del acta
 │   ├── css/site.css           Navegación, portada, manual, estadísticas
-│   ├── js/core.js             Compartido: usuarios, sesión, navegación, base de estadísticas
-│   ├── js/app.js              Lógica del acta
+│   ├── js/core.js             Compartido: usuarios, sesión, navegación, datos (API o navegador) y notificaciones
+│   ├── js/app.js              Lógica del acta y del flujo de aprobación
+│   ├── js/actas.js            Bandeja de actas
 │   ├── js/estadisticas.js     Lógica de la página de estadísticas
 │   ├── js/site.js             Portada y manual
 │   ├── assets/img/            Logo e imagen de fondo
 │   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      40 pruebas end-to-end con Playwright
-├── deploy/nginx/              Cabeceras de seguridad y caché para nginx
-├── openshift/                 Manifiestos (BuildConfig, Deployment, Service, Route)
+├── tests/e2e/test_app.py      59 pruebas end-to-end con Playwright
+├── tests/e2e/server_mode.py   Corre las pruebas contra el servidor real
+├── openshift/                 Manifiestos (BuildConfig, Deployment, PVC, Service, Route)
 ├── docs/                      Guías de despliegue y de usuarios
-├── Dockerfile                 Imagen UBI 9 nginx, puerto 8080, no root
+├── Dockerfile                 Imagen UBI 9 Node.js 20, puerto 8080, no root, datos en /data
 └── .github/workflows/ci.yml   Build + pruebas + imagen en cada push
 ```
 
 ## Uso rápido
 
-**Sin instalar nada:** abre `src/index.html` en Chrome o Edge.
+**Con servidor (modo compartido):** `npm start` y abre http://localhost:8080 (datos en `./data`).
+
+**Sin instalar nada (modo demo):** abre `src/index.html` en Chrome o Edge.
 
 **Generar la versión para demo o entrega:**
 
@@ -89,14 +103,13 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 40 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
+`npm test` genera el build y ejecuta las 59 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Coordinador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar.
 
 ## Despliegue en OpenShift
 
 ```bash
 oc new-project certificacion-qa
-# Editar openshift/buildconfig.yaml con la URL del repositorio
-oc apply -k openshift/
+oc apply -k openshift/          # incluye el volumen persistente para los datos
 oc start-build certificacion-qa --follow
 oc get route certificacion-qa
 ```
@@ -121,7 +134,9 @@ Al crear un tag `v*` (por ejemplo `v1.6.0`), el sitio autocontenido se adjunta a
 ## Limitaciones conocidas
 
 - **El ingreso no pide clave.** Cualquier persona que abra el sitio puede elegir cualquier rol, incluido Administrador. Sirve para demos y uso controlado. Para producción se recomienda poner el sitio detrás de un SSO (por ejemplo Keycloak / Red Hat SSO u OAuth proxy de OpenShift) y validar los roles en un backend.
-- **Los datos (borradores y estadísticas) viven en el navegador** (`localStorage`). Cambiar de equipo o borrar la caché los pierde; usa "Exportar base" para respaldar estadísticas.
+- **La API confía en el usuario que envía el navegador** (no hay clave). En producción, la ruta debe ir detrás de autenticación corporativa.
+- **Modo demo:** en GitHub Pages los datos viven en el navegador (`localStorage`); el flujo solo se comparte entre usuarios del mismo navegador.
+- **Una réplica:** el servidor guarda en archivos JSON sobre un volumen ReadWriteOnce. Para escalar, migrar a una base de datos.
 
 Ver [CHANGELOG.md](CHANGELOG.md) para el historial de versiones.
 

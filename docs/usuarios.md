@@ -14,11 +14,13 @@ const users = [
 
 ## Permisos por rol
 
-| Rol | Diligenciar | Estados permitidos | Aprobar / concepto emitido | Estadísticas | Borradores y limpiar |
+| Rol | Diligenciar y guardar | Enviar a revisión | Revisar, aprobar o rechazar | Exportar PDF | Estadísticas |
 |---|---|---|---|---|---|
-| administrador | Sí | Borrador, En revisión, Aprobado, Cerrado | Sí | Sí | Sí |
-| coordinador | Sí | Borrador, En revisión, Aprobado, Cerrado | Sí | Sí | Sí |
-| analista | Sí | Borrador, En revisión | No | No | No |
+| administrador | Sí | No lo necesita | Sí | Siempre | Sí |
+| coordinador | Sí | No lo necesita | Sí | Siempre | Sí |
+| analista | Sí (sus actas) | Sí | No | Cuando su acta está aprobada | No |
+
+Las notificaciones de "acta por revisar" llegan a todos los usuarios con rol administrador o coordinador; las de "aprobada" o "rechazada", al analista dueño del acta.
 
 ## Agregar un usuario
 

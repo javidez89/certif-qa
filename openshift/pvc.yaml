@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: certificacion-qa-data
+spec:
+  # Actas, notificaciones y estadisticas (archivos JSON). 1 GiB alcanza para miles de actas.
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

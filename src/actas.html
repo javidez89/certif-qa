@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Actas | Certificación QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body class="has-site-nav" data-page="actas">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operación completada</h2>
+        <p id="feedbackMessage">El archivo quedó listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <main class="page-main" id="contenido">
+    <section class="page-gate" id="actasGate" hidden>
+      <div class="gate-card">
+        <h1>Ingresa para ver tus actas</h1>
+        <p>Elige tu usuario para ver tus actas o las que tienes por revisar.</p>
+        <a class="btn primary" href="app.html?next=actas.html">Ingresar</a>
+      </div>
+    </section>
+
+    <div class="dash" id="actasContent" hidden>
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow" id="actasEyebrow">Bandeja</p>
+          <h1 id="actasTitle">Actas de certificación</h1>
+          <p class="dash-sub" id="actasSub"></p>
+        </div>
+        <div class="dash-tools">
+          <a class="btn primary" href="app.html">Nueva acta</a>
+        </div>
+      </header>
+
+      <div class="status-tabs" id="statusTabs" role="tablist" aria-label="Filtrar por estado"></div>
+
+      <section class="dash-panel">
+        <div class="table-wrap">
+          <table id="actasTable" class="actas-table">
+            <thead>
+              <tr>
+                <th>Release</th>
+                <th>Equipo / Producto</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th>Concepto</th>
+                <th>Actualizada</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="mode-note" id="modeNote"></p>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.9.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/actas.js"></script>
+</body>
+</html>

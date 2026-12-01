@@ -21,7 +21,7 @@
       <div class="site-menu" id="navMenu">
         <nav class="site-links" aria-label="Principal">
           <a data-nav="inicio" href="index.html">Inicio</a>
-          <a data-nav="acta" href="app.html">Acta</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
           <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
           <a data-nav="manual" href="manual.html">Manual</a>
         </nav>
@@ -74,12 +74,15 @@
           </div>
         </div>
         <div class="actions">
-          <button type="button" class="btn ghost" id="btnClear">Limpiar</button>
-          <button type="button" class="btn" id="btnLoad">Recuperar borrador</button>
-          <button type="button" class="btn" id="btnSave">Guardar borrador</button>
-          <button type="button" class="btn primary" id="btnPdf">Exportar PDF</button>
+          <button type="button" class="btn ghost" id="btnClear">Nueva acta</button>
+          <button type="button" class="btn" id="btnSave">Guardar</button>
+          <button type="button" class="btn danger-outline" id="btnReject" hidden>Rechazar</button>
+          <button type="button" class="btn success" id="btnApprove" hidden>Aprobar</button>
+          <button type="button" class="btn primary" id="btnSubmit" hidden>Enviar a revisión</button>
+          <button type="button" class="btn primary" id="btnPdf" hidden>Exportar PDF</button>
         </div>
       </div>
+      <div class="workflow-banner" id="workflowBanner" role="status" hidden></div>
 
       <form id="qaForm" class="certificate" autocomplete="off">
         <header class="hero">
@@ -332,12 +335,26 @@
           </section>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>1.8.0</span></strong> · Gerencia de Tecnología · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>1.9.0</span></strong> · Gerencia de Tecnología · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
     </main>
   </div>
 
+
+  <div class="modal-backdrop" id="rejectModal" hidden>
+    <div class="reject-panel" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
+      <h2 id="rejectTitle">Rechazar acta</h2>
+      <p>El analista recibirá una notificación con tu comentario y podrá ajustar el acta y enviarla de nuevo.</p>
+      <label for="rejectComment">Qué debe ajustar</label>
+      <textarea id="rejectComment" rows="4" placeholder="Ej.: falta trazabilidad de REQ-102 y la evidencia de regresión"></textarea>
+      <div class="auth-error" id="rejectError"></div>
+      <div class="reject-actions">
+        <button type="button" class="btn ghost" id="btnCancelReject">Cancelar</button>
+        <button type="button" class="btn danger-solid" id="btnConfirmReject">Rechazar y notificar</button>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="pdfPreviewModal" hidden>
     <div class="pdf-preview-panel" role="dialog" aria-modal="true" aria-labelledby="pdfPreviewTitle">
@@ -359,7 +376,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.8.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.9.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.9.0] - 2026-12-01
+### Agregado
+- **Flujo de aprobación:** Borrador → En revisión → Aprobado o Rechazado.
+  - El analista guarda y **envía a revisión** (exige los campos obligatorios); mientras está en revisión no puede editar.
+  - El Coordinador o el Administrador recibe la notificación, abre el acta, puede corregirla y la **aprueba** (concepto emitido, coordinador y justificación si difiere) o la **rechaza** con un comentario obligatorio.
+  - El analista recibe la notificación de aprobada o rechazada (con el comentario). Si fue rechazada, la ajusta y la reenvía; si fue aprobada, se habilita **Exportar PDF**.
+  - Un acta aprobada queda bloqueada. El estado ya no se elige a mano.
+- **Campana de notificaciones** en el menú, con contador de no leídas.
+- **Bandeja de actas** (`actas.html`): el analista ve sus actas; Coordinador y Administrador abren en "Por revisar". Filtros por estado.
+- **Servidor para OpenShift** (`server/server.mjs`, Node.js sin dependencias): sirve el sitio y una API de actas, notificaciones y estadísticas, guardadas en un volumen persistente. El sitio detecta el servidor solo; en GitHub Pages funciona en modo demo dentro del navegador.
+- Pruebas: el flujo completo se prueba en modo demo y contra el servidor real (59 pruebas en cada modo).
+
+### Cambiado
+- La imagen pasa de nginx a **UBI 9 Node.js 20**; el Deployment usa un volumen persistente (`openshift/pvc.yaml`), una réplica y sondas en `/api/health`. Se retira `deploy/nginx/`.
+- "Guardar borrador" y "Recuperar borrador" se reemplazan por **Guardar** (a la bandeja) y la página **Actas**; "Limpiar" pasa a **Nueva acta**.
+- El menú cambia "Acta" por **Actas**.
+
 ## [1.8.0] - 2026-12-01
 ### Interfaz (UX/UI)
 - **Acta:** el encabezado pasa a ser un resumen gerencial que se actualiza mientras se escribe (release, equipo, ambiente, fecha, estado e ID) junto al concepto recomendado y el concepto emitido.

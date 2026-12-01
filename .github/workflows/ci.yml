@@ -42,6 +42,9 @@ jobs:
       - name: Pruebas e2e (version web en src/)
         run: python tests/e2e/test_app.py src
 
+      - name: Pruebas e2e (servidor con API, modo compartido)
+        run: python tests/e2e/server_mode.py
+
       - name: Empaquetar sitio
         run: cd dist && zip -r ../certificacion-qa-web.zip .
 
@@ -81,8 +84,20 @@ jobs:
           check_header index.html "cache-control: no-cache"
           check_header app.html "cache-control: no-cache"
           check_header js/core.js "cache-control: no-cache"
-          check_header assets/img/logo.png "cache-control: max-age=604800"
-          for f in estadisticas.html manual.html js/app.js css/site.css assets/img/logo.png; do
+          check_header assets/img/logo.png "max-age=604800"
+          for f in actas.html estadisticas.html manual.html js/app.js js/actas.js css/site.css assets/img/logo.png; do
             curl -fsS -o /dev/null "http://localhost:8080/$f" || { echo "No responde /$f"; exit 1; }
           done
+          echo "== API"
+          curl -fsS http://localhost:8080/api/health | grep -q '"ok":true'
+          curl -fsS -X PUT http://localhost:8080/api/actas/CI-1 -H 'Content-Type: application/json' \
+            -d '{"id":"CI-1","status":"En revision","release":"CI","data":{"fields":{}}}' >/dev/null
+          curl -fsS http://localhost:8080/api/actas | grep -q '"CI-1"'
+          curl -fsS -X POST http://localhost:8080/api/notificaciones -H 'Content-Type: application/json' \
+            -d '{"id":"N-CI","to":"revisores","type":"revision","actaId":"CI-1","message":"prueba"}' >/dev/null
+          curl -fsS http://localhost:8080/api/notificaciones | grep -q '"N-CI"'
+          echo "== Persistencia tras reiniciar el contenedor"
+          docker restart web >/dev/null
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/api/health && break; sleep 1; done
+          curl -fsS http://localhost:8080/api/actas/CI-1 | grep -q '"En revision"'
           echo "Prueba de humo OK"
