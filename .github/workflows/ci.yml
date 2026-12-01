@@ -69,7 +69,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "--- diagnostico de configuracion nginx ---"
-          docker run --rm --entrypoint sh certificacion-qa:${{ github.sha }} -c 'env | grep -i nginx; echo; ls -la /opt/app-root/etc/ /opt/app-root/etc/nginx.default.d/ 2>&1; ls -la / | grep -i conf; echo; nginx -T 2>&1 | grep -n "include\|server {\|root \|nosniff\|# configuration file" | head -40' || true
+          docker run --rm --entrypoint sh certificacion-qa:${{ github.sha }} -c 'id; nginx -T 2>&1' | head -150 || true
+          docker run --rm --entrypoint sh certificacion-qa:${{ github.sha }} -c 'head -3 /opt/app-root/etc/nginx.default.d/security-headers.conf' || true
           docker run -d --name web -p 8080:8080 certificacion-qa:${{ github.sha }}
           trap 'echo "--- logs del contenedor ---"; docker logs web || true; docker rm -f web >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
