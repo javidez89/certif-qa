@@ -240,6 +240,18 @@ async def main():
 
         await login_as("analista")
         await fill_valid(page)
+        n_links = await page.evaluate("document.querySelectorAll('#sectionLinks .section-link').length")
+        check("editor: panel de avance con las 9 secciones", n_links == 9, str(n_links))
+        await page.fill("[name='release']", "")
+        await page.dispatch_event("[name='release']", "input")
+        await page.click("#btnSubmit")
+        await page.wait_for_selector("#sendModal:not([hidden])")
+        pend = await page.text_content("#pendingList")
+        warn = await page.evaluate("document.querySelector('.section-link[data-section=general]').classList.contains('warn')")
+        check("enviar con obligatorios vacios abre la ventana de pendientes", "Release" in pend and "Sección 1" in pend and warn, pend.strip()[:80])
+        await page.click("#pendingList .pending-item")
+        focus = await page.evaluate("[document.getElementById('sendModal').hidden, document.activeElement.name].join('|')")
+        check("Ir lleva al campo pendiente", focus == "true|release", focus)
         await page.fill("[name='release']", "R Flujo 1")
         await page.dispatch_event("[name='release']", "input")
         b = await buttons()
@@ -256,6 +268,8 @@ async def main():
         check("coordinador recibe la notificacion de revision", await page.is_visible("#bellCount") and int(bell) >= 1, bell)
         await page.goto(page_url("actas.html")); await page.wait_for_timeout(600)
         tab = await page.text_content(".status-tab.active")
+        cnt = await page.text_content("#inboxCounters .inbox-counter.review strong")
+        check("bandeja: contador Por revisar", int(cnt) >= 1, cnt)
         rows = await page.text_content("#actasTable tbody")
         check("bandeja del coordinador abre en Por revisar con el acta", tab.startswith("Por revisar") and "R Flujo 1" in rows, tab + " / " + rows[:80].strip())
         await page.click("#actasTable tbody a")
@@ -272,6 +286,9 @@ async def main():
         check("acta queda Rechazada", (await page.evaluate("document.querySelector('[name=estado_documento]').value")) == "Rechazado")
 
         await login_as("analista")
+        await page.goto(page_url("actas.html")); await page.wait_for_timeout(500)
+        att = await page.text_content("#attentionBox") if await page.is_visible("#attentionBox") else ""
+        check("bandeja del analista: aviso Requiere tu atencion con el comentario", "R Flujo 1" in att and "Falta la evidencia de regresion" in att, att.strip()[:100])
         await page.click("#navBell")
         panel = await page.text_content("#bellList")
         check("analista recibe el rechazo con el comentario", "rechazada" in panel and "Falta la evidencia de regresion" in panel, panel.strip()[:120])
@@ -319,6 +336,11 @@ async def main():
         await page.evaluate("sessionStorage.setItem('gerencia-tecnologia-certificacion-sesion-v12', JSON.stringify({id:'admin'}))")
         await page.reload(); await page.wait_for_timeout(300)
         check("sesion sin actividad valida no entra", await page.is_visible("#authScreen"))
+
+        # Ingreso: las tarjetas de rol y la lista de usuarios quedan sincronizadas
+        await page.click(".role-card[data-user='coordinador']")
+        sync = await page.evaluate("[document.getElementById('loginUser').value, document.querySelector(\".role-card[data-user='coordinador']\").getAttribute('aria-checked')].join('|')")
+        check("ingreso: la tarjeta de rol elige el usuario", sync == "coordinador|true", sync)
 
         # Analista: ingresa con Enter y no tiene permisos de aprobacion ni estadisticas
         await page.select_option("#loginUser", "analista")

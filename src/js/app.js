@@ -68,8 +68,31 @@ function applyRolePermissions() {
   recalc();
 }
 
+const ROLE_CARDS = {
+  analista: { icon: "AN", text: "Diligencia sus actas, las envía a revisión y exporta el PDF cuando se aprueban." },
+  coordinador: { icon: "CO", text: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas." },
+  administrador: { icon: "AD", text: "Igual que el coordinador: revisa, aprueba o rechaza y ve estadísticas." }
+};
+
 function fillLoginUsers() {
   $("#loginUser").innerHTML = users.map((user) => `<option value="${user.id}">${user.label}</option>`).join("");
+  const cards = $("#roleCards");
+  if (!cards) return;
+  cards.innerHTML = users.map((user) => {
+    const card = ROLE_CARDS[user.role] || { icon: user.label.slice(0, 2).toUpperCase(), text: "" };
+    return `<button type="button" class="role-card" role="radio" aria-checked="false" data-user="${escapeHtml(user.id)}">
+      <span class="role-icon" aria-hidden="true">${escapeHtml(card.icon)}</span>
+      <span><strong>${escapeHtml(user.label)}</strong><small>${escapeHtml(card.text)}</small></span>
+      <span class="role-dot" aria-hidden="true"></span>
+    </button>`;
+  }).join("");
+  syncRoleCards();
+}
+
+/** Las tarjetas de rol y la lista de usuarios muestran siempre la misma selección. */
+function syncRoleCards() {
+  const selected = $("#loginUser").value;
+  $$("#roleCards .role-card").forEach((card) => card.setAttribute("aria-checked", String(card.dataset.user === selected)));
 }
 
 function writeSession() {
@@ -213,13 +236,12 @@ function markRequired(control, message = "Campo obligatorio") {
   container.dataset.error = message;
 }
 
-function validateRequiredFields({ show = false } = {}) {
-  clearRequiredState();
+/** Lista los campos obligatorios vacíos, sin tocar la pantalla. Devuelve [{ control, message }]. */
+function collectMissingFields() {
   const missing = [];
   const requireControl = (control, message = "Campo obligatorio") => {
     if (!control || String(control.value || "").trim()) return;
-    missing.push(control);
-    if (show) markRequired(control, message);
+    missing.push({ control, message });
   };
   $$("[data-required='true']").forEach((control) => requireControl(control));
 
@@ -254,12 +276,114 @@ function validateRequiredFields({ show = false } = {}) {
     }
   }
 
-  if (show && missing.length) {
-    missing[0].scrollIntoView({ behavior: "smooth", block: "center" });
-    missing[0].focus({ preventScroll: true });
+  return missing;
+}
+
+function validateRequiredFields({ show = false, focus = true } = {}) {
+  clearRequiredState();
+  const missing = collectMissingFields();
+  if (show) missing.forEach(({ control, message }) => markRequired(control, message));
+  if (show && focus && missing.length) {
+    missing[0].control.scrollIntoView({ behavior: "smooth", block: "center" });
+    missing[0].control.focus({ preventScroll: true });
   }
   return missing.length === 0;
 }
+
+/* ---------- Navegación por secciones (interfaz 1.10.0) ---------- */
+function sectionTitle(section) {
+  const h3 = $(".section-head h3", section);
+  const num = $(".sec-num", h3)?.textContent.trim() || "";
+  const text = [...(h3?.childNodes || [])].filter((node) => node.nodeType === 3).map((node) => node.textContent).join("").trim();
+  return { num, text };
+}
+
+function buildSectionNav() {
+  const links = $("#sectionLinks");
+  if (!links) return;
+  links.innerHTML = $$(".content > section").map((section) => {
+    const { num, text } = sectionTitle(section);
+    return `<a class="section-link" href="#${section.id}" data-section="${section.id}">
+      <span class="section-badge">${escapeHtml(num)}</span>
+      <span><strong>${escapeHtml(text)}</strong><small>Sin iniciar</small></span>
+    </a>`;
+  }).join("");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
+        $$(".section-link").forEach((link) => link.classList.toggle("current", link.dataset.section === entry.target.id));
+      });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    $$(".content > section").forEach((section) => observer.observe(section));
+  }
+}
+
+function updateSectionNav() {
+  const links = $$(".section-link");
+  if (!links.length) return;
+  const missing = collectMissingFields();
+  let done = 0;
+  links.forEach((link) => {
+    const section = document.getElementById(link.dataset.section);
+    if (!section) return;
+    const pending = missing.filter(({ control }) => section.contains(control)).length;
+    const controls = $$("input, textarea, select", section);
+    const hasData = controls.some((control) => (control.tagName === "SELECT" ? control.value === "Si" : control.name !== "estado_documento" && hasUserValue(control)));
+    const state = pending ? "warn" : hasData ? "done" : "todo";
+    if (state === "done") done += 1;
+    link.classList.remove("done", "warn", "todo");
+    link.classList.add(state);
+    $(".section-badge", link).textContent = state === "done" ? "✓" : state === "warn" ? "!" : sectionTitle(section).num;
+    $("small", link).textContent = state === "warn"
+      ? `${pending} obligatorio${pending === 1 ? "" : "s"} pendiente${pending === 1 ? "" : "s"}`
+      : state === "done" ? "Completa" : "Sin iniciar";
+  });
+  $("#sectionProgressText").textContent = `${done} de ${links.length} secciones`;
+  $("#sectionProgressBar").style.width = `${Math.round((done / links.length) * 100)}%`;
+}
+
+/* ---------- Ventana de envío con los pendientes ---------- */
+function describeControl(control) {
+  const section = control.closest("section");
+  const { num, text } = section ? sectionTitle(section) : { num: "", text: "" };
+  let label = control.closest(".field")?.querySelector("label")?.textContent.trim() || "";
+  const cell = control.closest("td");
+  if (!label && cell) {
+    const row = cell.parentElement;
+    const header = cell.closest("table")?.querySelectorAll("thead th")[cell.cellIndex]?.textContent.trim() || "";
+    const rowName = row.cells[0] && !row.cells[0].querySelector("input, select, textarea") ? row.cells[0].textContent.trim() : "";
+    label = [rowName, header].filter(Boolean).join(" · ");
+  }
+  if (!label) label = control.closest(".detail-pair label")?.textContent.trim() || control.placeholder || control.name;
+  return { where: num ? `Sección ${num} · ${text}` : text, label: label.replace(/\s*\*$/, "") };
+}
+
+function openSendModal(missing) {
+  const list = $("#pendingList");
+  list.innerHTML = missing.map(({ control, message }, index) => {
+    const { where, label } = describeControl(control);
+    return `<li><button type="button" class="pending-item" data-pending="${index}">
+      <span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(where)} · ${escapeHtml(message)}</small></span>
+      <span>Ir &rarr;</span>
+    </button></li>`;
+  }).join("");
+  $("#sendIntro").textContent = `Faltan ${missing.length} campo${missing.length === 1 ? "" : "s"} obligatorio${missing.length === 1 ? "" : "s"}. Complétalo${missing.length === 1 ? "" : "s"} para enviar el acta a revisión.`;
+  list.onclick = (event) => {
+    const button = event.target.closest("[data-pending]");
+    if (!button) return;
+    const { control } = missing[Number(button.dataset.pending)];
+    closeSendModal();
+    control.scrollIntoView({ behavior: "smooth", block: "center" });
+    control.focus({ preventScroll: true });
+  };
+  $("#sendModal").hidden = false;
+  $(".pending-item", list)?.focus();
+}
+
+function closeSendModal() {
+  $("#sendModal").hidden = true;
+}
+
 
 function ensureRequiredForExport() {
   const valid = validateRequiredFields({ show: true });
@@ -601,7 +725,8 @@ function recalc() {
     : `No se recomienda GO porque ${reasons.join(", ")}.`;
   reason.className = `decision-reason ${concept === "GO" ? "go" : concept === "NO GO" ? "nogo" : "conditional"}`;
   updateSummary();
-  if ($$(".required-missing").length) validateRequiredFields({ show: true });
+  if ($$(".required-missing").length) validateRequiredFields({ show: true, focus: false });
+  updateSectionNav();
 }
 
 /** Encabezado del acta: resumen gerencial con los datos clave del punto 1. */
@@ -961,10 +1086,11 @@ async function submitForReview() {
   const previous = actaStatus();
   currentActa.status = "En revision";
   $("[name='estado_documento']").value = "En revision";
-  if (!validateRequiredFields({ show: true })) {
+  if (!validateRequiredFields({ show: true, focus: false })) {
+    const missing = collectMissingFields();
     currentActa.status = previous;
     $("[name='estado_documento']").value = previous;
-    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Completa los campos marcados antes de enviar a revisión.", detail: "El primer campo pendiente quedó resaltado." });
+    openSendModal(missing);
     return;
   }
   try {
@@ -1192,12 +1318,31 @@ $("#btnCancelReject").addEventListener("click", () => { $("#rejectModal").hidden
 $("#btnClear").addEventListener("click", clearForm);
 $("#feedbackClose").addEventListener("click", hidePopup);
 $("#btnLogin").addEventListener("click", login);
+$("#roleCards")?.addEventListener("click", (event) => {
+  const card = event.target.closest(".role-card");
+  if (!card) return;
+  $("#loginUser").value = card.dataset.user;
+  syncRoleCards();
+  $("#loginError").textContent = "";
+});
+$("#roleCards")?.addEventListener("dblclick", (event) => {
+  if (event.target.closest(".role-card")) login();
+});
+$("#loginUser").addEventListener("change", syncRoleCards);
+$("#btnCloseSend").addEventListener("click", closeSendModal);
+$("#sendModal").addEventListener("click", (event) => {
+  if (event.target.id === "sendModal") closeSendModal();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("#sendModal").hidden) closeSendModal();
+});
 $("#loginUser").addEventListener("keydown", (event) => {
   if (event.key === "Enter") login();
 });
 window.addEventListener("beforeprint", preparePrint);
 
 rebuildDynamicAreas({ requirements: 1, risks: 1 });
+buildSectionNav();
 recalc();
 restoreSession();
 initSiteNav({ page: "actas", onLogout: logout });

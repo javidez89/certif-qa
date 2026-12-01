@@ -41,6 +41,32 @@ function renderTable() {
     : `<tr><td colspan="7" class="empty">No hay actas en esta vista.</td></tr>`;
 }
 
+/** Contadores por estado (cada uno filtra la tabla) y aviso de actas rechazadas para el analista. */
+function renderCounters(user) {
+  const reviewer = isReviewer(user.role);
+  const counters = [
+    { key: "borrador", label: "Borradores", cls: "draft" },
+    reviewer ? { key: "pendientes", label: "Por revisar", cls: "review" } : { key: "revision", label: "En revisión", cls: "review" },
+    { key: "rechazado", label: "Rechazadas", cls: "rejected" },
+    { key: "aprobado", label: "Aprobadas", cls: "approved" }
+  ];
+  $("#inboxCounters").innerHTML = counters.map((item) => {
+    const tab = TABS.find((entry) => entry.key === item.key);
+    const count = allActas.filter(tab.match).length;
+    return `<button type="button" class="inbox-counter ${item.cls} ${count ? "has-items" : ""} ${item.key === activeTab ? "active" : ""}" data-tab="${item.key}" aria-pressed="${item.key === activeTab}">${item.label}<strong>${count}</strong></button>`;
+  }).join("");
+
+  const rejected = reviewer ? [] : allActas.filter((acta) => acta.status === "Rechazado");
+  $("#attentionBox").hidden = !rejected.length;
+  $("#attentionList").innerHTML = rejected.map((acta) => {
+    const last = [...(acta.history || [])].reverse().find((entry) => entry.action === "rechazada");
+    return `<li>
+      <span><strong>${escapeHtml(acta.release || acta.id)}</strong> fue rechazada${last?.by ? ` por ${escapeHtml(last.by)}` : ""}.${last?.comment ? ` <q>${escapeHtml(last.comment)}</q>` : ""}</span>
+      <a class="btn small primary" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}">Ajustar y reenviar</a>
+    </li>`;
+  }).join("");
+}
+
 async function loadActas() {
   const user = readSession();
   if (!user) {
@@ -64,16 +90,20 @@ async function loadActas() {
     ? "Las actas se guardan en el servidor y se comparten con tu equipo."
     : "Modo demo: las actas y notificaciones se guardan en este navegador. Para probar el flujo, abre otra pestaña e ingresa con otro usuario.";
   renderTabs(user);
+  renderCounters(user);
   renderTable();
 }
 
-$("#statusTabs").addEventListener("click", (event) => {
+function selectTab(event) {
   const button = event.target.closest("[data-tab]");
   if (!button) return;
   activeTab = button.dataset.tab;
   renderTabs(readSession());
+  renderCounters(readSession());
   renderTable();
-});
+}
+$("#statusTabs").addEventListener("click", selectTab);
+$("#inboxCounters").addEventListener("click", selectTab);
 window.addEventListener("storage", (event) => {
   if (event.key === ACTAS_KEY) loadActas();
 });
