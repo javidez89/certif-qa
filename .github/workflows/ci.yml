@@ -67,9 +67,20 @@ jobs:
         run: docker build -t certificacion-qa:${{ github.sha }} .
       - name: Prueba de humo del contenedor
         run: |
+          set -euo pipefail
           docker run -d --name web -p 8080:8080 certificacion-qa:${{ github.sha }}
-          for i in $(seq 1 20); do curl -fsS http://localhost:8080/index.html >/dev/null && break; sleep 1; done
-          curl -fsSI http://localhost:8080/index.html | grep -i "x-content-type-options"
-          curl -fsSI http://localhost:8080/app.html | grep -i "cache-control: no-cache"
-          for f in app.html estadisticas.html manual.html js/core.js js/app.js css/site.css; do curl -fsS "http://localhost:8080/$f" >/dev/null; done
-          docker rm -f web
+          trap 'echo "--- logs del contenedor ---"; docker logs web || true; docker rm -f web >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          check_header() {  # $1 = ruta, $2 = cabecera esperada
+            headers=$(curl -fsSI "http://localhost:8080/$1")
+            echo "== /$1"; echo "$headers"
+            echo "$headers" | grep -qi "$2" || { echo "FALTA la cabecera '$2' en /$1"; exit 1; }
+          }
+          check_header "" "x-content-type-options: nosniff"
+          check_header index.html "cache-control: no-cache"
+          check_header app.html "cache-control: no-cache"
+          check_header js/core.js "cache-control: no-cache"
+          for f in estadisticas.html manual.html js/app.js css/site.css assets/img/logo.png; do
+            curl -fsS -o /dev/null "http://localhost:8080/$f" || { echo "No responde /$f"; exit 1; }
+          done
+          echo "Prueba de humo OK"
