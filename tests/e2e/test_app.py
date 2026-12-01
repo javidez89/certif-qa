@@ -74,7 +74,12 @@ async def main():
           front: !!document.querySelector("[name='version_front']"), label: [...document.querySelectorAll('#general label')].map(l => l.textContent).join('|') })""")
         check("trazabilidad cuenta IDs de casos sin repetir", vals["n"] == "3" and vals["st"] == "Cubierto" and vals["cases"] == "3", json.dumps(vals))
         check("punto 1 sin version front/back y con responsables",
-              not vals["front"] and all(x in vals["label"] for x in ["Build / Commit version aplicativo", "Coordinador", "Product Owner / Lider tecnico", "Responsable QA"]), vals["label"])
+              not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Coordinador", "Product Owner / Líder técnico", "Responsable QA"]), vals["label"])
+
+        head = await page.evaluate("""() => [ '#summaryRelease', '#summaryTeam', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
+        check("encabezado resume release, equipo, ambiente y fecha", head == "R 2026.12 Pagos|Pagos|QA|01/12/2026", head)
+        sel = await page.evaluate("document.querySelector('[name=\"test_done_0\"]').selectedOptions[0].textContent")
+        check("listas muestran Sí con tilde (valor interno sin tilde)", sel == "Sí", sel)
 
         # Requisito sin casos -> GO CONDICIONADO
         await page.click("#addRequirement")
@@ -207,7 +212,7 @@ async def main():
         await page.press("#loginUser", "Enter")
         await page.wait_for_timeout(300)
         perms = await page.evaluate("""() => ({ ok: document.querySelector('#authScreen').hidden,
-          stats: document.querySelector('#btnStats').hidden, concept: document.querySelector('#conceptoEmitido').disabled })""")
+          stats: document.querySelector("#siteNav [data-nav='estadisticas']").hidden, concept: document.querySelector('#conceptoEmitido').disabled })""")
         check("analista ingresa con Enter y sin permisos de aprobacion", perms["ok"] and perms["stats"] and perms["concept"], json.dumps(perms))
         await page.click("#navLogout")
 

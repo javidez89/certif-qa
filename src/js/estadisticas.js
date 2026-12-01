@@ -16,23 +16,33 @@ function guardStatsPage() {
   content.hidden = true;
   gate.hidden = false;
   if (user) {
-    $("#gateTitle").textContent = "Tu rol no tiene acceso a estadisticas";
-    $("#gateMessage").textContent = `Ingresaste como ${user.label}. Las estadisticas son para Administrador y Coordinador.`;
+    $("#gateTitle").textContent = "Tu rol no tiene acceso a estadísticas";
+    $("#gateMessage").textContent = `Ingresaste como ${user.label}. Las estadísticas son para Administrador y Coordinador.`;
     $("#gateAction").textContent = "Volver al acta";
     $("#gateAction").href = PAGES.acta;
   } else {
-    $("#gateTitle").textContent = "Ingresa para ver las estadisticas";
-    $("#gateMessage").textContent = "Esta seccion esta disponible para Administrador y Coordinador.";
+    $("#gateTitle").textContent = "Ingresa para ver las estadísticas";
+    $("#gateMessage").textContent = "Esta sección está disponible para Administrador y Coordinador.";
     $("#gateAction").textContent = "Ingresar";
     $("#gateAction").href = `${PAGES.acta}?next=${PAGES.estadisticas}`;
   }
   return false;
 }
 
+const SEVERITY_LABELS = { Critica: "Crítica" };
+const CONCEPTS = [
+  { key: "GO", cls: "go" },
+  { key: "GO CONDICIONADO", cls: "conditional" },
+  { key: "NO GO", cls: "nogo" }
+];
+
+function statCard(label, value, note = "", cls = "") {
+  return `<div class="stat-card ${cls}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ""}</div>`;
+}
+
 function renderStats() {
   const period = $("#statsPeriod")?.value || "month";
   const { records, buckets, severityTotals } = summarizeStats(period);
-  const processedFiles = new Set(records.flatMap((record) => (record.files || []).map((file) => `${record.id}:${file.filename || file.name || ""}`))).size;
   const totals = buckets.reduce((acc, item) => {
     acc.certifications += item.certifications;
     acc.approved += item.approved;
@@ -46,31 +56,55 @@ function renderStats() {
     return acc;
   }, { certifications: 0, approved: 0, cycles: 0, cases: 0, stories: 0, bugs: 0, reopened: 0, coverageSum: 0, coverageCount: 0 });
   const avgCoverage = totals.coverageCount ? totals.coverageSum / totals.coverageCount : 0;
-  $("#statsCount").textContent = `${records.length} certificaciones · ${processedFiles} archivos`;
+  const approvalRate = totals.certifications ? Math.round(totals.approved / totals.certifications * 100) : 0;
+  const openCriticalHigh = severityTotals.slice(0, 2).reduce((sum, item) => sum + item.open, 0);
+  $("#statsCount").textContent = `${records.length} certificaci${records.length === 1 ? "ón" : "ones"}`;
+
   $("#statsSummary").innerHTML = [
-    ["Certificaciones", totals.certifications],
-    ["Aprobadas", totals.approved],
-    ["Archivos procesados", processedFiles],
-    ["Casos de prueba", totals.cases],
-    ["Cobertura aprobada prom.", `${avgCoverage.toFixed(1)}%`],
-    ["Ciclos ejecutados", totals.cycles],
-    ["Historias / requisitos", totals.stories],
-    ["Bugs encontrados", totals.bugs],
-    ["Incidentes reabiertos", totals.reopened]
-  ].map(([label, value]) => `<div class="stat-card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(formatNumber(value))}</strong></div>`).join("");
-  const maxCases = Math.max(1, ...buckets.map((item) => item.cases));
+    statCard("Certificaciones", formatNumber(totals.certifications), `${formatNumber(totals.approved)} aprobadas`),
+    statCard("Tasa de aprobación", `${approvalRate}%`, "Aprobado o Cerrado", approvalRate >= 80 ? "ok" : approvalRate ? "warn" : ""),
+    statCard("Casos de prueba", formatNumber(totals.cases), `${formatNumber(totals.stories)} requisitos trazados`),
+    statCard("Bugs encontrados", formatNumber(totals.bugs), `${formatNumber(openCriticalHigh)} críticos o altos abiertos`, openCriticalHigh ? "bad" : "")
+  ].join("");
+  $("#statsSecondary").innerHTML = [
+    ["Cobertura promedio aprobadas", `${avgCoverage.toFixed(0)}%`],
+    ["Ciclos ejecutados", formatNumber(totals.cycles)],
+    ["Bugs reabiertos", formatNumber(totals.reopened)]
+  ].map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+
+  const maxCerts = Math.max(1, ...buckets.map((item) => item.certifications));
   $("#statsChart").innerHTML = buckets.length
-    ? buckets.map((item) => {
-      const coverage = item.approvedCoverageCount ? item.approvedCoverageSum / item.approvedCoverageCount : 0;
-      return `<div class="chart-row"><span>${escapeHtml(item.period)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(5, item.cases / maxCases * 100)}%"></div></div><strong>${formatNumber(item.cases)} casos / ${coverage.toFixed(1)}%</strong></div>`;
-    }).join("")
-    : "<p>No hay estadisticas registradas todavia.</p>";
-  $("#statsPivotTable tbody").innerHTML = buckets.map((item) => {
+    ? buckets.map((item) => `
+      <div class="chart-row">
+        <span>${escapeHtml(item.period)}</span>
+        <div class="bar-track" title="${item.certifications} certificaciones, ${item.approved} aprobadas">
+          <div class="bar-fill total" style="width:${item.certifications / maxCerts * 100}%"></div>
+          <div class="bar-fill approved" style="width:${item.approved / maxCerts * 100}%"></div>
+        </div>
+        <strong>${formatNumber(item.certifications)} <small>· ${formatNumber(item.approved)} aprob.</small></strong>
+      </div>`).join("")
+    : `<p class="empty">Aún no hay certificaciones. Se registran al exportar el PDF de un acta.</p>`;
+
+  const conceptCounts = CONCEPTS.map((concept) => ({
+    ...concept,
+    count: records.filter((record) => (record.metrics?.concept || "") === concept.key).length
+  }));
+  const conceptTotal = Math.max(1, records.length);
+  $("#statsConcepts").innerHTML = records.length
+    ? conceptCounts.map((item) => `
+      <div class="concept-row ${item.cls}">
+        <span>${item.key}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${item.count / conceptTotal * 100}%"></div></div>
+        <strong>${item.count} <small>· ${Math.round(item.count / conceptTotal * 100)}%</small></strong>
+      </div>`).join("")
+    : `<p class="empty">Sin datos todavía.</p>`;
+
+  $("#statsPivotTable tbody").innerHTML = buckets.length ? buckets.map((item) => {
     const coverage = item.approvedCoverageCount ? item.approvedCoverageSum / item.approvedCoverageCount : 0;
-    return `<tr><td>${escapeHtml(item.period)}</td><td>${item.certifications}</td><td>${item.approved}</td><td>${item.cycles}</td><td>${item.cases}</td><td>${item.stories}</td><td>${item.bugs}</td><td>${item.reopened}</td><td>${coverage.toFixed(1)}%</td></tr>`;
-  }).join("");
+    return `<tr><td>${escapeHtml(item.period)}</td><td>${item.certifications}</td><td>${item.approved}</td><td>${item.cycles}</td><td>${item.cases}</td><td>${item.stories}</td><td>${item.bugs}</td><td>${item.reopened}</td><td>${coverage.toFixed(0)}%</td></tr>`;
+  }).join("") : `<tr><td colspan="9" class="empty">Sin certificaciones registradas.</td></tr>`;
   $("#statsSeverityTable tbody").innerHTML = severityTotals.map((item) => (
-    `<tr><td>${escapeHtml(item.severity)}</td><td>${item.found}</td><td>${item.closed}</td><td>${item.reopened}</td><td>${item.open}</td><td>${item.accepted}</td></tr>`
+    `<tr><td>${escapeHtml(SEVERITY_LABELS[item.severity] || item.severity)}</td><td>${item.found}</td><td>${item.closed}</td><td>${item.reopened}</td><td class="${item.open ? "open" : ""}">${item.open}</td><td>${item.accepted}</td></tr>`
   )).join("");
 }
 
@@ -101,7 +135,7 @@ async function importStatsDatabase(file) {
     });
     saveStatsRecords([...byId.values()]);
     renderStats();
-    showPopup({ title: "Base de estadisticas fusionada", message: `${added} certificaciones nuevas y ${updated} actualizadas.`, detail: `Total en la base: ${byId.size}` });
+    showPopup({ title: "Base de estadísticas fusionada", message: `${added} certificaciones nuevas y ${updated} actualizadas.`, detail: `Total en la base: ${byId.size}` });
   } catch {
     showPopup({ type: "error", title: "No fue posible cargar la base", message: "Usa un JSON exportado desde esta herramienta." });
   } finally {
@@ -110,7 +144,7 @@ async function importStatsDatabase(file) {
 }
 
 function clearStatsDatabase() {
-  if (!confirm("Desea limpiar las estadisticas locales?")) return;
+  if (!confirm("¿Desea borrar las estadísticas guardadas en este navegador?")) return;
   saveStatsRecords([]);
   renderStats();
 }

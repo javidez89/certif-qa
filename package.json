@@ -1,6 +1,6 @@
 {
   "name": "certificacion-qa",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Acta de certificacion de software (QA) de la Gerencia de Tecnologia: concepto GO / NO GO, exportacion a PDF y estadisticas.",
   "type": "module",

@@ -13,8 +13,8 @@ const TEST_TYPES = [
   { label: "Funcionales", required: true },
   { label: "Regresivas", required: true },
   { label: "End to end", required: true, detail: "platforms" },
-  { label: "UAT y aceptacion", detail: "uat" },
-  { label: "Automatizacion" },
+  { label: "UAT y aceptación", detail: "uat" },
+  { label: "Automatización" },
   { label: "No funcionales - Rendimiento" },
   { label: "No funcionales - Seguridad" },
   { label: "No funcionales - Compatibilidad" }
@@ -40,7 +40,7 @@ function rebuildStatusOptions() {
   if (!control || !currentUser) return;
   const current = control.value;
   const allowed = statusOptionsByRole[currentUser.role] || statusOptionsByRole.analista;
-  control.innerHTML = allowed.map((item) => `<option>${item}</option>`).join("");
+  control.innerHTML = allowed.map((item) => `<option value="${item}">${optionLabel(item)}</option>`).join("");
   control.value = allowed.includes(current) ? current : allowed[0];
 }
 
@@ -59,8 +59,7 @@ function applyRolePermissions() {
   if (!currentUser) return;
   document.body.dataset.role = currentUser.role;
   $("#roleBadge").textContent = currentUser.label;
-  $("#btnStats").hidden = !canViewStats();
-  const analystOnly = currentUser.role === "analista";
+    const analystOnly = currentUser.role === "analista";
   ["btnSave", "btnLoad", "btnClear"].forEach((id) => {
     const control = $(`#${id}`);
     if (control) control.hidden = analystOnly;
@@ -71,11 +70,11 @@ function applyRolePermissions() {
   setApprovalControls(approving);
 
   if (currentUser.role === "analista") {
-    $("#permissionSummary").textContent = "Puede diligenciar el formato, dejarlo en Borrador o En revision, y exportar el PDF para entrega.";
+    $("#permissionSummary").textContent = "Diligencia el acta, déjala en Borrador o En revisión y exporta el PDF.";
   } else if (currentUser.role === "coordinador") {
-    $("#permissionSummary").textContent = "Puede crear, editar, aprobar, cerrar, exportar el PDF y consultar estadisticas.";
+    $("#permissionSummary").textContent = "Diligencia, aprueba, cierra y exporta el acta; consulta estadísticas.";
   } else {
-    $("#permissionSummary").textContent = "Puede diligenciar, aprobar, exportar el PDF y consultar estadisticas.";
+    $("#permissionSummary").textContent = "Acceso completo: diligencia, aprueba, exporta y consulta estadísticas.";
   }
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
     control.disabled = false;
@@ -107,9 +106,9 @@ function checkSessionTimeout() {
     logout();
     showPopup({
       type: "error",
-      title: "Sesion expirada",
-      message: "La sesion se cerro por 30 minutos de inactividad.",
-      detail: "Tu trabajo quedo autoguardado; al ingresar podras recuperarlo.",
+      title: "Sesión expirada",
+      message: "La sesión se cerró tras 30 minutos sin actividad.",
+      detail: "Tu trabajo quedó autoguardado; al ingresar podrás recuperarlo.",
       autoClose: 0
     });
   }
@@ -141,7 +140,7 @@ function logout() {
   sessionStorage.removeItem(sessionStorageKey);
   currentUser = null;
   $("#authScreen").hidden = false;
-  $("#roleBadge").textContent = "Sin sesion";
+  $("#roleBadge").textContent = "Sin sesión";
   $("#permissionSummary").textContent = "Ingresa para habilitar el formato.";
   renderSiteNav();
   $("#loginUser").focus();
@@ -178,8 +177,19 @@ function textarea(name, attrs = "") {
   return `<textarea name="${name}" ${attrs}></textarea>`;
 }
 
+const OPTION_LABELS = {
+  "Si": "Sí",
+  "En revision": "En revisión",
+  "En ejecucion": "En ejecución",
+  "Critica": "Crítica"
+};
+
+function optionLabel(value) {
+  return OPTION_LABELS[value] || value;
+}
+
 function select(name, values, attrs = "") {
-  return `<select name="${name}" ${attrs}><option value=""></option>${values.map((value) => `<option>${value}</option>`).join("")}</select>`;
+  return `<select name="${name}" ${attrs}><option value=""></option>${values.map((value) => `<option value="${value}">${optionLabel(value)}</option>`).join("")}</select>`;
 }
 
 function numberValue(name) {
@@ -271,7 +281,7 @@ function ensureRequiredForExport() {
       type: "error",
       title: "Faltan campos obligatorios",
       message: "Completa los campos marcados antes de generar el documento.",
-      detail: "El primer campo pendiente quedo resaltado en el formato."
+      detail: "El primer campo pendiente quedó resaltado en el acta."
     });
   }
   return valid;
@@ -299,7 +309,7 @@ function parseCaseIds(value) {
 function buildDefects() {
   $("#defectsTable tbody").innerHTML = severity.map((level, index) => `
     <tr data-severity="${level}">
-      <td><strong>${level}</strong></td>
+      <td><strong>${optionLabel(level)}</strong></td>
       <td>${input(`def_found_${index}`, "number", "min=\"0\"")}</td>
       <td>${input(`def_closed_${index}`, "number", "min=\"0\"")}</td>
       <td>${input(`def_reopened_${index}`, "number", "min=\"0\"")}</td>
@@ -351,12 +361,12 @@ function addRisk() {
 
 function buildEvidence() {
   const artifacts = [
-    "Planeacion y diseno",
-    "Ejecucion de pruebas",
-    "Certificacion y evidencias",
-    "Documentacion y testware",
+    "Planeación y diseño",
+    "Ejecución de pruebas",
+    "Certificación y evidencias",
+    "Documentación y testware",
     "Reporte de defectos Jira",
-    "Aprobacion UAT"
+    "Aprobación UAT"
   ];
   $("#evidenceTable tbody").innerHTML = artifacts.map((artifact, index) => `
     <tr>
@@ -389,7 +399,11 @@ function isUrl(value) {
 
 // cloneNode no copia la opcion seleccionada de un <select>; se guarda el valor antes de clonar.
 function stampSelectValues() {
-  $$("#qaForm select").forEach((control) => control.setAttribute("data-export-value", control.value));
+  $$("#qaForm select").forEach((control) => {
+    const option = control.options[control.selectedIndex];
+    const empty = control.id === "conceptoEmitido" ? "Sin emitir" : "";
+    control.setAttribute("data-export-value", control.value ? (option?.textContent || control.value) : empty);
+  });
 }
 
 function exportValue(field) {
@@ -485,7 +499,10 @@ function recalc() {
     const caseIds = parseCaseIds($("input[name^='req_cases_']", row).value);
     const filled = Boolean(reqId || hu || caseIds.length);
     $("input[name^='req_count_']", row).value = String(caseIds.length);
-    $("input[name^='req_status_']", row).value = filled ? (caseIds.length ? "Cubierto" : "Sin casos") : "";
+    const statusInput = $("input[name^='req_status_']", row);
+    statusInput.value = filled ? (caseIds.length ? "Cubierto" : "Sin casos") : "";
+    statusInput.classList.toggle("tag-ok", filled && caseIds.length > 0);
+    statusInput.classList.toggle("tag-warn", filled && !caseIds.length);
     if (!filled) return;
     filledRequirements += 1;
     totalCases += caseIds.length;
@@ -502,11 +519,12 @@ function recalc() {
     const reopened = numberValue(`def_reopened_${index}`);
     const open = Math.max(found + reopened - closed, 0);
     $(`[name="def_open_${index}"]`).value = open;
+    $(`[name="def_open_${index}"]`).classList.toggle("tag-bad", open > 0 && index < 2);
     if (index === 0) criticalOpen = open;
     if (index === 1) highOpen = open;
   });
 
-  $("#kpiCoverage").textContent = pct(reqCoverage);
+  $("#kpiCoverage").textContent = `${Math.round(reqCoverage * 100)}%`;
   $("#kpiRequirements").textContent = `${coveredRequirements}/${filledRequirements}`;
   $("#kpiCases").textContent = String(totalCases);
   $("#kpiCritical").textContent = String(criticalOpen);
@@ -552,21 +570,21 @@ function recalc() {
   };
 
   const reasons = [];
-  if (!checks.critical) reasons.push("existen bugs criticos abiertos");
-  if (!checks.high) reasons.push("existen bugs altos abiertos");
+  if (!checks.critical) reasons.push("hay bugs críticos abiertos");
+  if (!checks.high) reasons.push("hay bugs altos abiertos");
   if (!checks.trace) {
     reasons.push(filledRequirements
-      ? `${filledRequirements - coveredRequirements} requisito(s) sin casos de prueba asociados`
+      ? `${filledRequirements - coveredRequirements} requisito(s) sin casos de prueba`
       : "no hay requisitos diligenciados");
   }
   if (!checks.testTypes) reasons.push("faltan tipos de prueba obligatorios: Funcionales, Regresivas y End to end");
-  if (!checks.subtasks) reasons.push("faltan subtareas Jira obligatorias; Documentacion y testware puede quedar Pendiente o En ejecucion");
-  if (!checks.accepted) reasons.push(`${acceptedWithoutApproval} bug(s) aceptado(s) sin quien lo acepto o sin fecha`);
+  if (!checks.subtasks) reasons.push("faltan subtareas Jira obligatorias");
+  if (!checks.accepted) reasons.push(`${acceptedWithoutApproval} bug(s) aceptado(s) sin quién lo aceptó o sin fecha`);
   if (evidencePending) reasons.push("hay evidencias pendientes");
-  if (cycles < 1) reasons.push("no se registro la cantidad de ciclos");
+  if (cycles < 1) reasons.push("falta la cantidad de ciclos");
   if (!cyclesLink) reasons.push("falta el link de los ciclos");
-  if (e2eWithoutPlatforms) reasons.push("las pruebas End to end no indican las plataformas integradas");
-  if (uatIncomplete) reasons.push("UAT y aceptacion sin fecha o sin aprobador");
+  if (e2eWithoutPlatforms) reasons.push("End to end no indica las plataformas integradas");
+  if (uatIncomplete) reasons.push("UAT sin fecha o sin aprobador");
 
   Object.entries({
     critCritical: checks.critical,
@@ -576,7 +594,7 @@ function recalc() {
     critSubtasks: checks.subtasks,
     critAccepted: checks.accepted
   }).forEach(([id, ok]) => {
-    $(`#${id}`).textContent = ok ? "Si" : "No";
+    $(`#${id}`).textContent = ok ? "Sí" : "No";
     setStatus($(`#${id}`).closest(".criterion"), ok);
   });
 
@@ -595,7 +613,21 @@ function recalc() {
     ? "Todos los criterios de salida se encuentran completos."
     : `No se recomienda GO porque ${reasons.join(", ")}.`;
   reason.className = `decision-reason ${concept === "GO" ? "go" : concept === "NO GO" ? "nogo" : "conditional"}`;
+  updateSummary();
   if ($$(".required-missing").length) validateRequiredFields({ show: true });
+}
+
+/** Encabezado del acta: resumen gerencial con los datos clave del punto 1. */
+function updateSummary() {
+  const value = (name) => String($(`[name="${name}"]`)?.value || "").trim();
+  const date = value("fecha_certificacion");
+  const status = $("[name='estado_documento']");
+  $("#summaryRelease").textContent = value("release") || "Nuevo release";
+  $("#summaryTeam").textContent = value("equipo_producto") || "Sin definir";
+  $("#summaryEnv").textContent = value("ambiente") || "Sin definir";
+  $("#summaryDate").textContent = date ? date.split("-").reverse().join("/") : "Sin definir";
+  $("#summaryStatus").textContent = status?.options[status.selectedIndex]?.textContent || "Borrador";
+  $("#summaryId").textContent = currentCertificationId;
 }
 
 const dynamicScopes = "#requirementsTable, #risksTable";
@@ -763,7 +795,7 @@ function outputFileName(extension) {
 
 function saveLocal() {
   localStorage.setItem(storageKey, JSON.stringify({ ...serialize(), savedAt: new Date().toISOString() }));
-  showPopup({ title: "Borrador guardado", message: "El borrador quedo guardado en este navegador.", detail: `ID ${currentCertificationId}` });
+  showPopup({ title: "Borrador guardado", message: "El borrador quedó guardado en este navegador.", detail: `ID ${currentCertificationId}` });
 }
 
 function loadLocal() {
@@ -772,14 +804,14 @@ function loadLocal() {
     showPopup({ type: "error", title: "Sin borrador", message: "No hay borrador guardado en este navegador." });
     return;
   }
-  if (formHasUserData() && !confirm("Recuperar el borrador reemplazara el acta que esta en pantalla. Desea continuar?")) return;
+  if (formHasUserData() && !confirm("Recuperar el borrador reemplazará el acta que está en pantalla. ¿Desea continuar?")) return;
   try {
     const data = JSON.parse(raw);
     applyData(data);
     showPopup({ title: "Borrador recuperado", message: "El acta fue restaurada.", detail: data.savedAt ? `Guardado el ${new Date(data.savedAt).toLocaleString("es-CO")}` : "" });
   } catch (error) {
     console.error(error);
-    showPopup({ type: "error", title: "Borrador danado", message: "No fue posible leer el borrador guardado." });
+    showPopup({ type: "error", title: "Borrador dañado", message: "No fue posible leer el borrador guardado." });
   }
 }
 
@@ -810,9 +842,9 @@ function offerAutosaveRecovery() {
   try {
     const saved = JSON.parse(raw);
     const when = new Date(saved.savedAt).toLocaleString("es-CO");
-    if (confirm(`Se encontro un acta autoguardada el ${when}. Desea recuperarla?`)) {
+    if (confirm(`Se encontró un acta autoguardada el ${when}. ¿Desea recuperarla?`)) {
       applyData(saved.data);
-      showPopup({ title: "Acta recuperada", message: "Se restauro el trabajo autoguardado.", detail: when });
+      showPopup({ title: "Acta recuperada", message: "Se restauró el trabajo autoguardado.", detail: when });
     } else {
       localStorage.removeItem(key);
     }
@@ -861,7 +893,7 @@ async function confirmPdfExport() {
   showPopup({
     type: "info",
     title: "Generando PDF",
-    message: "Estamos ajustando el acta al formato A4 para evitar cortes de texto.",
+    message: "Estamos ajustando el acta al formato A4.",
     loading: true,
     autoClose: 0
   });
@@ -897,7 +929,7 @@ async function confirmPdfExport() {
     showPopup({
       type: "success",
       title: "PDF generado",
-      message: "El documento quedo listo y la certificacion fue registrada en estadisticas.",
+      message: "El documento quedó listo y la certificación se registró en estadísticas.",
       detail: `Descargado desde el navegador: ${options.filename}`
     });
   } else {
@@ -905,13 +937,13 @@ async function confirmPdfExport() {
       type: "error",
       title: "No se pudo generar el PDF",
       message: exportError ? "Ocurrio un problema al preparar el documento." : "Revisa los datos del formato y vuelve a intentarlo.",
-      detail: "La certificacion no fue registrada en estadisticas."
+      detail: "La certificación no se registró en estadísticas."
     });
   }
 }
 
 function clearForm() {
-  if (!confirm("Desea limpiar el formulario? Se eliminaran tambien los requisitos y bugs aceptados agregados.")) return;
+  if (!confirm("¿Desea limpiar el acta? Se borrarán todos los datos en pantalla, incluidas las filas agregadas.")) return;
   resetFormState();
   if (autosaveKey()) localStorage.removeItem(autosaveKey());
   applyRolePermissions();
@@ -929,7 +961,7 @@ document.addEventListener("click", (event) => {
   if (event.target.matches("[data-remove-row]")) {
     const requirementRow = event.target.closest("#requirementsTable tbody tr");
     if (requirementRow && $$("#requirementsTable tbody tr").length <= 1) {
-      showPopup({ type: "error", title: "No se puede eliminar", message: "El formato requiere minimo una historia o requisito." });
+      showPopup({ type: "error", title: "No se puede eliminar", message: "El acta requiere mínimo un requisito." });
       return;
     }
     event.target.closest("tr").remove();

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.8.0] - 2026-12-01
+### Interfaz (UX/UI)
+- **Acta:** el encabezado pasa a ser un resumen gerencial que se actualiza mientras se escribe (release, equipo, ambiente, fecha, estado e ID) junto al concepto recomendado y el concepto emitido.
+- Barra de acciones más simple: Exportar PDF como acción principal, Guardar / Recuperar borrador y Limpiar discreto; se quita el botón Estadísticas duplicado (está en el menú).
+- Secciones numeradas, subtítulos más cortos, textos con tildes en toda la interfaz (los valores internos no cambian, así que borradores y estadísticas siguen siendo compatibles).
+- Tablas con anchos de columna fijos; los valores calculados se ven como texto o etiqueta de color (Cubierto / Sin casos, abiertos críticos o altos).
+- PDF: los valores se leen más grandes que las etiquetas y el concepto emitido aparece en el encabezado.
+- **Estadísticas:** tablero gerencial con certificaciones, tasa de aprobación, casos de prueba y bugs; distribución del concepto emitido (GO / GO CONDICIONADO / NO GO) y certificaciones por periodo con las aprobadas resaltadas.
+- Celular: indicadores en dos columnas, Exportar PDF a todo el ancho y sin desbordes horizontales en estadísticas.
+- Portada y manual con textos más cortos y actualizados (herramienta en línea).
+
 ## [1.7.0] - 2026-12-01
 ### Cambiado (formato de certificación)
 - **Punto 1:** se eliminan "Versión Front probada" y "Versión Back probada"; "Build / Commit certificado" pasa a "Build / Commit versión aplicativo". Se agregan Coordinador, Product Owner / Líder técnico y Responsable QA (antes "Especialista responsable").

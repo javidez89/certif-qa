@@ -5,7 +5,7 @@
 FROM registry.access.redhat.com/ubi9/nginx-124
 
 LABEL name="certificacion-qa" \
-      version="1.7.0" \
+      version="1.8.0" \
       summary="Acta de certificacion de software QA - Gerencia de Tecnologia" \
       io.openshift.expose-services="8080:http"
 

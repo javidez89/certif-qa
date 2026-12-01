@@ -4,7 +4,7 @@ Acta de certificación de software de la **Gerencia de Tecnología**. Formaliza 
 
 Es un sitio web estático: no necesita servidor de aplicaciones ni base de datos, y se puede entregar como **una carpeta de páginas HTML autocontenidas** que abre sin internet.
 
-> Versión actual: **1.7.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **1.8.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -54,7 +54,7 @@ certificacion-qa/
 │   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      38 pruebas end-to-end con Playwright
+├── tests/e2e/test_app.py      40 pruebas end-to-end con Playwright
 ├── deploy/nginx/              Cabeceras de seguridad y caché para nginx
 ├── openshift/                 Manifiestos (BuildConfig, Deployment, Service, Route)
 ├── docs/                      Guías de despliegue y de usuarios
@@ -89,7 +89,7 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 38 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
+`npm test` genera el build y ejecuta las 40 pruebas contra el sitio autocontenido (`dist/`) y contra la versión web (`src/`): ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso.
 
 ## Despliegue en OpenShift
 

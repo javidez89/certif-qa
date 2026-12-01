@@ -39,8 +39,8 @@
       <div class="feedback-icon" id="feedbackIcon">OK</div>
       <div>
         <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
-        <h2 id="feedbackTitle">Operacion completada</h2>
-        <p id="feedbackMessage">El archivo quedo listo.</p>
+        <h2 id="feedbackTitle">Operación completada</h2>
+        <p id="feedbackMessage">El archivo quedó listo.</p>
         <p class="feedback-detail" id="feedbackDetail"></p>
       </div>
       <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
@@ -50,39 +50,54 @@
   <main class="page-main" id="contenido">
     <section class="page-gate" id="statsGate" hidden>
       <div class="gate-card">
-        <h1 id="gateTitle">Ingresa para ver las estadisticas</h1>
-        <p id="gateMessage">Esta seccion esta disponible para Administrador y Coordinador.</p>
+        <h1 id="gateTitle">Ingresa para ver las estadísticas</h1>
+        <p id="gateMessage">Esta sección está disponible para Administrador y Coordinador.</p>
         <a class="btn primary" id="gateAction" href="app.html?next=estadisticas.html">Ingresar</a>
       </div>
     </section>
 
-    <div class="stats-panel stats-page" id="statsContent" hidden>
-      <div class="stats-head">
+    <div class="dash" id="statsContent" hidden>
+      <header class="dash-head">
         <div>
+          <p class="eyebrow">Tablero gerencial</p>
           <h1 id="statsTitle">Estadísticas de certificación</h1>
-          <p>Base local alimentada por los documentos generados desde este navegador. Consultando como <strong id="statsUser"></strong>.</p>
+          <p class="dash-sub">Actas exportadas desde este navegador · consultando como <strong id="statsUser"></strong> · <span id="statsCount">0 certificaciones</span></p>
         </div>
-        <a class="btn ghost" href="app.html">Ir al acta</a>
-      </div>
-      <div class="stats-body">
-        <div class="stats-controls">
-          <div class="actions">
-            <select id="statsPeriod" aria-label="Periodo estadistico">
-              <option value="month">Mensual</option>
-              <option value="semester">Semestral</option>
-              <option value="year">Anual</option>
+        <div class="dash-tools">
+          <label class="dash-period">Agrupar por
+            <select id="statsPeriod">
+              <option value="month">Mes</option>
+              <option value="semester">Semestre</option>
+              <option value="year">Año</option>
             </select>
-            <button type="button" class="btn" id="btnExportStats">Exportar base</button>
-            <button type="button" class="btn" id="btnImportStats">Importar base</button>
-            <input id="statsFileInput" type="file" accept=".json" hidden>
-            <button type="button" class="btn danger" id="btnClearStats">Limpiar estadisticas</button>
-          </div>
-          <span class="role-badge" id="statsCount">0 registros</span>
+          </label>
+          <button type="button" class="btn small" id="btnExportStats">Exportar base</button>
+          <button type="button" class="btn small" id="btnImportStats">Importar base</button>
+          <input id="statsFileInput" type="file" accept=".json" hidden>
+          <button type="button" class="btn small ghost-danger" id="btnClearStats">Limpiar</button>
         </div>
-        <div class="stats-grid" id="statsSummary"></div>
-        <div class="chart" id="statsChart"></div>
+      </header>
+
+      <div class="dash-kpis" id="statsSummary"></div>
+      <div class="dash-secondary" id="statsSecondary"></div>
+
+      <div class="dash-panels">
+        <section class="dash-panel">
+          <h2>Certificaciones por periodo</h2>
+          <p class="panel-sub">Total y aprobadas (Aprobado o Cerrado).</p>
+          <div class="chart" id="statsChart"></div>
+        </section>
+        <section class="dash-panel">
+          <h2>Concepto emitido</h2>
+          <p class="panel-sub">Distribución de todas las certificaciones.</p>
+          <div class="concept-dist" id="statsConcepts"></div>
+        </section>
+      </div>
+
+      <section class="dash-panel">
+        <h2>Detalle por periodo</h2>
         <div class="table-wrap">
-          <table id="statsPivotTable" class="compact-table">
+          <table id="statsPivotTable" class="compact-table num-table">
             <thead>
               <tr>
                 <th>Periodo</th>
@@ -90,17 +105,21 @@
                 <th>Aprobadas</th>
                 <th>Ciclos</th>
                 <th>Casos de prueba</th>
-                <th>Historias / requisitos</th>
+                <th>Requisitos</th>
                 <th>Bugs</th>
                 <th>Reabiertos</th>
-                <th>Cobertura aprobada prom.</th>
+                <th>Cobertura prom.</th>
               </tr>
             </thead>
             <tbody></tbody>
           </table>
         </div>
+      </section>
+
+      <section class="dash-panel">
+        <h2>Bugs por severidad</h2>
         <div class="table-wrap">
-          <table id="statsSeverityTable" class="compact-table">
+          <table id="statsSeverityTable" class="compact-table num-table">
             <thead>
               <tr>
                 <th>Severidad</th>
@@ -114,13 +133,13 @@
             <tbody></tbody>
           </table>
         </div>
-      </div>
+      </section>
     </div>
   </main>
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.7.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.8.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>
