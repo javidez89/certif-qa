@@ -72,6 +72,9 @@
               <option value="year">Año</option>
             </select>
           </label>
+          <label class="dash-team">Equipo
+            <select id="statsTeam"><option value="">Todos los equipos</option></select>
+          </label>
           <button type="button" class="btn small" id="btnExportStats">Exportar base</button>
           <button type="button" class="btn small" id="btnImportStats">Importar base</button>
           <input id="statsFileInput" type="file" accept=".json" hidden>
@@ -118,6 +121,27 @@
       </section>
 
       <section class="dash-panel">
+        <h2>Por equipo</h2>
+        <p class="panel-sub">Actas certificadas por equipo o producto en todo el periodo.</p>
+        <div class="table-wrap">
+          <table id="statsTeamTable" class="compact-table num-table">
+            <thead>
+              <tr>
+                <th>Equipo / Producto</th>
+                <th>Certificaciones</th>
+                <th>Aprobadas</th>
+                <th>GO</th>
+                <th>Casos de prueba</th>
+                <th>Bugs</th>
+                <th>Cobertura prom.</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dash-panel">
         <h2>Bugs por severidad</h2>
         <div class="table-wrap">
           <table id="statsSeverityTable" class="compact-table num-table">
@@ -140,7 +164,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.10.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

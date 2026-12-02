@@ -5,6 +5,12 @@ const autosaveKeyPrefix = "gerencia-tecnologia-certificacion-autoguardado-v15";
 let rowSeq = 0;
 // Datos del acta en el flujo: dueno, estado e historial (el contenido del formulario va aparte).
 let currentActa = null;
+// Resultado de los criterios de salida del ultimo calculo (para la bandeja y el panel de decision).
+let lastChecks = { ok: 0, total: 6, checks: {} };
+// Revision: anotaciones por seccion y si el revisor activo "Corregir acta".
+let annotations = {};
+let correcting = false;
+let decisionChoice = "approve";
 
 // Punto 5: tipos de prueba. "required" = obligatorio para GO; "detail" define la columna Detalle.
 const TEST_TYPES = [
@@ -23,6 +29,28 @@ let currentUser = null;
 let currentCertificationId = `CERT-${Date.now().toString(36).toUpperCase()}`;
 let lastSessionTouch = 0;
 let autosaveTimer = null;
+
+/** Parametros con los que se evalua el acta: los de su creacion o, si es nueva, los vigentes. */
+function activeParams() {
+  return normalizeParams(currentActa?.params || conceptParams);
+}
+
+function paramsSnapshot(params = conceptParams) {
+  const { version, coverage, minCycles, maxCritical, maxHigh, requiredTypes } = normalizeParams(params);
+  return { version, coverage, minCycles, maxCritical, maxHigh, requiredTypes };
+}
+
+/** Marca como obligatorios los tipos de prueba que definen los parametros. */
+function applyParamsToTestTypes() {
+  const required = activeParams().requiredTypes;
+  TEST_TYPES.forEach((type, index) => { type.required = required.includes(index); });
+  $$("#testTypesTable tbody tr").forEach((row, index) => row.classList.toggle("required-type", Boolean(TEST_TYPES[index]?.required)));
+}
+
+function requiredTypeNames() {
+  const names = TEST_TYPES.filter((type) => type.required).map((type) => type.label);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}` : names.join("");
+}
 
 function canApprove() {
   return ["administrador", "coordinador"].includes(currentUser?.role);
@@ -75,14 +103,19 @@ const ROLE_CARDS = {
 };
 
 function fillLoginUsers() {
-  $("#loginUser").innerHTML = users.map((user) => `<option value="${user.id}">${user.label}</option>`).join("");
+  const current = $("#loginUser").value;
+  const list = activeUsers();
+  $("#loginUser").innerHTML = list.map((user) => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.label)}</option>`).join("");
+  if (list.some((user) => user.id === current)) $("#loginUser").value = current;
   const cards = $("#roleCards");
   if (!cards) return;
-  cards.innerHTML = users.map((user) => {
-    const card = ROLE_CARDS[user.role] || { icon: user.label.slice(0, 2).toUpperCase(), text: "" };
+  cards.innerHTML = list.map((user) => {
+    const card = ROLE_CARDS[user.role] || { icon: "", text: "" };
+    const initials = user.label.split(/\s+/).map((word) => word[0] || "").join("").slice(0, 2).toUpperCase();
+    const roleName = ROLE_NAMES[user.role] || user.role;
     return `<button type="button" class="role-card" role="radio" aria-checked="false" data-user="${escapeHtml(user.id)}">
-      <span class="role-icon" aria-hidden="true">${escapeHtml(card.icon)}</span>
-      <span><strong>${escapeHtml(user.label)}</strong><small>${escapeHtml(card.text)}</small></span>
+      <span class="role-icon" aria-hidden="true">${escapeHtml(initials || card.icon)}</span>
+      <span><strong>${escapeHtml(user.label)}</strong><small>${user.label === roleName ? "" : `${escapeHtml(roleName)}${user.team ? ` · ${escapeHtml(user.team)}` : ""} · `}${escapeHtml(card.text)}</small></span>
       <span class="role-dot" aria-hidden="true"></span>
     </button>`;
   }).join("");
@@ -123,13 +156,14 @@ function checkSessionTimeout() {
 }
 
 function login() {
-  const selectedUser = users.find((user) => user.id === $("#loginUser").value);
+  const selectedUser = activeUsers().find((user) => user.id === $("#loginUser").value);
   if (!selectedUser) {
     $("#loginError").textContent = "Selecciona un usuario.";
     return;
   }
   currentUser = { id: selectedUser.id, label: selectedUser.label, role: selectedUser.role };
   writeSession();
+  audit("Ingresó", "", ROLE_NAMES[selectedUser.role] || selectedUser.role, "sesion");
   $("#authScreen").hidden = true;
   $("#loginError").textContent = "";
   applyRolePermissions();
@@ -165,7 +199,7 @@ function restoreSession() {
   }
   try {
     const session = JSON.parse(raw);
-    const user = users.find((item) => item.id === session.id);
+    const user = activeUsers().find((item) => item.id === session.id);
     if (!user) throw new Error("Sesion invalida");
     if (Date.now() - Number(session.lastActivity || 0) > SESSION_TIMEOUT_MS) throw new Error("Sesion expirada");
     currentUser = { id: user.id, label: user.label, role: user.role };
@@ -459,12 +493,12 @@ function addRisk() {
   const id = rowSeq++;
   $("#risksTable tbody").insertAdjacentHTML("beforeend", `
     <tr>
-      <td>${input(`risk_id_${id}`)}</td>
-      <td>${textarea(`risk_desc_${id}`)}</td>
-      <td>${select(`risk_impact_${id}`, ["Alto", "Medio", "Bajo"])}</td>
-      <td>${input(`risk_approver_${id}`)}</td>
-      <td>${input(`risk_date_${id}`, "date")}</td>
-      <td>${input(`risk_obs_${id}`)}</td>
+      <td data-label="ID bug">${input(`risk_id_${id}`)}</td>
+      <td data-label="Descripción">${textarea(`risk_desc_${id}`)}</td>
+      <td data-label="Impacto">${select(`risk_impact_${id}`, ["Alto", "Medio", "Bajo"])}</td>
+      <td data-label="Aceptado por *">${input(`risk_approver_${id}`)}</td>
+      <td data-label="Fecha de aceptación *">${input(`risk_date_${id}`, "date")}</td>
+      <td data-label="Observaciones">${input(`risk_obs_${id}`)}</td>
       <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar bug aceptado" data-remove-row>X</button></td>
     </tr>
   `);
@@ -527,9 +561,15 @@ function makeExportClone() {
   stampSelectValues();
   const clone = $("#qaForm").cloneNode(true);
   clone.classList.add("pdf-document");
+  if ($("#pdfIncludeHistory")?.checked && (currentActa?.history || []).length) {
+    const rows = historyEntries().map((item) => `<tr><td>${escapeHtml(formatWhen(item.at))}</td><td>${escapeHtml(HISTORY_LABELS[item.action] || item.action)}</td><td>${escapeHtml(item.by || "")}</td><td>${escapeHtml(item.comment || "")}</td></tr>`).join("");
+    const content = $(".content", clone);
+    content?.insertAdjacentHTML("beforeend", `<section class="pdf-history"><div class="section-head"><div><h3><span class="sec-num">H</span>Historial de aprobación</h3></div></div>
+      <div class="section-body"><div class="table-wrap"><table class="compact-table"><thead><tr><th>Fecha</th><th>Acción</th><th>Por</th><th>Comentario</th></tr></thead><tbody>${rows}</tbody></table></div></div></section>`);
+  }
   $$(".no-print, button", clone).forEach((node) => node.remove());
   $$("tbody tr", clone).forEach((row) => {
-    row.dataset.exportKeep = rowHasUserData(row) ? "true" : "false";
+    row.dataset.exportKeep = row.closest(".pdf-history") || rowHasUserData(row) ? "true" : "false";
   });
   $$("input, textarea, select", clone).forEach((field) => {
     const rawValue = exportValue(field);
@@ -620,6 +660,20 @@ function recalc() {
     if (caseIds.length) coveredRequirements += 1;
   });
   const reqCoverage = filledRequirements ? coveredRequirements / filledRequirements : 0;
+  const P = activeParams();
+  applyParamsToTestTypes();
+  const traceOk = filledRequirements > 0 && Math.round(reqCoverage * 1000) / 10 >= P.coverage;
+  const notice = $("#traceNotice");
+  if (notice) {
+    const missingCases = filledRequirements - coveredRequirements;
+    notice.hidden = false;
+    notice.className = `trace-notice no-print ${traceOk ? "ok" : "warn"}`;
+    notice.textContent = !filledRequirements
+      ? "Agrega al menos un requisito con sus casos de prueba: sin trazabilidad el concepto no puede ser GO."
+      : traceOk
+        ? (missingCases ? `Cobertura ${Math.round(reqCoverage * 100)}%: cumple el mínimo de ${P.coverage}% para GO.` : "Todos los requisitos tienen casos de prueba.")
+        : `${missingCases} requisito${missingCases === 1 ? "" : "s"} sin casos de prueba: la cobertura queda en ${Math.round(reqCoverage * 100)}% (mínimo ${P.coverage}%) y el concepto no puede ser GO.`;
+  }
 
   // Punto 6: abiertos = encontrados + reabiertos - cerrados.
   let criticalOpen = 0;
@@ -641,12 +695,12 @@ function recalc() {
   $("#kpiCritical").textContent = String(criticalOpen);
   $("#kpiHigh").textContent = String(highOpen);
   $("#kpiCycles").textContent = String(cycles);
-  setKpiStatus("#kpiCoverage", filledRequirements && reqCoverage >= 1 ? "ok" : reqCoverage >= .8 ? "warn" : "bad");
+  setKpiStatus("#kpiCoverage", traceOk ? "ok" : reqCoverage >= .8 ? "warn" : "bad");
   setKpiStatus("#kpiRequirements", filledRequirements && coveredRequirements === filledRequirements ? "ok" : coveredRequirements ? "warn" : "bad");
   setKpiStatus("#kpiCases", totalCases > 0 ? "ok" : "bad");
-  setKpiStatus("#kpiCritical", criticalOpen === 0 ? "ok" : "bad");
-  setKpiStatus("#kpiHigh", highOpen === 0 ? "ok" : "bad");
-  setKpiStatus("#kpiCycles", cycles >= 1 ? "ok" : "bad");
+  setKpiStatus("#kpiCritical", criticalOpen <= P.maxCritical ? "ok" : "bad");
+  setKpiStatus("#kpiHigh", highOpen <= P.maxHigh ? "ok" : "bad");
+  setKpiStatus("#kpiCycles", cycles >= Math.max(P.minCycles, 1) ? "ok" : "bad");
 
   // Punto 8: subtareas Jira. "Documentacion y testware" (indice 3) puede quedar Pendiente o En ejecucion.
   const evidencePending = $$("select[name^='ev_status_']").some((item) => item.name !== "ev_status_3" && item.value === "Pendiente");
@@ -672,9 +726,9 @@ function recalc() {
   }).length;
 
   const checks = {
-    critical: criticalOpen <= 0,
-    high: highOpen <= 0,
-    trace: filledRequirements > 0 && coveredRequirements === filledRequirements,
+    critical: criticalOpen <= P.maxCritical,
+    high: highOpen <= P.maxHigh,
+    trace: traceOk,
     testTypes: mandatoryTestTypesComplete,
     subtasks: requiredSubtasksComplete,
     accepted: acceptedWithoutApproval === 0
@@ -688,11 +742,11 @@ function recalc() {
       ? `${filledRequirements - coveredRequirements} requisito(s) sin casos de prueba`
       : "no hay requisitos diligenciados");
   }
-  if (!checks.testTypes) reasons.push("faltan tipos de prueba obligatorios: Funcionales, Regresivas y End to end");
+  if (!checks.testTypes) reasons.push(`faltan tipos de prueba obligatorios: ${requiredTypeNames()}`);
   if (!checks.subtasks) reasons.push("faltan subtareas Jira obligatorias");
   if (!checks.accepted) reasons.push(`${acceptedWithoutApproval} bug(s) aceptado(s) sin quién lo aceptó o sin fecha`);
   if (evidencePending) reasons.push("hay evidencias pendientes");
-  if (cycles < 1) reasons.push("falta la cantidad de ciclos");
+  if (cycles < Math.max(P.minCycles, 1)) reasons.push(P.minCycles > 1 ? `se requieren mínimo ${P.minCycles} ciclos` : "falta la cantidad de ciclos");
   if (!cyclesLink) reasons.push("falta el link de los ciclos");
   if (e2eWithoutPlatforms) reasons.push("End to end no indica las plataformas integradas");
   if (uatIncomplete) reasons.push("UAT sin fecha o sin aprobador");
@@ -710,7 +764,8 @@ function recalc() {
   });
 
   let concept = "GO CONDICIONADO";
-  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= 1 && cyclesLink && !e2eWithoutPlatforms && !uatIncomplete) {
+  lastChecks = { ok: Object.values(checks).filter(Boolean).length, total: Object.keys(checks).length, checks };
+  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= Math.max(P.minCycles, 1) && cyclesLink && !e2eWithoutPlatforms && !uatIncomplete) {
     concept = "GO";
   }
   if (!checks.critical || !checks.high || !checks.testTypes || !checks.subtasks || !checks.accepted || evidencePending) {
@@ -727,6 +782,7 @@ function recalc() {
   updateSummary();
   if ($$(".required-missing").length) validateRequiredFields({ show: true, focus: false });
   updateSectionNav();
+  if (typeof syncDecisionPanel === "function" && currentUser) syncDecisionPanel();
 }
 
 /** Encabezado del acta: resumen gerencial con los datos clave del punto 1. */
@@ -954,6 +1010,7 @@ function newActaMeta() {
     owner: currentUser ? { id: currentUser.id, label: currentUser.label, role: currentUser.role } : null,
     status: "Borrador",
     history: [],
+    params: paramsSnapshot(),
     createdAt: new Date().toISOString()
   };
 }
@@ -1038,7 +1095,163 @@ function applyWorkflowState() {
   banner.hidden = !html;
   banner.className = `workflow-banner ${cls}`;
   banner.innerHTML = html;
+  applyReviewMode();
+  renderHistory();
   updateSummary();
+}
+
+/* ---------- Revision (Coordinador / Administrador): ruta, panel de decision y anotaciones ---------- */
+const DECISION_FIELDS = ["concepto_emitido", "aprobador_coordinador", "justificacion"];
+
+function inReviewMode() {
+  return Boolean(currentUser && canApprove() && actaStatus() === "En revision");
+}
+
+function applyReviewMode() {
+  const review = inReviewMode();
+  if (!review) correcting = false;
+  document.body.classList.toggle("review-mode", review);
+  $("#decisionPanel").hidden = !review;
+  $("#btnCorrect").hidden = !review;
+  $("#btnCorrect").setAttribute("aria-pressed", String(correcting));
+  $("#btnCorrect").textContent = correcting ? "Terminar corrección" : "Corregir acta";
+  // En revision el acta se lee; "Corregir acta" habilita la edicion. Los campos de la decision siempre quedan activos.
+  if (review) {
+    $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
+      if (control.name === "estado_documento") return;
+      if (DECISION_FIELDS.includes(control.name)) { control.disabled = false; return; }
+      if (!control.classList.contains("readonly")) control.disabled = !correcting;
+    });
+    $$("#addRequirement, #addRisk").forEach((button) => { button.hidden = !correcting; });
+  } else {
+    $$("#addRequirement, #addRisk").forEach((button) => { button.hidden = false; });
+  }
+  renderAnnotationButtons(review);
+  renderReviewRoute(review);
+  syncDecisionPanel();
+}
+
+function renderReviewRoute(review) {
+  const route = $("#reviewRoute");
+  const sent = lastHistory("enviada");
+  const previousReject = lastHistory("rechazada");
+  route.hidden = !review;
+  if (!review) return;
+  route.innerHTML = `
+    <li class="done"><span class="route-badge">✓</span><span><strong>Analista · ${escapeHtml(currentActa.owner?.label || "—")}</strong><small>${previousReject ? "Reenvió" : "Envió"} el acta · ${escapeHtml(formatWhen(sent?.at))}</small></span></li>
+    <li class="current"><span class="route-badge">2</span><span><strong>Revisión · ${escapeHtml(currentUser.label)}</strong><small>Aprobar o rechazar</small></span></li>
+    <li><span class="route-badge">3</span><span><strong>PDF</strong><small>Se habilita al aprobar</small></span></li>`;
+}
+
+function renderAnnotationButtons(review) {
+  $$(".content > section").forEach((section) => {
+    const head = $(".section-head", section);
+    let button = $(".annotate-btn", head);
+    let box = $(".annotation", section);
+    if (!review) {
+      button?.remove();
+      box?.remove();
+      return;
+    }
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn small annotate-btn no-print";
+      button.dataset.section = section.id;
+      head.appendChild(button);
+    }
+    button.textContent = annotations[section.id] ? "Anotación ✓" : "Anotar";
+    if (!box && annotations[`open:${section.id}`]) {
+      const { num, text } = sectionTitle(section);
+      box = document.createElement("div");
+      box.className = "annotation no-print";
+      box.innerHTML = `<label for="note_${section.id}">Anotación para el analista · Sección ${escapeHtml(num)} ${escapeHtml(text)}</label>
+        <textarea id="note_${section.id}" data-annotation="${section.id}" rows="2" placeholder="Qué debe ajustar en esta sección"></textarea>`;
+      head.insertAdjacentElement("afterend", box);
+      $("textarea", box).value = annotations[section.id] || "";
+      $("textarea", box).focus();
+    }
+  });
+}
+
+function annotationsText() {
+  return $$(".content > section").filter((section) => (annotations[section.id] || "").trim()).map((section) => {
+    const { num, text } = sectionTitle(section);
+    return `Sección ${num} ${text}: ${annotations[section.id].trim()}`;
+  }).join("\n");
+}
+
+function syncDecisionPanel() {
+  const panel = $("#decisionPanel");
+  if (!panel || panel.hidden) return;
+  const decision = $("#decision");
+  $("#dpRecommended").textContent = decision.textContent;
+  $("#dpRecommended").className = decision.className.replace("decision", "").trim();
+  $("#dpReason").textContent = $("#decisionReason").textContent;
+  $("#dpCriteria").innerHTML = $$(".criterion").map((item) => {
+    const ok = $("strong", item).textContent.trim() === "Sí";
+    return `<li class="${ok ? "ok" : "bad"}"><span>${escapeHtml($("span", item).textContent)}</span><strong>${ok ? "Cumple" : "No cumple"}</strong></li>`;
+  }).join("");
+  if (document.activeElement !== $("#dpConcept")) $("#dpConcept").value = $("#conceptoEmitido").value;
+  if (document.activeElement !== $("#dpCoord")) $("#dpCoord").value = $("[name='aprobador_coordinador']").value;
+  if (document.activeElement !== $("#dpJust")) $("#dpJust").value = $("[name='justificacion']").value;
+  const approve = decisionChoice === "approve";
+  $$(".dp-choice [data-decision]").forEach((button) => button.setAttribute("aria-checked", String(button.dataset.decision === decisionChoice)));
+  $(".dp-approve").hidden = !approve;
+  $(".dp-reject").hidden = approve;
+  $("#dpConfirm").textContent = approve ? "Aprobar acta" : "Rechazar acta";
+  $("#dpConfirm").className = `btn dp-confirm ${approve ? "success" : "danger-solid"}`;
+  const owner = currentActa?.owner?.label || "el analista";
+  $("#dpNote").textContent = approve
+    ? `${owner} recibirá la notificación y se le habilitará Exportar PDF.`
+    : `${owner} recibirá la notificación con tu comentario y podrá ajustar y reenviar.`;
+}
+
+function setDecisionField(name, value) {
+  const control = name === "concepto_emitido" ? $("#conceptoEmitido") : $(`[name="${name}"]`);
+  if (!control) return;
+  control.value = value;
+  control.dispatchEvent(new Event("input", { bubbles: true }));
+  control.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+async function confirmDecision() {
+  if (decisionChoice === "approve") {
+    await approveActa();
+    return;
+  }
+  const comment = $("#dpComment").value.trim();
+  $("#rejectComment").value = comment;
+  await confirmReject();
+}
+
+/* ---------- Historial del acta ---------- */
+const HISTORY_LABELS = { enviada: "Enviada a revisión", aprobada: "Aprobada", rechazada: "Rechazada", creada: "Creada" };
+
+function historyEntries() {
+  const items = [...(currentActa?.history || [])];
+  if (currentActa?.createdAt && currentActa?.owner) items.unshift({ at: currentActa.createdAt, by: currentActa.owner.label, action: "creada" });
+  return items;
+}
+
+function renderHistory() {
+  const card = $("#historyCard");
+  if (!card) return;
+  const items = historyEntries();
+  card.hidden = !(currentActa?.history || []).length;
+  $("#historyList").innerHTML = items.map((item) => `
+    <li class="h-${escapeHtml(item.action)}">
+      <strong>${escapeHtml(HISTORY_LABELS[item.action] || item.action)}</strong>
+      <small>${escapeHtml(item.by || "")} · ${escapeHtml(formatWhen(item.at))}</small>
+      ${item.comment ? `<q>${escapeHtml(item.comment)}</q>` : ""}
+    </li>`).join("");
+}
+
+/* ---------- Catalogos: sugerencias en el acta ---------- */
+function fillCatalogLists() {
+  const options = (list) => list.filter((item) => item.active).map((item) => `<option value="${escapeHtml(item.name)}"></option>`).join("");
+  $("#dlEquipos").innerHTML = options(catalogs.equipos);
+  $("#dlAmbientes").innerHTML = options(catalogs.ambientes);
 }
 
 function actaRecord() {
@@ -1051,6 +1264,7 @@ function actaRecord() {
     team: $("[name='equipo_producto']")?.value.trim() || "",
     concept: $("#conceptoEmitido").value || "",
     recommended: $("#decision").textContent,
+    criteria: { ok: lastChecks.ok, total: lastChecks.total },
     updatedAt: new Date().toISOString(),
     updatedBy: currentUser?.label || "",
     data: serialize()
@@ -1064,6 +1278,13 @@ async function persistActa({ status, action, comment = "" } = {}) {
   if (action) currentActa.history = [...(currentActa.history || []), { at: new Date().toISOString(), by: currentUser.label, role: currentUser.role, action, comment }];
   const record = actaRecord();
   await Store.saveActa(record);
+  const label = record.release ? `${record.id} · ${record.release}` : record.id;
+  const auditText = {
+    enviada: ["Envió a revisión", `Concepto recomendado: ${record.recommended}`],
+    aprobada: ["Aprobó", `Concepto emitido: ${record.concept || record.recommended}`],
+    rechazada: ["Rechazó", comment ? `«${comment}»` : ""]
+  }[action] || [correcting ? "Corrigió el acta" : "Guardó", ""];
+  audit(auditText[0], label, auditText[1], "actas");
   currentActa = { ...record };
   delete currentActa.data;
   localStorage.removeItem(autosaveKey());
@@ -1125,7 +1346,7 @@ async function approveActa() {
 }
 
 function openRejectDialog() {
-  $("#rejectComment").value = "";
+  $("#rejectComment").value = annotationsText();
   $("#rejectError").textContent = "";
   $("#rejectModal").hidden = false;
   $("#rejectComment").focus();
@@ -1135,10 +1356,15 @@ async function confirmReject() {
   const comment = $("#rejectComment").value.trim();
   if (comment.length < 5) {
     $("#rejectError").textContent = "Escribe qué debe ajustar el analista.";
+    if ($("#rejectModal").hidden) {
+      showPopup({ type: "error", title: "Falta el comentario", message: "Escribe qué debe ajustar el analista para rechazar el acta." });
+      $("#dpComment").focus();
+    }
     return;
   }
   $("#rejectModal").hidden = true;
   try {
+    annotations = {};
     const record = await persistActa({ status: "Rechazado", action: "rechazada", comment });
     if (record.owner && record.owner.id !== currentUser.id) {
       await notify({ to: record.owner.id, type: "rechazada", acta: record, message: `Tu acta ${record.release || record.id} fue rechazada`, comment });
@@ -1208,6 +1434,7 @@ function openPdfPreview() {
   previewBody.innerHTML = "";
   previewBody.appendChild(makeExportClone());
   $("#pdfPreviewModal").hidden = false;
+  $("#pdfIncludeHistory").closest(".pdf-option").hidden = !(currentActa?.history || []).length;
 }
 
 function closePdfPreview() {
@@ -1257,6 +1484,7 @@ async function confirmPdfExport() {
   }
   if (saved) {
     registerCertification("PDF", options.filename);
+    audit("Exportó PDF", currentCertificationId, options.filename, "actas");
     showPopup({
       type: "success",
       title: "PDF generado",
@@ -1330,6 +1558,46 @@ $("#roleCards")?.addEventListener("dblclick", (event) => {
 });
 $("#loginUser").addEventListener("change", syncRoleCards);
 $("#btnCloseSend").addEventListener("click", closeSendModal);
+$("#btnCorrect").addEventListener("click", () => {
+  correcting = !correcting;
+  applyReviewMode();
+});
+$("#qaForm").addEventListener("click", (event) => {
+  const button = event.target.closest(".annotate-btn");
+  if (!button) return;
+  const key = `open:${button.dataset.section}`;
+  if (annotations[key]) {
+    delete annotations[key];
+    $(`#${button.dataset.section} .annotation`)?.remove();
+  } else {
+    annotations[key] = true;
+  }
+  renderAnnotationButtons(inReviewMode());
+});
+$("#qaForm").addEventListener("input", (event) => {
+  const area = event.target.closest("[data-annotation]");
+  if (!area) return;
+  event.stopPropagation();
+  annotations[area.dataset.annotation] = area.value;
+  $(`#${area.dataset.annotation} .annotate-btn`).textContent = area.value.trim() ? "Anotación ✓" : "Anotar";
+  $("#dpComment").value = annotationsText();
+}, true);
+$(".dp-choice").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-decision]");
+  if (!button) return;
+  decisionChoice = button.dataset.decision;
+  if (decisionChoice === "reject" && !$("#dpComment").value.trim()) $("#dpComment").value = annotationsText();
+  syncDecisionPanel();
+});
+$("#dpConcept").addEventListener("change", (event) => setDecisionField("concepto_emitido", event.target.value));
+$("#dpCoord").addEventListener("input", (event) => setDecisionField("aprobador_coordinador", event.target.value));
+$("#dpJust").addEventListener("input", (event) => setDecisionField("justificacion", event.target.value));
+$("#dpConfirm").addEventListener("click", confirmDecision);
+$("#pdfIncludeHistory").addEventListener("change", () => {
+  if ($("#pdfPreviewModal").hidden) return;
+  $("#pdfPreviewBody").innerHTML = "";
+  $("#pdfPreviewBody").appendChild(makeExportClone());
+});
 $("#sendModal").addEventListener("click", (event) => {
   if (event.target.id === "sendModal") closeSendModal();
 });
@@ -1343,6 +1611,13 @@ window.addEventListener("beforeprint", preparePrint);
 
 rebuildDynamicAreas({ requirements: 1, risks: 1 });
 buildSectionNav();
+fillCatalogLists();
 recalc();
 restoreSession();
 initSiteNav({ page: "actas", onLogout: logout });
+// En modo servidor, usuarios, parametros y catalogos llegan del backend: se refresca lo que dependa de ellos.
+storeReady.then(() => {
+  fillLoginUsers();
+  fillCatalogLists();
+  if (currentUser) recalc();
+});

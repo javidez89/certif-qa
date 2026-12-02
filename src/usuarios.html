@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Usuarios y roles | Certificación QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body class="has-site-nav" data-page="usuarios">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operación completada</h2>
+        <p id="feedbackMessage">El archivo quedó listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <main class="page-main" id="contenido">
+    <section class="page-gate" id="adminGate" hidden>
+      <div class="gate-card">
+        <h1>Ingresa como Administrador</h1>
+        <p>Esta sección está disponible solo para el Administrador.</p>
+        <a class="btn primary" href="app.html?next=usuarios.html">Ingresar</a>
+      </div>
+    </section>
+
+    <div class="dash" id="adminContent" hidden>
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow">Administración</p>
+          <h1>Usuarios y roles</h1>
+          <p class="dash-sub">Quién entra a la plataforma, con qué rol y en qué equipo. Desactivar no borra el historial.</p>
+        </div>
+        <div class="dash-tools"><button type="button" class="btn primary" id="btnNewUser">Nuevo usuario</button></div>
+      </header>
+      <div class="inbox-counters" id="userCounters"></div>
+      <div class="admin-grid">
+        <section class="dash-panel">
+          <div class="admin-tools">
+            <label>Buscar<input id="userSearch" type="search" placeholder="Nombre, correo o equipo"></label>
+            <label>Rol<select id="userRole"><option value="">Todos</option><option value="analista">Analista de calidad</option><option value="coordinador">Coordinador</option><option value="administrador">Administrador</option></select></label>
+          </div>
+          <div class="table-wrap">
+            <table id="usersTable" class="compact-table">
+              <thead><tr><th>Usuario</th><th>Rol</th><th>Equipo</th><th>Activo</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <form class="admin-panel" id="userForm" novalidate>
+          <h2 id="userFormTitle">Nuevo usuario</h2>
+          <label>Nombre completo *<input id="uLabel" required maxlength="120"></label>
+          <label>Usuario (ID) *<input id="uId" required maxlength="60" pattern="[a-z0-9._-]+" placeholder="se genera del nombre"></label>
+          <label>Correo corporativo<input id="uEmail" type="email" maxlength="160" placeholder="nombre@empresa.com"></label>
+          <label>Rol *<select id="uRole"><option value="analista">Analista de calidad</option><option value="coordinador">Coordinador</option><option value="administrador">Administrador</option></select></label>
+          <label>Equipo<input id="uTeam" list="dlEquipos" maxlength="120"></label>
+          <p class="help" id="uRoleHelp"></p>
+          <p class="auth-error" id="userError" role="alert"></p>
+          <div class="admin-actions">
+            <button type="button" class="btn" id="btnCancelUser">Cancelar</button>
+            <button type="submit" class="btn primary" id="btnSaveUser">Guardar</button>
+          </div>
+        </form>
+      </div>
+      <datalist id="dlEquipos"></datalist>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

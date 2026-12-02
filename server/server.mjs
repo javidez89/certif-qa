@@ -11,6 +11,14 @@
  *   POST /api/notificaciones/leidas      -> { ids, user } marca como leídas
  *   GET  /api/estadisticas               -> registros de estadísticas
  *   PUT  /api/estadisticas/:id           -> crea o actualiza un registro
+ *   GET  /api/usuarios                   -> usuarios (sin clave; el rol define los permisos)
+ *   PUT  /api/usuarios                   -> reemplaza la lista (solo Administrador)
+ *   GET  /api/parametros                 -> parametros del concepto (version vigente e historial)
+ *   PUT  /api/parametros                 -> publica una version nueva (solo Administrador)
+ *   GET  /api/catalogos                  -> equipos y ambientes
+ *   PUT  /api/catalogos                  -> reemplaza los catalogos (solo Administrador)
+ *   GET  /api/auditoria                  -> registro de acciones (solo Administrador)
+ *   POST /api/auditoria                  -> agrega una accion (no se puede editar ni borrar)
  *
  * Los datos se guardan como JSON en DATA_DIR (en OpenShift, un volumen persistente).
  * Sin dependencias externas: solo Node.js 18 o superior.
@@ -62,8 +70,30 @@ const SECURITY_HEADERS = {
 const collections = {
   actas: { file: "actas.json", data: {} },
   notificaciones: { file: "notificaciones.json", data: [] },
-  estadisticas: { file: "estadisticas.json", data: [] }
+  estadisticas: { file: "estadisticas.json", data: [] },
+  usuarios: { file: "usuarios.json", data: [] },
+  parametros: { file: "parametros.json", data: null },
+  catalogos: { file: "catalogos.json", data: null },
+  auditoria: { file: "auditoria.json", data: [] }
 };
+
+// Usuarios de fabrica: los mismos de src/js/core.js. Se usan mientras el Administrador no cree otros.
+const DEFAULT_USERS = [
+  { id: "admin", label: "Administrador", role: "administrador", team: "", email: "", active: true },
+  { id: "analista", label: "Analista de calidad", role: "analista", team: "", email: "", active: true },
+  { id: "coordinador", label: "Coordinador", role: "coordinador", team: "", email: "", active: true }
+];
+const ROLES = ["analista", "coordinador", "administrador"];
+
+function currentUsers() {
+  return collections.usuarios.data.length ? collections.usuarios.data : DEFAULT_USERS;
+}
+
+/** Sin clave no hay autenticacion real: el encabezado X-User solo filtra errores de uso (ver README). */
+function isAdminRequest(req) {
+  const id = String(req.headers["x-user"] || "");
+  return currentUsers().some((user) => user.id === id && user.role === "administrador" && user.active !== false);
+}
 let writeQueue = Promise.resolve();
 
 async function loadCollections() {
@@ -200,6 +230,65 @@ async function handleApi(req, res, path) {
       else records.push(body);
       await persist("estadisticas");
       return send(res, 200, { ok: true });
+    }
+  }
+
+  if (resource === "usuarios") {
+    if (!id && req.method === "GET") return send(res, 200, currentUsers());
+    if (!id && req.method === "PUT") {
+      if (!isAdminRequest(req)) return send(res, 403, { error: "Solo el Administrador gestiona usuarios" });
+      const body = await readBody(req);
+      if (!Array.isArray(body) || !body.length) return send(res, 400, { error: "Lista de usuarios inválida" });
+      const seen = new Set();
+      const list = [];
+      for (const item of body) {
+        const userId = text(item?.id, 60).trim();
+        if (!userId || seen.has(userId) || !ROLES.includes(item?.role)) return send(res, 400, { error: `Usuario inválido: ${userId || "(sin id)"}` });
+        seen.add(userId);
+        list.push({ id: userId, label: text(item.label, 120).trim() || userId, role: item.role, team: text(item.team, 120), email: text(item.email, 160), active: item.active !== false });
+      }
+      if (!list.some((user) => user.role === "administrador" && user.active)) return send(res, 400, { error: "Debe quedar al menos un Administrador activo" });
+      collections.usuarios.data = list;
+      await persist("usuarios");
+      return send(res, 200, list);
+    }
+  }
+
+  if (resource === "parametros" || resource === "catalogos") {
+    if (!id && req.method === "GET") return send(res, 200, collections[resource].data || {});
+    if (!id && req.method === "PUT") {
+      if (!isAdminRequest(req)) return send(res, 403, { error: "Solo el Administrador cambia esta configuración" });
+      const body = await readBody(req);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return send(res, 400, { error: "Formato inválido" });
+      collections[resource].data = body;
+      await persist(resource);
+      return send(res, 200, body);
+    }
+  }
+
+  if (resource === "auditoria") {
+    const list = collections.auditoria.data;
+    if (!id && req.method === "GET") {
+      if (!isAdminRequest(req)) return send(res, 403, { error: "Solo el Administrador consulta la auditoría" });
+      return send(res, 200, list);
+    }
+    if (!id && req.method === "POST") {
+      const body = await readBody(req);
+      if (!body?.action) return send(res, 400, { error: "Acción incompleta" });
+      list.push({
+        id: text(body.id, 80) || `A-${Date.now().toString(36)}`,
+        at: new Date().toISOString(),
+        userId: text(req.headers["x-user"], 60),
+        user: text(body.user, 120),
+        role: text(body.role, 40),
+        action: text(body.action, 80),
+        target: text(body.target, 200),
+        detail: text(body.detail, 500),
+        kind: text(body.kind, 20) || "actas"
+      });
+      if (list.length > 20000) list.splice(0, list.length - 20000);
+      await persist("auditoria");
+      return send(res, 201, { ok: true });
     }
   }
 
