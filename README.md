@@ -1,6 +1,6 @@
 # Certificación de software QA
 
-Acta de certificación de software de la **Gerencia de Tecnología**. Formaliza el cierre de pruebas de un release (cobertura, defectos, riesgo residual y aprobaciones) y calcula automáticamente el concepto **GO / GO CONDICIONADO / NO GO**.
+**Plataforma estándar de QA** para el acta de certificación de software, aplicable a cualquier equipo u organización. Formaliza el cierre de pruebas de un release (cobertura, defectos, riesgo residual y aprobaciones) y calcula automáticamente el concepto **GO / GO CONDICIONADO / NO GO**.
 
 Incluye un **flujo de aprobación**: el analista envía el acta a revisión, el Coordinador o el Administrador la revisa, la aprueba o la rechaza con comentario, y el analista recibe la notificación. El PDF del analista se habilita cuando su acta está aprobada.
 
@@ -11,7 +11,7 @@ Funciona en dos modos, que se detectan solos:
 | **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones, estadísticas, usuarios, parámetros, catálogos y auditoría en el servidor, para todo el equipo. |
 | **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
 
-> Versión actual: **2.1.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **2.2.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa

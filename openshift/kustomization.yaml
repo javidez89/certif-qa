@@ -3,7 +3,7 @@ kind: Kustomization
 # Aplicar con: oc apply -k openshift/ -n <proyecto>
 commonLabels:
   app.kubernetes.io/name: certificacion-qa
-  app.kubernetes.io/part-of: gerencia-tecnologia
+  app.kubernetes.io/part-of: certificacion-qa
 resources:
   - imagestream.yaml
   - buildconfig.yaml

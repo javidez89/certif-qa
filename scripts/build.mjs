@@ -52,8 +52,8 @@ function buildPage(name) {
   html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, href) =>
     `<style>\n${inlineCss(join(srcDir, href))}</style>`);
 
-  html = html.replace(/<link rel="icon" href="([^"]+)">/g, (_, href) =>
-    `<link rel="icon" href="${dataUri(join(srcDir, href))}">`);
+  html = html.replace(/<link rel="icon" href="([^"]+)"([^>]*)>/g, (_, href, rest) =>
+    `<link rel="icon" href="${dataUri(join(srcDir, href))}"${rest}>`);
 
   html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) =>
     `<script>\n${inlineScript(join(srcDir, src))}\n</script>`);

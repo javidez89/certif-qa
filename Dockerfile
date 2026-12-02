@@ -6,7 +6,7 @@ FROM registry.access.redhat.com/ubi9/nodejs-20-minimal
 
 LABEL name="certificacion-qa" \
       version="1.9.0" \
-      summary="Acta de certificacion de software QA - Gerencia de Tecnologia" \
+      summary="Plataforma estandar de QA - acta de certificacion de software" \
       io.openshift.expose-services="8080:http"
 
 WORKDIR /opt/app-root/src

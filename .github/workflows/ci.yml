@@ -84,8 +84,8 @@ jobs:
           check_header index.html "cache-control: no-cache"
           check_header app.html "cache-control: no-cache"
           check_header js/core.js "cache-control: no-cache"
-          check_header assets/img/logo.png "max-age=604800"
-          for f in actas.html estadisticas.html manual.html js/app.js js/actas.js css/site.css assets/img/logo.png; do
+          check_header assets/img/logo.svg "max-age=604800"
+          for f in actas.html estadisticas.html manual.html js/app.js js/actas.js css/site.css assets/img/logo.svg; do
             curl -fsS -o /dev/null "http://localhost:8080/$f" || { echo "No responde /$f"; exit 1; }
           done
           echo "== API"
