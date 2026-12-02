@@ -37,7 +37,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>1.10.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.0.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -45,7 +45,12 @@
 
   <div class="manual-layout" id="contenido">
     <nav class="manual-toc" aria-label="Contenido del manual">
-      <strong>Contenido</strong>
+      <div class="manual-search" role="search">
+        <label for="manualSearch"><strong>Buscar en el manual</strong></label>
+        <input id="manualSearch" type="search" placeholder="Ej.: concepto GO, rechazar, PDF">
+        <small id="manualSearchInfo" aria-live="polite"></small>
+      </div>
+      <strong>Temas</strong>
       <a href="#ingreso">1. Ingreso y sesión</a>
       <a href="#roles">2. Roles y permisos</a>
       <a href="#acta">3. Diligenciar el acta</a>
@@ -55,6 +60,7 @@
       <a href="#borradores">7. Guardar, bandeja y autoguardado</a>
       <a href="#estadisticas">8. Estadísticas</a>
       <a href="#faq">9. Preguntas frecuentes</a>
+      <a href="#administracion">10. Administración</a>
     </nav>
 
     <article class="manual-content">
@@ -62,7 +68,7 @@
         <h2>1. Ingreso y sesión</h2>
         <ol>
           <li>Desde la portada, pulsa <strong>Ingresar al acta</strong>.</li>
-          <li>Elige tu usuario: Administrador, Coordinador o Analista de calidad. No se pide clave.</li>
+          <li>Elige tu usuario con las <strong>tarjetas de rol</strong> o la lista: Administrador, Coordinador o Analista de calidad (y los usuarios que cree el Administrador). No se pide clave.</li>
           <li>Pulsa <strong>Ingresar</strong> o la tecla Enter.</li>
         </ol>
         <ul>
@@ -120,6 +126,7 @@
             <p>Hay al menos un bloqueo: bugs críticos o altos abiertos, tipos de prueba obligatorios sin ejecutar, subtareas Jira obligatorias incompletas, evidencias pendientes o bugs aceptados sin quién los aceptó o sin fecha.</p>
           </div>
         </div>
+        <p class="note">Los umbrales (cobertura mínima, ciclos mínimos, bugs críticos y altos permitidos) y los tipos de prueba obligatorios los define el Administrador en <strong>Parámetros</strong>. Cada acta se evalúa con la versión de parámetros vigente cuando se creó. Los valores de fábrica son los que se describen aquí.</p>
         <p class="note">Los indicadores de arriba muestran la cobertura de requisitos, los requisitos trazados, el total de casos de prueba, los bugs críticos y altos abiertos y los ciclos ejecutados. La subtarea <em>Documentación y testware</em> puede quedar Pendiente o En ejecución sin bloquear.</p>
       </section>
 
@@ -129,7 +136,7 @@
         <ol class="flow-steps">
           <li><strong>Borrador.</strong> El analista diligencia el acta y la va guardando con <strong>Guardar</strong>.</li>
           <li><strong>En revisión.</strong> Con <strong>Enviar a revisión</strong> (exige los campos obligatorios; si falta alguno, una ventana los lista con un enlace directo a cada campo) el Coordinador y el Administrador reciben una notificación. El analista ya no puede editarla.</li>
-          <li><strong>Revisión.</strong> El Coordinador o el Administrador la abre desde la campana o desde <strong>Actas → Por revisar</strong>. Puede corregir lo necesario, guardar y luego:
+          <li><strong>Revisión.</strong> El Coordinador o el Administrador la abre desde la campana o desde <strong>Actas → Por revisar</strong>. Arriba ve la <strong>ruta del acta</strong> y a la derecha el <strong>panel de decisión</strong> con el concepto recomendado y los criterios. El acta se muestra en lectura: con <strong>Corregir acta</strong> puede editarla, y con <strong>Anotar</strong> deja una nota por sección que se suma al comentario del rechazo. Luego:
             <ul>
               <li><strong>Aprobar:</strong> exige el concepto emitido, el Coordinador del punto 1 y una justificación si el concepto emitido difiere del recomendado.</li>
               <li><strong>Rechazar:</strong> exige un comentario con lo que se debe ajustar.</li>
@@ -137,7 +144,7 @@
           </li>
           <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la vuelve a enviar. Si fue aprobada, se habilita <strong>Exportar PDF</strong>.</li>
         </ol>
-        <p class="note">Un acta aprobada queda bloqueada para todos. El Coordinador y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
+        <p class="note">Al final del acta está el <strong>Historial</strong> con cada paso (creada, enviada, rechazada, aprobada), y el PDF puede incluirlo. Un acta aprobada queda bloqueada para todos. El Coordinador y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
       </section>
 
       <section id="exportar">
@@ -185,13 +192,29 @@
           <summary>¿Por qué no veo el menú Estadísticas?</summary>
           <p>Solo aparece para Administrador y Coordinador, después de ingresar.</p>
         </details>
+        <details>
+          <summary>¿Qué es «Requiere tu atención» en la bandeja?</summary>
+          <p>Lista tus actas rechazadas con el comentario del revisor y un botón para ajustarlas y reenviarlas.</p>
+        </details>
+      </section>
+
+      <section id="administracion">
+        <h2>10. Administración</h2>
+        <p>Solo el Administrador ve estas páginas en el menú.</p>
+        <ul>
+          <li><strong>Usuarios:</strong> crea, edita y desactiva usuarios (nombre, rol, equipo y correo). Desactivar no borra su historial; siempre debe quedar un Administrador activo.</li>
+          <li><strong>Parámetros:</strong> umbrales del concepto y tipos de prueba obligatorios. Se publican como una versión nueva y aplican a las actas que se creen después. Un simulador muestra cómo cambiaría el concepto.</li>
+          <li><strong>Catálogos:</strong> equipos y ambientes que el acta sugiere al escribir. Desactivar un valor lo oculta en las sugerencias sin cambiar las actas existentes.</li>
+          <li><strong>Auditoría:</strong> registro de ingresos, acciones sobre las actas, exportaciones y cambios de administración, con filtros y exportación a CSV. No se puede editar ni borrar.</li>
+        </ul>
+        <p class="note">En la versión de demostración estos datos quedan en el navegador; en OpenShift, en el servidor. El ingreso sigue sin clave: para producción se recomienda un SSO corporativo.</p>
       </section>
     </article>
   </div>
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.10.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

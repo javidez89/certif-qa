@@ -42,7 +42,10 @@ function statCard(label, value, note = "", cls = "") {
 
 function renderStats() {
   const period = $("#statsPeriod")?.value || "month";
-  const { records, buckets, severityTotals } = summarizeStats(period);
+  fillTeamFilter();
+  const team = $("#statsTeam")?.value || "";
+  const { records, buckets, severityTotals } = summarizeStats(period, team);
+  renderTeamTable();
   const totals = buckets.reduce((acc, item) => {
     acc.certifications += item.certifications;
     acc.approved += item.approved;
@@ -108,6 +111,43 @@ function renderStats() {
   )).join("");
 }
 
+function teamOf(record) {
+  return String(record.team || "").trim() || "Sin equipo";
+}
+
+function fillTeamFilter() {
+  const select = $("#statsTeam");
+  if (!select) return;
+  const current = select.value;
+  const teams = [...new Set(statsRecords().map(teamOf))].sort((a, b) => a.localeCompare(b, "es"));
+  select.innerHTML = `<option value="">Todos los equipos</option>${teams.map((team) => `<option>${escapeHtml(team)}</option>`).join("")}`;
+  select.value = teams.includes(current) ? current : "";
+}
+
+/** Tabla por equipo: siempre sobre todas las certificaciones, para comparar equipos. */
+function renderTeamTable() {
+  const groups = new Map();
+  statsRecords().forEach((record) => {
+    const key = teamOf(record);
+    if (!groups.has(key)) groups.set(key, { team: key, certs: 0, approved: 0, go: 0, cases: 0, bugs: 0, covSum: 0, covCount: 0 });
+    const group = groups.get(key);
+    const metrics = record.metrics || {};
+    group.certs += 1;
+    group.cases += Number(metrics.casesExecuted || 0);
+    group.bugs += Number(metrics.bugsTotal || 0);
+    if (metrics.concept === "GO") group.go += 1;
+    if (["Aprobado", "Cerrado"].includes(metrics.status)) {
+      group.approved += 1;
+      group.covSum += Number(metrics.approvedCoverage || metrics.requirementCoverage || 0);
+      group.covCount += 1;
+    }
+  });
+  const rows = [...groups.values()].sort((a, b) => b.certs - a.certs);
+  $("#statsTeamTable tbody").innerHTML = rows.length
+    ? rows.map((row) => `<tr><td>${escapeHtml(row.team)}</td><td>${row.certs}</td><td>${row.approved}</td><td>${row.go}</td><td>${formatNumber(row.cases)}</td><td>${row.bugs}</td><td>${row.covCount ? (row.covSum / row.covCount).toFixed(0) : 0}%</td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty">Sin certificaciones registradas.</td></tr>`;
+}
+
 function exportStatsDatabase() {
   const blob = new Blob([JSON.stringify(statsRecords(), null, 2)], { type: "application/json" });
   downloadBlob(blob, `base_estadisticas_certificacion_${new Date().toISOString().slice(0, 10)}.json`);
@@ -153,6 +193,7 @@ function clearStatsDatabase() {
 setInterval(() => { if (!readSession()) { guardStatsPage(); renderSiteNav(); } }, 60 * 1000);
 $("#feedbackClose").addEventListener("click", hidePopup);
 $("#statsPeriod").addEventListener("change", renderStats);
+$("#statsTeam").addEventListener("change", renderStats);
 $("#btnExportStats").addEventListener("click", exportStatsDatabase);
 $("#btnImportStats").addEventListener("click", () => $("#statsFileInput").click());
 $("#statsFileInput").addEventListener("change", (event) => importStatsDatabase(event.target.files[0]));

@@ -8,10 +8,10 @@ Funciona en dos modos, que se detectan solos:
 
 | Modo | Dónde | Datos |
 |---|---|---|
-| **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones y estadísticas en el servidor, para todo el equipo. |
+| **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones, estadísticas, usuarios, parámetros, catálogos y auditoría en el servidor, para todo el equipo. |
 | **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
 
-> Versión actual: **1.10.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **2.0.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -26,7 +26,11 @@ Funciona en dos modos, que se detectan solos:
 | **Acta** | `app.html` | Ingreso eligiendo el usuario (sin clave); luego el acta. `app.html?acta=<ID>` abre un acta guardada. |
 | **Actas** | `actas.html` | Bandeja: el analista ve sus actas; Coordinador y Administrador, las que están por revisar y todas las demás. |
 | **Estadísticas** | `estadisticas.html` | Administrador y Coordinador. Sin sesión pide ingresar y vuelve a esta página después del login. |
-| **Manual** | `manual.html` | Público. Guía de uso por secciones. |
+| **Manual** | `manual.html` | Público. Guía de uso por temas, con buscador. |
+| **Usuarios** | `usuarios.html` | Solo Administrador. Crear, editar y desactivar usuarios (rol, equipo, correo). |
+| **Parámetros** | `parametros.html` | Solo Administrador. Umbrales del concepto y tipos de prueba obligatorios, publicados por versiones, con simulador. |
+| **Catálogos** | `catalogos.html` | Solo Administrador. Equipos y ambientes que el acta sugiere al escribir. |
+| **Auditoría** | `auditoria.html` | Solo Administrador. Registro de ingresos, acciones sobre las actas y cambios de administración; filtros y CSV. |
 
 Todas comparten la misma barra de navegación. La sesión vale para la pestaña del navegador, así que se puede pasar entre páginas sin volver a ingresar.
 
@@ -37,7 +41,10 @@ Todas comparten la misma barra de navegación. La sesión vale para la pestaña 
 | **Acta de certificación** | 9 secciones: información general y responsables, alcance, ciclos de prueba (cantidad y link), trazabilidad de requisitos (ID, HU e IDs de casos), tipos de prueba, defectos por severidad, bugs aceptados, evidencias Jira y criterios de salida. |
 | **Concepto automático** | Calcula cobertura de requisitos, casos de prueba trazados y bugs críticos y altos abiertos; revisa tipos de prueba obligatorios, subtareas Jira y bugs aceptados. Recomienda GO / GO CONDICIONADO / NO GO y explica el motivo. |
 | **Exportación** | Solo PDF (A4 horizontal, con vista previa). Nombre de archivo único: `certificacion_<release>_<fecha>_<ID>.pdf`. |
-| **Flujo de aprobación** | Borrador → En revisión → Aprobado o Rechazado (con comentario). Notificaciones en la campana del menú. El analista no edita mientras está en revisión y exporta el PDF cuando se aprueba. |
+| **Flujo de aprobación** | Borrador → En revisión → Aprobado o Rechazado (con comentario). Notificaciones en la campana del menú y en la bandeja. El analista no edita mientras está en revisión y exporta el PDF cuando se aprueba. |
+| **Revisión** | Ruta del acta, panel de decisión (concepto recomendado, criterios, Aprobar / Rechazar, concepto emitido, coordinador, justificación), acta en lectura con **Corregir acta** y **Anotar** por sección (las anotaciones se suman al comentario del rechazo). |
+| **Historial** | Cada acta muestra su historial (creada, enviada, rechazada, aprobada) y el PDF puede incluirlo. |
+| **Administración** | Usuarios, parámetros del concepto versionados (cada acta se evalúa con la versión vigente cuando se creó), catálogos y auditoría. |
 | **Bandeja** | Actas filtradas por estado; Coordinador y Administrador abren directamente en "Por revisar". |
 | **Estadísticas** | Página propia. Por mes, semestre o año: certificaciones, aprobadas, casos, historias, bugs por severidad. Base exportable/importable en JSON (la importación fusiona). |
 | **Roles** | Administrador, Coordinador y Analista de calidad (el analista no aprueba ni ve estadísticas). |
@@ -48,27 +55,32 @@ Todas comparten la misma barra de navegación. La sesión vale para la pestaña 
 
 ```
 certificacion-qa/
-├── server/server.mjs          Servidor para OpenShift: sitio + API (actas, notificaciones, estadísticas)
+├── server/server.mjs          Servidor para OpenShift: sitio + API (actas, notificaciones, estadísticas, administración)
 ├── src/                       Sitio web
 │   ├── index.html             Portada
 │   ├── app.html               Ingreso + acta de certificación
 │   ├── actas.html             Bandeja de actas
 │   ├── estadisticas.html      Estadísticas (Administrador y Coordinador)
 │   ├── manual.html            Manual de uso
+│   ├── usuarios.html          Administración: usuarios y roles
+│   ├── parametros.html        Administración: parámetros del concepto
+│   ├── catalogos.html         Administración: catálogos
+│   ├── auditoria.html         Administración: auditoría
 │   ├── css/styles.css         Estilos del acta
 │   ├── css/site.css           Navegación, portada, manual, estadísticas
-│   ├── css/ui.css             Interfaz v2: tokens visuales, ingreso por rol, avance del acta, bandeja
-│   ├── js/core.js             Compartido: usuarios, sesión, navegación, datos (API o navegador) y notificaciones
+│   ├── css/ui.css             Interfaz v2: tokens visuales y componentes (ingreso, avance, revisión, bandeja, administración)
+│   ├── js/core.js             Compartido: usuarios, parámetros, catálogos, sesión, navegación, datos (API o navegador), notificaciones y auditoría
 │   ├── js/app.js              Lógica del acta y del flujo de aprobación
 │   ├── js/actas.js            Bandeja de actas
 │   ├── js/estadisticas.js     Lógica de la página de estadísticas
-│   ├── js/site.js             Portada y manual
+│   ├── js/site.js             Portada y manual (buscador)
+│   ├── js/admin.js            Páginas de administración
 │   ├── assets/img/            Logo e imagen de fondo
 │   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      65 pruebas end-to-end con Playwright
-├── tests/e2e/server_mode.py   Corre las pruebas contra el servidor real
+├── tests/e2e/test_app.py      83 pruebas end-to-end con Playwright
+├── tests/e2e/server_mode.py   Corre las pruebas contra el servidor real y verifica los permisos de la API
 ├── openshift/                 Manifiestos (BuildConfig, Deployment, PVC, Service, Route)
 ├── docs/                      Guías de despliegue y de usuarios
 ├── Dockerfile                 Imagen UBI 9 Node.js 20, puerto 8080, no root, datos en /data
@@ -94,7 +106,7 @@ Requiere Node.js 18 o superior. El proyecto no tiene dependencias npm.
 
 ## Usuarios
 
-Los usuarios están definidos en `src/js/core.js` (constante `users`). El ingreso **no pide clave**: se elige el usuario y su rol define los permisos. Ver [docs/usuarios.md](docs/usuarios.md) para agregar usuarios.
+El Administrador gestiona los usuarios en la página **Usuarios** (los de fábrica están en `DEFAULT_USERS`, `src/js/core.js`). El ingreso **no pide clave**: se elige el usuario y su rol define los permisos. Ver [docs/usuarios.md](docs/usuarios.md).
 
 ## Pruebas
 
@@ -104,7 +116,7 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 65 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Coordinador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar.
+`npm test` genera el build y ejecuta las 83 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Coordinador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar; además el panel de decisión, las anotaciones, el historial en el PDF, la bandeja, el buscador del manual y las cuatro páginas de administración. En modo servidor también verifica que la API rechace cambios de administración de quien no es Administrador.
 
 ## Despliegue en OpenShift
 

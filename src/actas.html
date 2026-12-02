@@ -77,6 +77,7 @@
 
       <div class="status-tabs" id="statusTabs" role="tablist" aria-label="Filtrar por estado"></div>
 
+      <div class="inbox-layout">
       <section class="dash-panel">
         <div class="table-wrap">
           <table id="actasTable" class="actas-table">
@@ -87,6 +88,7 @@
                 <th>Responsable</th>
                 <th>Estado</th>
                 <th>Concepto</th>
+                <th>Criterios</th>
                 <th>Actualizada</th>
                 <th></th>
               </tr>
@@ -95,13 +97,18 @@
           </table>
         </div>
       </section>
+      <aside class="dash-panel activity" aria-labelledby="activityTitle">
+        <h2 id="activityTitle">Notificaciones</h2>
+        <ul id="activityList"></ul>
+      </aside>
+      </div>
       <p class="mode-note" id="modeNote"></p>
     </div>
   </main>
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.10.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

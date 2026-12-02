@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Catálogos | Certificación QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body class="has-site-nav" data-page="catalogos">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operación completada</h2>
+        <p id="feedbackMessage">El archivo quedó listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <main class="page-main" id="contenido">
+    <section class="page-gate" id="adminGate" hidden>
+      <div class="gate-card">
+        <h1>Ingresa como Administrador</h1>
+        <p>Esta sección está disponible solo para el Administrador.</p>
+        <a class="btn primary" href="app.html?next=catalogos.html">Ingresar</a>
+      </div>
+    </section>
+
+    <div class="dash" id="adminContent" hidden>
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow">Administración</p>
+          <h1>Catálogos</h1>
+          <p class="dash-sub">Listas que el acta sugiere al escribir. Desactivar un valor lo oculta en las sugerencias sin cambiar las actas existentes.</p>
+        </div>
+      </header>
+      <div class="admin-grid" style="grid-template-columns:260px minmax(0,1fr)">
+        <nav class="cat-tabs" id="catTabs" aria-label="Catálogos"></nav>
+        <section class="admin-panel">
+          <h2 id="catTitle">Equipos</h2>
+          <p class="help" id="catHelp"></p>
+          <form class="admin-tools" id="catForm">
+            <label style="flex:1">Nuevo valor<input id="catNew" maxlength="120" placeholder="Nombre"></label>
+            <button type="submit" class="btn primary" id="btnAddCat">Agregar</button>
+          </form>
+          <p class="auth-error" id="catError" role="alert"></p>
+          <div class="table-wrap">
+            <table id="catTable" class="compact-table">
+              <thead><tr><th>Nombre</th><th>Usado en</th><th>Activo</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="help">Los tipos de prueba y las subtareas Jira se configuran en <a href="parametros.html">Parámetros</a>.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

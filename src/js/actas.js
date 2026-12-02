@@ -24,21 +24,48 @@ function renderTabs(user) {
   }).join("");
 }
 
+/** Accion de cada fila segun el estado y el rol (diseño UX/UI v2). */
+function rowAction(acta) {
+  const reviewer = isReviewer(readSession()?.role);
+  if (reviewer) return acta.status === "En revision" ? ["Revisar", "primary"] : ["Abrir", ""];
+  return {
+    "Borrador": ["Continuar", "primary"],
+    "Rechazado": ["Ajustar y reenviar", "primary"],
+    "En revision": ["Ver", ""],
+    "Aprobado": ["Exportar PDF", "primary"],
+    "Cerrado": ["Exportar PDF", ""]
+  }[acta.status] || ["Abrir", ""];
+}
+
+function sentAt(acta) {
+  const sent = [...(acta.history || [])].reverse().find((entry) => entry.action === "enviada");
+  return sent?.at || "";
+}
+
+function ageChip(acta) {
+  if (acta.status !== "En revision") return "";
+  const at = sentAt(acta);
+  if (!at) return "";
+  const days = Math.floor((Date.now() - new Date(at).getTime()) / 86400000);
+  return `<span class="age-chip ${days >= 2 ? "old" : ""}">${days < 1 ? "Hoy" : days === 1 ? "Hace 1 día" : `Hace ${days} días`}</span>`;
+}
+
 function renderTable() {
   const tab = TABS.find((item) => item.key === activeTab) || TABS[1];
   const rows = allActas.filter(tab.match).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   $("#actasTable tbody").innerHTML = rows.length
     ? rows.map((acta) => `
       <tr>
-        <td><strong>${escapeHtml(acta.release || "Sin release")}</strong><small>${escapeHtml(acta.id)}</small></td>
+        <td><strong>${escapeHtml(acta.release || "Sin release")}</strong>${ageChip(acta)}<small>${escapeHtml(acta.id)}</small></td>
         <td>${escapeHtml(acta.team || "—")}</td>
         <td>${escapeHtml(acta.owner?.label || "—")}</td>
         <td><span class="status-chip ${STATUS_CLASS[acta.status] || "draft"}">${escapeHtml(statusLabel(acta.status))}</span></td>
         <td>${acta.concept ? `<strong>${escapeHtml(acta.concept)}</strong>` : `${escapeHtml(acta.recommended || "—")}<small>recomendado</small>`}</td>
+        <td>${acta.criteria ? `<span class="${acta.criteria.ok === acta.criteria.total ? "crit-ok" : "crit-bad"}">${acta.criteria.ok} de ${acta.criteria.total}</span>` : "—"}</td>
         <td>${escapeHtml(acta.updatedAt ? timeAgo(acta.updatedAt) : "—")}</td>
-        <td><a class="btn small" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}">${isReviewer(readSession()?.role) && acta.status === "En revision" ? "Revisar" : "Abrir"}</a></td>
+        <td><a class="btn small ${rowAction(acta)[1]}" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}">${rowAction(acta)[0]}</a></td>
       </tr>`).join("")
-    : `<tr><td colspan="7" class="empty">No hay actas en esta vista.</td></tr>`;
+    : `<tr><td colspan="8" class="empty">No hay actas en esta vista.</td></tr>`;
 }
 
 /** Contadores por estado (cada uno filtra la tabla) y aviso de actas rechazadas para el analista. */
@@ -67,6 +94,16 @@ function renderCounters(user) {
   }).join("");
 }
 
+/** Panel lateral: notificaciones del usuario (las mismas de la campana). */
+async function renderActivity(user) {
+  const items = (await myNotifications(user).catch(() => [])).slice(0, 8);
+  $("#activityList").innerHTML = items.length
+    ? items.map((item) => `<li class="${escapeHtml(item.type)}"><a href="${PAGES.acta}?acta=${encodeURIComponent(item.actaId)}">
+        <strong>${escapeHtml(item.message)}</strong>${item.comment ? ` <q>${escapeHtml(item.comment)}</q>` : ""}
+        <small>${escapeHtml(item.from)} · ${escapeHtml(timeAgo(item.at))}</small></a></li>`).join("")
+    : `<li class="empty-activity"><span>No tienes notificaciones todavía.</span></li>`;
+}
+
 async function loadActas() {
   const user = readSession();
   if (!user) {
@@ -92,6 +129,7 @@ async function loadActas() {
   renderTabs(user);
   renderCounters(user);
   renderTable();
+  renderActivity(user);
 }
 
 function selectTab(event) {

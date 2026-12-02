@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Parámetros del concepto | Certificación QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body class="has-site-nav" data-page="parametros">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operación completada</h2>
+        <p id="feedbackMessage">El archivo quedó listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <main class="page-main" id="contenido">
+    <section class="page-gate" id="adminGate" hidden>
+      <div class="gate-card">
+        <h1>Ingresa como Administrador</h1>
+        <p>Esta sección está disponible solo para el Administrador.</p>
+        <a class="btn primary" href="app.html?next=parametros.html">Ingresar</a>
+      </div>
+    </section>
+
+    <div class="dash" id="adminContent" hidden>
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow">Administración</p>
+          <h1>Parámetros del concepto</h1>
+          <p class="dash-sub">Reglas con las que la plataforma recomienda GO, GO CONDICIONADO o NO GO. Vigente: <strong id="paramVersion">v1</strong>.</p>
+        </div>
+        <div class="dash-tools">
+          <button type="button" class="btn" id="btnDiscardParams">Descartar cambios</button>
+          <button type="button" class="btn primary" id="btnPublishParams">Publicar versión</button>
+        </div>
+      </header>
+      <p class="trace-notice ok" role="note">Los cambios aplican solo a las actas que se creen después de publicar. Las actas existentes conservan la versión con la que se crearon.</p>
+      <div class="admin-grid">
+        <div style="display:grid;gap:20px">
+          <section class="admin-panel">
+            <h2>Umbrales</h2>
+            <div id="paramRows"></div>
+          </section>
+          <section class="admin-panel">
+            <h2>Tipos de prueba obligatorios</h2>
+            <p class="help">Si alguno marcado no se ejecuta, el concepto es NO GO.</p>
+            <div class="check-grid" id="paramTypes"></div>
+          </section>
+        </div>
+        <aside style="display:grid;gap:16px">
+          <div class="sim-card">
+            <span>Simulación</span>
+            <label>Cobertura de requisitos (%)<input type="number" id="simCoverage" min="0" max="100" value="92"></label>
+            <label>Ciclos ejecutados<input type="number" id="simCycles" min="0" value="2"></label>
+            <label>Bugs críticos abiertos<input type="number" id="simCritical" min="0" value="0"></label>
+            <label>Bugs altos abiertos<input type="number" id="simHigh" min="0" value="1"></label>
+            <span>Con estos parámetros el concepto sería</span>
+            <strong id="simResult">—</strong>
+            <small id="simWhy"></small>
+          </div>
+          <section class="admin-panel">
+            <h2>Versiones</h2>
+            <ol class="history-list" id="paramHistory"></ol>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

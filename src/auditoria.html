@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E2841">
+  <title>Auditoría | Certificación QA</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body class="has-site-nav" data-page="auditoria">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-nav no-print" id="siteNav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img src="assets/img/logo.png" alt="CCO Credibanco">
+        <span><strong>Certificación QA</strong><small>Gerencia de Tecnología</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">Menú</button>
+      <div class="site-menu" id="navMenu">
+        <nav class="site-links" aria-label="Principal">
+          <a data-nav="inicio" href="index.html">Inicio</a>
+          <a data-nav="actas" href="actas.html">Actas</a>
+          <a data-nav="estadisticas" href="estadisticas.html" hidden>Estadísticas</a>
+          <a data-nav="manual" href="manual.html">Manual</a>
+        </nav>
+        <div class="site-session">
+          <span class="nav-user" id="navUser" hidden></span>
+          <a class="btn primary small" id="navLogin" href="app.html">Ingresar</a>
+          <button type="button" class="btn ghost small" id="navLogout" hidden>Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
+    <div class="feedback-card success" id="feedbackCard">
+      <div class="feedback-icon" id="feedbackIcon">OK</div>
+      <div>
+        <p class="feedback-eyebrow" id="feedbackEyebrow">Proceso listo</p>
+        <h2 id="feedbackTitle">Operación completada</h2>
+        <p id="feedbackMessage">El archivo quedó listo.</p>
+        <p class="feedback-detail" id="feedbackDetail"></p>
+      </div>
+      <button type="button" class="feedback-close" id="feedbackClose" aria-label="Cerrar mensaje">x</button>
+    </div>
+  </div>
+
+  <main class="page-main" id="contenido">
+    <section class="page-gate" id="adminGate" hidden>
+      <div class="gate-card">
+        <h1>Ingresa como Administrador</h1>
+        <p>Esta sección está disponible solo para el Administrador.</p>
+        <a class="btn primary" href="app.html?next=auditoria.html">Ingresar</a>
+      </div>
+    </section>
+
+    <div class="dash" id="adminContent" hidden>
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow">Administración</p>
+          <h1>Auditoría</h1>
+          <p class="dash-sub">Ingresos, acciones sobre las actas y cambios de administración. Los registros no se pueden editar ni borrar.</p>
+        </div>
+        <div class="dash-tools"><button type="button" class="btn" id="btnAuditCsv">Exportar CSV</button></div>
+      </header>
+      <section class="dash-panel">
+        <div class="admin-tools">
+          <label style="flex:1">Buscar<input id="auditSearch" type="search" placeholder="ID de acta, release, usuario o detalle"></label>
+          <label>Usuario<select id="auditUser"><option value="">Todos</option></select></label>
+          <label>Tipo<select id="auditKind"><option value="">Todos</option><option value="actas">Actas</option><option value="sesion">Sesión</option><option value="admin">Administración</option></select></label>
+          <label>Desde<input id="auditFrom" type="date"></label>
+          <label>Hasta<input id="auditTo" type="date"></label>
+        </div>
+        <div class="table-wrap">
+          <table id="auditTable" class="compact-table">
+            <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Objeto</th><th>Detalle</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pager"><span id="auditCount"></span><span><button type="button" class="btn small" id="auditPrev">Anterior</button> <button type="button" class="btn small" id="auditNext">Siguiente</button></span></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="site-footer-inner">
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
+      <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
+    </div>
+  </footer>
+  <script src="js/core.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

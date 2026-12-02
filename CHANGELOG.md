@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.0.0] - 2026-12-01
+Completa la integración del documento de UX/UI v2 (fases 2 y 3).
+
+### Revisión, exportación y bandeja (fase 2)
+- **Revisión:** cuando el Coordinador o el Administrador abre un acta en revisión ve la **ruta del acta** y un **panel de decisión**: concepto recomendado con su motivo, criterios de salida, Aprobar / Rechazar, concepto emitido, coordinador que aprueba y justificación. El acta se muestra en lectura; **Corregir acta** habilita la edición. **Anotar** deja una nota por sección que se suma al comentario del rechazo.
+- **Historial del acta** (creada, enviada, rechazada, aprobada) al final del acta; la vista previa del PDF puede **incluir el historial de aprobación**.
+- **Bandeja:** la acción de cada fila según el estado (Continuar, Ajustar y reenviar, Ver, Revisar, Exportar PDF), antigüedad de las actas en revisión, criterios cumplidos y panel de **notificaciones**.
+- **Trazabilidad:** aviso que explica el efecto de los requisitos sin casos en el concepto.
+- **Bugs aceptados** como tarjetas en pantalla (el PDF conserva la tabla).
+- **Estadísticas:** filtro y tabla **por equipo**.
+- **Manual:** buscador que filtra y resalta, y sección nueva de Administración.
+- **Portada:** imagen a la derecha con la tarjeta del concepto.
+- **Contraste:** el cian ya no se usa como texto sobre fondos claros.
+
+### Administración (fase 3, solo Administrador)
+- **Usuarios** (`usuarios.html`): crear, editar y desactivar usuarios con rol, equipo y correo. Los usuarios desactivados no pueden ingresar. Siempre queda al menos un Administrador activo.
+- **Parámetros** (`parametros.html`): cobertura mínima de requisitos, ciclos mínimos, bugs críticos y altos permitidos, y tipos de prueba obligatorios. Se publican como versiones; cada acta se evalúa con la versión vigente cuando se creó. Incluye un simulador. Los valores de fábrica son las reglas de la 1.9.0.
+- **Catálogos** (`catalogos.html`): equipos y ambientes que el acta sugiere al escribir.
+- **Auditoría** (`auditoria.html`): ingresos, guardados, envíos, aprobaciones, rechazos, exportaciones y cambios de administración, con filtros, paginación y CSV.
+- **API nueva** en `server/server.mjs`: `/api/usuarios`, `/api/parametros`, `/api/catalogos` y `/api/auditoria`, con verificación de rol Administrador para los cambios.
+
+### Pruebas
+- 18 pruebas e2e nuevas (83 en total) en los tres modos, más 4 verificaciones de permisos de la API en modo servidor.
+
 ## [1.10.0] - 2026-12-01
 ### Interfaz (UX/UI v2, fase 1)
 - **Sistema visual v2** (`src/css/ui.css`): paleta con contraste AA (texto secundario #4D5D70), fondo plano, tarjetas con radio de 14 px, botones de 44 px con una sola acción principal sólida, foco visible y chips de estado con color y texto (Borrador, En revisión, Rechazado, Aprobado). Tipografía Inter / Plus Jakarta Sans si están instaladas, con respaldo Segoe UI y Arial (el sitio sigue funcionando sin internet).

@@ -1,6 +1,6 @@
 # Despliegue en OpenShift
 
-Desde la versión 1.9.0 la aplicación incluye un **servidor** (`server/server.mjs`, Node.js sin dependencias externas) que sirve el sitio y una **API** para compartir actas, notificaciones y estadísticas entre usuarios. Corre con la imagen **Red Hat UBI 9 Node.js 20** (`registry.access.redhat.com/ubi9/nodejs-20-minimal`), en el puerto **8080**, como usuario no root (SCC `restricted`).
+Desde la versión 1.9.0 la aplicación incluye un **servidor** (`server/server.mjs`, Node.js sin dependencias externas) que sirve el sitio y una **API** para compartir actas, notificaciones, estadísticas, usuarios, parámetros, catálogos y auditoría entre usuarios. Corre con la imagen **Red Hat UBI 9 Node.js 20** (`registry.access.redhat.com/ubi9/nodejs-20-minimal`), en el puerto **8080**, como usuario no root (SCC `restricted`).
 
 Los datos se guardan como archivos JSON en `/data`, montado sobre un **volumen persistente** (`openshift/pvc.yaml`, 1 GiB, ReadWriteOnce). Por eso el Deployment corre **una réplica** con estrategia `Recreate`.
 
@@ -79,6 +79,10 @@ docker run --rm -p 8080:8080 -v certqa-data:/data certificacion-qa
 | POST | `/api/notificaciones/leidas` | Marcar como leídas `{ ids, user }` |
 | GET | `/api/estadisticas` | Base de estadísticas |
 | PUT | `/api/estadisticas/:id` | Guardar un registro |
+| GET / PUT | `/api/usuarios` | Usuarios (PUT solo Administrador; debe quedar un Administrador activo) |
+| GET / PUT | `/api/parametros` | Parámetros del concepto y su historial de versiones (PUT solo Administrador) |
+| GET / PUT | `/api/catalogos` | Equipos y ambientes (PUT solo Administrador) |
+| GET / POST | `/api/auditoria` | Registro de acciones (GET solo Administrador; no se edita ni se borra) |
 
 ## Respaldo de datos
 

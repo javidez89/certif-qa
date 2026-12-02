@@ -91,6 +91,7 @@
         <div class="actions">
           <button type="button" class="btn ghost" id="btnClear">Nueva acta</button>
           <button type="button" class="btn" id="btnSave">Guardar</button>
+          <button type="button" class="btn" id="btnCorrect" hidden aria-pressed="false">Corregir acta</button>
           <button type="button" class="btn danger-outline" id="btnReject" hidden>Rechazar</button>
           <button type="button" class="btn success" id="btnApprove" hidden>Aprobar</button>
           <button type="button" class="btn primary" id="btnSubmit" hidden>Enviar a revisión</button>
@@ -98,6 +99,7 @@
         </div>
       </div>
       <div class="workflow-banner" id="workflowBanner" role="status" hidden></div>
+      <ol class="review-route no-print" id="reviewRoute" aria-label="Ruta del acta" hidden></ol>
 
       <form id="qaForm" class="certificate" autocomplete="off">
         <header class="hero">
@@ -158,10 +160,10 @@
             <div class="section-body grid">
               <div class="field"><label>Fecha de certificación</label><input type="date" name="fecha_certificacion" data-required="true"></div>
               <div class="field"><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option value="En revision">En revisión</option><option>Aprobado</option><option>Cerrado</option></select></div>
-              <div class="field"><label>Equipo ágil / Producto</label><input name="equipo_producto" data-required="true"></div>
+              <div class="field"><label>Equipo ágil / Producto</label><input name="equipo_producto" data-required="true" list="dlEquipos"></div>
               <div class="field"><label>Release / Versión producción</label><input name="release" data-required="true"></div>
               <div class="field"><label>Build / Commit versión aplicativo</label><input name="build"></div>
-              <div class="field"><label>Ambiente de pruebas</label><input name="ambiente" data-required="true"></div>
+              <div class="field"><label>Ambiente de pruebas</label><input name="ambiente" data-required="true" list="dlAmbientes"></div>
               <div class="field"><label>Coordinador</label><input name="aprobador_coordinador"></div>
               <div class="field"><label>Product Owner / Líder técnico</label><input name="aprobador_po_lider"></div>
               <div class="field"><label>Responsable QA</label><input name="especialista_qa" data-required="true"></div>
@@ -207,6 +209,7 @@
               <button type="button" class="btn no-print" id="addRequirement">Agregar requisito</button>
             </div>
             <div class="section-body">
+              <p class="trace-notice no-print" id="traceNotice" role="status" hidden></p>
               <div class="table-wrap">
                 <table id="requirementsTable">
                   <thead>
@@ -356,12 +359,56 @@
               <p class="print-note">El concepto informa el riesgo de calidad. La autorización final de despliegue corresponde a los roles de gobierno definidos por la organización.</p>
             </div>
           </section>
+          <div class="history-card no-print" id="historyCard" hidden>
+            <h3>Historial del acta</h3>
+            <ol class="history-list" id="historyList"></ol>
+          </div>
         </div>
+        <aside class="decision-panel no-print" id="decisionPanel" aria-label="Decisión de revisión" hidden>
+          <div class="dp-concept">
+            <span>Concepto recomendado</span>
+            <strong id="dpRecommended">—</strong>
+            <small id="dpReason"></small>
+          </div>
+          <div class="dp-block">
+            <h3>Criterios de salida</h3>
+            <ul class="dp-criteria" id="dpCriteria"></ul>
+          </div>
+          <div class="dp-block">
+            <h3>Tu decisión</h3>
+            <div class="dp-choice" role="radiogroup" aria-label="Decisión">
+              <button type="button" role="radio" aria-checked="true" data-decision="approve">Aprobar</button>
+              <button type="button" role="radio" aria-checked="false" data-decision="reject">Rechazar</button>
+            </div>
+            <div class="dp-approve">
+              <label for="dpConcept">Concepto emitido *</label>
+              <select id="dpConcept">
+                <option value="">Sin emitir</option>
+                <option>GO</option>
+                <option>GO CONDICIONADO</option>
+                <option>NO GO</option>
+              </select>
+              <label for="dpCoord">Coordinador que aprueba *</label>
+              <input id="dpCoord" type="text">
+              <label for="dpJust">Justificación <small>(obligatoria si el concepto difiere del recomendado)</small></label>
+              <textarea id="dpJust" rows="3"></textarea>
+            </div>
+            <div class="dp-reject" hidden>
+              <label for="dpComment">Comentario del rechazo *</label>
+              <textarea id="dpComment" rows="5" placeholder="Qué debe ajustar el analista"></textarea>
+              <small>Las anotaciones por sección se agregan aquí.</small>
+            </div>
+            <button type="button" class="btn success dp-confirm" id="dpConfirm">Aprobar acta</button>
+            <p class="dp-note" id="dpNote"></p>
+          </div>
+        </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>1.10.0</span></strong> · Gerencia de Tecnología · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.0.0</span></strong> · Gerencia de Tecnología · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
+      <datalist id="dlEquipos"></datalist>
+      <datalist id="dlAmbientes"></datalist>
     </main>
   </div>
 
@@ -399,6 +446,7 @@
           <p>Revisa el documento antes de generar el archivo final.</p>
         </div>
         <div class="pdf-preview-actions">
+          <label class="pdf-option"><input type="checkbox" id="pdfIncludeHistory" checked> Incluir historial de aprobación</label>
           <button type="button" class="btn ghost" id="btnCancelPdf">Cancelar</button>
           <button type="button" class="btn primary" id="btnConfirmPdf">Descargar PDF</button>
         </div>
@@ -411,7 +459,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>1.10.0</span></span>
+      <span>Certificación de software QA · Gerencia de Tecnología · versión <span data-app-version>2.0.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

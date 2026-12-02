@@ -5,14 +5,100 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "2.0.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
-const users = [
-  { id: "admin", label: "Administrador", role: "administrador" },
-  { id: "analista", label: "Analista de calidad", role: "analista" },
-  { id: "coordinador", label: "Coordinador", role: "coordinador" }
+// Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
+const DEFAULT_USERS = [
+  { id: "admin", label: "Administrador", role: "administrador", team: "", email: "", active: true },
+  { id: "analista", label: "Analista de calidad", role: "analista", team: "", email: "", active: true },
+  { id: "coordinador", label: "Coordinador", role: "coordinador", team: "", email: "", active: true }
 ];
+const ROLE_NAMES = { analista: "Analista de calidad", coordinador: "Coordinador", administrador: "Administrador" };
+const USERS_KEY = "certqa-usuarios-v1";
+const PARAMS_KEY = "certqa-parametros-v1";
+const CATALOGS_KEY = "certqa-catalogos-v1";
+const AUDIT_KEY = "certqa-auditoria-v1";
+
+function readCache(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Lista viva de usuarios: se lee de la cache local y se actualiza desde el servidor cuando hay API. */
+const users = [];
+function setUsers(list) {
+  const clean = (Array.isArray(list) && list.length ? list : DEFAULT_USERS)
+    .filter((user) => user && user.id && user.role)
+    .map((user) => ({ team: "", email: "", ...user, active: user.active !== false }));
+  users.splice(0, users.length, ...clean);
+  return users;
+}
+setUsers(readCache(USERS_KEY, DEFAULT_USERS));
+
+function activeUsers() {
+  return users.filter((user) => user.active);
+}
+
+/* Parametros del concepto (pagina Parametros). Los valores de fabrica son las reglas de la 1.9.0. */
+const TEST_TYPE_NAMES = [
+  "Funcionales", "Regresivas", "End to end", "UAT y aceptación", "Automatización",
+  "No funcionales - Rendimiento", "No funcionales - Seguridad", "No funcionales - Compatibilidad"
+];
+const DEFAULT_PARAMS = {
+  version: 1,
+  coverage: 100,
+  minCycles: 1,
+  maxCritical: 0,
+  maxHigh: 0,
+  requiredTypes: [0, 1, 2],
+  publishedAt: "",
+  publishedBy: "Valores de fábrica",
+  history: []
+};
+function normalizeParams(params) {
+  const p = { ...DEFAULT_PARAMS, ...(params || {}) };
+  const clamp = (value, min, max, fallback) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.min(max, Math.max(min, Math.round(number))) : fallback;
+  };
+  return {
+    ...p,
+    version: clamp(p.version, 1, 100000, 1),
+    coverage: clamp(p.coverage, 0, 100, 100),
+    minCycles: clamp(p.minCycles, 0, 50, 1),
+    maxCritical: clamp(p.maxCritical, 0, 50, 0),
+    maxHigh: clamp(p.maxHigh, 0, 50, 0),
+    requiredTypes: (Array.isArray(p.requiredTypes) ? p.requiredTypes : DEFAULT_PARAMS.requiredTypes)
+      .map(Number).filter((index) => index >= 0 && index < TEST_TYPE_NAMES.length),
+    history: Array.isArray(p.history) ? p.history : []
+  };
+}
+let conceptParams = normalizeParams(readCache(PARAMS_KEY, DEFAULT_PARAMS));
+
+/* Catalogos (pagina Catalogos): listas sugeridas en el acta. */
+const DEFAULT_CATALOGS = {
+  equipos: [],
+  ambientes: [
+    { name: "QA", active: true },
+    { name: "Staging", active: true },
+    { name: "UAT", active: true }
+  ]
+};
+function normalizeCatalogs(value) {
+  const out = {};
+  Object.keys(DEFAULT_CATALOGS).forEach((key) => {
+    const list = Array.isArray(value?.[key]) ? value[key] : DEFAULT_CATALOGS[key];
+    out[key] = list.filter((item) => item && String(item.name || "").trim())
+      .map((item) => ({ name: String(item.name).trim().slice(0, 120), active: item.active !== false }));
+  });
+  return out;
+}
+let catalogs = normalizeCatalogs(readCache(CATALOGS_KEY, DEFAULT_CATALOGS));
 
 
 function escapeHtml(value) {
@@ -78,8 +164,8 @@ function bucketKey(date, period) {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
-function summarizeStats(period = "month") {
-  const records = statsRecords();
+function summarizeStats(period = "month", team = "") {
+  const records = statsRecords().filter((record) => !team || (record.team || "Sin equipo") === team);
   const buckets = new Map();
   const severityTotals = severity.map((label) => ({ severity: label, found: 0, closed: 0, reopened: 0, open: 0, accepted: 0 }));
   records.forEach((record) => {
@@ -144,8 +230,13 @@ const PAGES = {
   acta: "app.html",
   actas: "actas.html",
   estadisticas: "estadisticas.html",
-  manual: "manual.html"
+  manual: "manual.html",
+  usuarios: "usuarios.html",
+  parametros: "parametros.html",
+  catalogos: "catalogos.html",
+  auditoria: "auditoria.html"
 };
+const ADMIN_NAV = ["usuarios", "parametros", "catalogos", "auditoria"];
 const REVIEWER_ROLES = ["administrador", "coordinador"];
 
 function isReviewer(role) {
@@ -161,7 +252,7 @@ function readSession() {
   let session = null;
   try { session = JSON.parse(sessionStorage.getItem(sessionStorageKey) || "null"); } catch { session = null; }
   if (!session) return null;
-  const user = users.find((item) => item.id === session.id);
+  const user = users.find((item) => item.id === session.id && item.active);
   if (!user || Date.now() - Number(session.lastActivity || 0) > SESSION_TIMEOUT_MS) {
     sessionStorage.removeItem(sessionStorageKey);
     return null;
@@ -193,6 +284,11 @@ function renderSiteNav() {
   const user = readSession();
   const statsLink = $("[data-nav='estadisticas']", nav);
   if (statsLink) statsLink.hidden = !(user && roleCanViewStats(user.role));
+  ensureAdminLinks(nav);
+  ADMIN_NAV.forEach((key) => {
+    const link = $(`[data-nav='${key}']`, nav);
+    if (link) link.hidden = !(user && user.role === "administrador");
+  });
   const userChip = $("#navUser", nav);
   const loginLink = $("#navLogin", nav);
   const logoutButton = $("#navLogout", nav);
@@ -205,10 +301,27 @@ function renderSiteNav() {
   renderBell(user);
 }
 
+/** Las paginas de administracion se agregan al menu (ocultas salvo para el Administrador). */
+function ensureAdminLinks(nav) {
+  const links = $(".site-links", nav);
+  if (!links || $("[data-nav='usuarios']", links)) return;
+  const labels = { usuarios: "Usuarios", parametros: "Parámetros", catalogos: "Catálogos", auditoria: "Auditoría" };
+  const manual = $("[data-nav='manual']", links);
+  ADMIN_NAV.forEach((key) => {
+    const link = document.createElement("a");
+    link.dataset.nav = key;
+    link.href = PAGES[key];
+    link.textContent = labels[key];
+    link.hidden = true;
+    links.insertBefore(link, manual);
+  });
+}
+
 function initSiteNav(options = {}) {
   siteNavOptions = options;
   const nav = $("#siteNav");
   if (!nav) return;
+  ensureAdminLinks(nav);
   $$("[data-nav]", nav).forEach((link) => {
     if (link.dataset.nav === options.page) link.setAttribute("aria-current", "page");
   });
@@ -299,7 +412,37 @@ const LocalStore = {
   async pullStats() {
     return statsRecords();
   },
-  async pushStat() {}
+  async pushStat() {},
+  async listUsers() {
+    return readCache(USERS_KEY, DEFAULT_USERS);
+  },
+  async saveUsers(list) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(list));
+    return list;
+  },
+  async getParams() {
+    return readCache(PARAMS_KEY, DEFAULT_PARAMS);
+  },
+  async saveParams(params) {
+    localStorage.setItem(PARAMS_KEY, JSON.stringify(params));
+    return params;
+  },
+  async getCatalogs() {
+    return readCache(CATALOGS_KEY, DEFAULT_CATALOGS);
+  },
+  async saveCatalogs(value) {
+    localStorage.setItem(CATALOGS_KEY, JSON.stringify(value));
+    return value;
+  },
+  async listAudit() {
+    const list = readCache(AUDIT_KEY, []);
+    return Array.isArray(list) ? list : [];
+  },
+  async addAudit(entry) {
+    const list = await this.listAudit();
+    list.push(entry);
+    localStorage.setItem(AUDIT_KEY, JSON.stringify(list.slice(-2000)));
+  }
 };
 
 function apiHeaders() {
@@ -326,7 +469,15 @@ const ApiStore = {
     saveStatsRecords(records);
     return records;
   },
-  pushStat: (record) => api(`estadisticas/${encodeURIComponent(record.id)}`, { method: "PUT", body: JSON.stringify(record) })
+  pushStat: (record) => api(`estadisticas/${encodeURIComponent(record.id)}`, { method: "PUT", body: JSON.stringify(record) }),
+  listUsers: () => api("usuarios"),
+  saveUsers: (list) => api("usuarios", { method: "PUT", body: JSON.stringify(list) }),
+  getParams: () => api("parametros"),
+  saveParams: (params) => api("parametros", { method: "PUT", body: JSON.stringify(params) }),
+  getCatalogs: () => api("catalogos"),
+  saveCatalogs: (value) => api("catalogos", { method: "PUT", body: JSON.stringify(value) }),
+  listAudit: () => api("auditoria"),
+  addAudit: (entry) => api("auditoria", { method: "POST", body: JSON.stringify(entry) })
 };
 
 let Store = LocalStore;
@@ -345,8 +496,74 @@ const storeReady = (async () => {
     Store = LocalStore;
   }
   document.documentElement.dataset.storeMode = Store.mode;
+  await refreshSharedData();
   return Store;
 })();
+
+/** En modo servidor trae usuarios, parametros y catalogos compartidos y los deja en la cache local. */
+async function refreshSharedData() {
+  if (Store.mode !== "servidor") return;
+  try {
+    const [list, params, cats] = await Promise.all([Store.listUsers(), Store.getParams(), Store.getCatalogs()]);
+    if (Array.isArray(list) && list.length) {
+      setUsers(list);
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+    if (params && typeof params === "object") {
+      conceptParams = normalizeParams(params);
+      localStorage.setItem(PARAMS_KEY, JSON.stringify(conceptParams));
+    }
+    if (cats && typeof cats === "object") {
+      catalogs = normalizeCatalogs(cats);
+      localStorage.setItem(CATALOGS_KEY, JSON.stringify(catalogs));
+    }
+  } catch (error) {
+    console.warn("No se pudieron traer los datos compartidos", error);
+  }
+}
+
+/* ---------- Auditoria: registro de acciones (no se edita ni se borra) ---------- */
+async function audit(action, target = "", detail = "", kind = "actas") {
+  const user = readSession();
+  try {
+    await storeReady;
+    await Store.addAudit({
+      id: `A-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      at: new Date().toISOString(),
+      userId: user?.id || "",
+      user: user?.label || "",
+      role: user?.role || "",
+      action: String(action).slice(0, 80),
+      target: String(target || "").slice(0, 200),
+      detail: String(detail || "").slice(0, 500),
+      kind
+    });
+  } catch (error) {
+    console.warn("No se pudo registrar la auditoria", error);
+  }
+}
+
+/** Portero de las paginas de administracion: solo el Administrador. */
+function guardAdminPage({ gate = "#adminGate", content = "#adminContent", next = "" } = {}) {
+  const user = readSession();
+  const ok = Boolean(user && user.role === "administrador");
+  $(content).hidden = !ok;
+  $(gate).hidden = ok;
+  if (!ok) {
+    $(`${gate} h1`).textContent = user ? "Tu rol no tiene acceso a esta página" : "Ingresa como Administrador";
+    $(`${gate} p`).textContent = user
+      ? `Ingresaste como ${user.label}. La administración es solo para el Administrador.`
+      : "Esta sección está disponible solo para el Administrador.";
+    const action = $(`${gate} a`);
+    action.textContent = user ? "Ir a las actas" : "Ingresar";
+    action.href = user ? PAGES.actas : `${PAGES.acta}?next=${next}`;
+  }
+  return ok;
+}
+
+function downloadText(text, filename, type = "text/csv;charset=utf-8") {
+  downloadBlob(new Blob(["\ufeff", text], { type }), filename);
+}
 
 /* ---------- Notificaciones ---------- */
 function notificationIsFor(item, user) {

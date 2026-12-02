@@ -5,7 +5,7 @@ corre tests/e2e/test_app.py contra http://localhost:<puerto> y detiene el servid
 
 Uso: python3 tests/e2e/server_mode.py
 """
-import os, socket, subprocess, sys, tempfile, time, urllib.request
+import os, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,11 +29,32 @@ try:
             time.sleep(0.2)
     else:
         sys.exit("El servidor no respondio en /api/health")
+    # API de administracion: solo el Administrador cambia usuarios/parametros/catalogos y lee la auditoria.
+    import json
+    def call(method, path, body=None, user=""):
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/{path}", method=method,
+                                     data=json.dumps(body).encode() if body is not None else None,
+                                     headers={"Content-Type": "application/json", "X-User": user})
+        try:
+            with urllib.request.urlopen(req, timeout=3) as response:
+                return response.status
+        except urllib.error.HTTPError as error:
+            return error.code
+    api_checks = {
+        "analista no puede cambiar usuarios (403)": call("PUT", "usuarios", [{"id": "x", "label": "X", "role": "analista"}], "analista") == 403,
+        "analista no puede leer la auditoria (403)": call("GET", "auditoria", None, "analista") == 403,
+        "no se puede dejar sin Administrador activo (400)": call("PUT", "usuarios", [{"id": "admin", "label": "A", "role": "analista"}], "admin") == 400,
+        "analista no puede publicar parametros (403)": call("PUT", "parametros", {"version": 9}, "analista") == 403,
+    }
+    for name, ok in api_checks.items():
+        print(("OK " if ok else "FALLA ") + "API: " + name)
     code = subprocess.call([sys.executable, str(ROOT / "tests" / "e2e" / "test_app.py"), f"http://localhost:{port}"])
+    if not all(api_checks.values()):
+        code = 1
     stored = sorted(os.listdir(data_dir))
     print(f"Datos guardados por el servidor: {', '.join(stored) or 'ninguno'}")
-    if code == 0 and not {"actas.json", "notificaciones.json", "estadisticas.json"} <= set(stored):
-        print("FALLA el servidor no guardo actas, notificaciones y estadisticas")
+    if code == 0 and not {"actas.json", "notificaciones.json", "estadisticas.json", "usuarios.json", "parametros.json", "catalogos.json", "auditoria.json"} <= set(stored):
+        print("FALLA el servidor no guardo actas, notificaciones, estadisticas, usuarios, parametros, catalogos y auditoria")
         code = 1
     sys.exit(code)
 finally:
