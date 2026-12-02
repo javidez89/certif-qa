@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.0] - 2026-12-02
+### Marca neutra
+- Se retiran el logo y los colores de Credibanco. El portal usa una **marca propia**: un icono de escudo con check (`src/assets/img/logo.svg`, también como favicon) y la paleta **grafito + índigo** (barra #1F2937, acción #4F46E5, acento #A5B4FC, fondo #F5F6FA). Los grises dejan de ser azulados. Los colores de estado (verde, ámbar y rojo) no cambian.
+- Se elimina `assets/img/logo.png`; el CI verifica ahora `logo.svg`.
+
 ## [2.1.0] - 2026-12-01
 Ajustes de la revisión página por página y rol por rol contra el diseño UX/UI v2.
 - **Acta por secciones:** el acta se diligencia una sección a la vez (como en el diseño), con el panel **Avance del acta** y botones de sección anterior y siguiente. La revisión del Coordinador muestra todas las secciones juntas, y el PDF y la impresión incluyen siempre las 9.
