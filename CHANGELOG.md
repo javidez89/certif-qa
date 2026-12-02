@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0] - 2026-12-01
+Ajustes de la revisión página por página y rol por rol contra el diseño UX/UI v2.
+- **Acta por secciones:** el acta se diligencia una sección a la vez (como en el diseño), con el panel **Avance del acta** y botones de sección anterior y siguiente. La revisión del Coordinador muestra todas las secciones juntas, y el PDF y la impresión incluyen siempre las 9.
+- **Inicio:** al ingresar se llega a la bandeja de actas (contadores, avisos y notificaciones) y no directo a un acta vacía. Si el enlace pide un acta o una página, se abre esa.
+- **Barra:** avatar con iniciales, nombre y rol.
+- **Encabezado del acta:** bloque compacto en azul oscuro, sin foto de fondo.
+- 4 pruebas e2e nuevas (87 en total).
+
 ## [2.0.0] - 2026-12-01
 Completa la integración del documento de UX/UI v2 (fases 2 y 3).
 

@@ -5,7 +5,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.1.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 // Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
@@ -39,6 +39,14 @@ function setUsers(list) {
   return users;
 }
 setUsers(readCache(USERS_KEY, DEFAULT_USERS));
+
+/** Iniciales para el avatar: "Javier Chilatra" -> JC, "Administrador" -> AD. */
+function initialsOf(label = "") {
+  const all = String(label).trim().split(/\s+/).filter(Boolean);
+  const words = all.filter((word) => word.length > 2).length ? all.filter((word) => word.length > 2) : all;
+  if (!words.length) return "";
+  return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
+}
 
 function activeUsers() {
   return users.filter((user) => user.active);
@@ -294,7 +302,11 @@ function renderSiteNav() {
   const logoutButton = $("#navLogout", nav);
   if (userChip) {
     userChip.hidden = !user;
-    userChip.textContent = user ? user.label : "";
+    // Avatar con iniciales, nombre y rol (diseño UX/UI v2).
+    const initials = user ? initialsOf(user.label) : "";
+    userChip.innerHTML = user
+      ? `<span class="nav-avatar ${escapeHtml(user.role)}" aria-hidden="true">${escapeHtml(initials)}</span><span class="nav-who"><strong>${escapeHtml(user.label)}</strong>${(ROLE_NAMES[user.role] || user.role) === user.label ? "" : `<small>${escapeHtml(ROLE_NAMES[user.role] || user.role)}</small>`}</span>`
+      : "";
   }
   if (loginLink) loginLink.hidden = Boolean(user) || document.body.dataset.page === "acta";
   if (logoutButton) logoutButton.hidden = !user;

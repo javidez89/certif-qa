@@ -421,10 +421,32 @@ tr.inactive td { opacity: .55; }
   .review-route, .decision-panel, .history-card, .annotation, .annotate-btn, .activity { display: none !important; }
 }
 
+/* ---------- Barra: avatar con iniciales, nombre y rol ---------- */
+.nav-user { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; font-weight: 600; }
+.nav-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--navy); background: #C9D6E3; }
+.nav-avatar.analista { background: var(--cyan); }
+.nav-avatar.coordinador { background: #FFB600; }
+.nav-who { display: grid; line-height: 1.2; }
+.nav-who strong { font-size: 13.5px; color: #fff; }
+.nav-who small { font-size: 11.5px; color: #A9BCCF; font-weight: 500; }
+
+/* ---------- Encabezado del acta: bloque sólido y compacto (sin foto) ---------- */
+.certificate .hero { background: var(--navy); padding: 22px 24px; }
+.certificate .hero h2 { font-family: var(--font-head); }
+
+/* ---------- Acta por secciones ---------- */
+.content > section.step-hidden { display: none; }
+.step-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.step-nav[hidden] { display: none; }
+.step-nav span { color: #5B6B7E; font-size: 13px; }
+.step-nav #stepPrev[hidden] + span { margin-right: auto; }
+.section-link { cursor: pointer; }
+
 /* El PDF se arma con un clon del formulario: sin columna de navegación. */
 .pdf-document .editor-layout { display: block; }
 
 @media print {
+  .content > section.step-hidden { display: block !important; }
   .section-nav, .send-panel, .inbox-counters, .attention { display: none !important; }
   .editor-layout { display: block; }
   body { background: #fff; }

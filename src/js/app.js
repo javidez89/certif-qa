@@ -111,7 +111,7 @@ function fillLoginUsers() {
   if (!cards) return;
   cards.innerHTML = list.map((user) => {
     const card = ROLE_CARDS[user.role] || { icon: "", text: "" };
-    const initials = user.label.split(/\s+/).map((word) => word[0] || "").join("").slice(0, 2).toUpperCase();
+    const initials = initialsOf(user.label);
     const roleName = ROLE_NAMES[user.role] || user.role;
     return `<button type="button" class="role-card" role="radio" aria-checked="false" data-user="${escapeHtml(user.id)}">
       <span class="role-icon" aria-hidden="true">${escapeHtml(initials || card.icon)}</span>
@@ -171,6 +171,11 @@ function login() {
   const next = safeNextPage(new URLSearchParams(window.location.search).get("next"));
   if (next && next !== PAGES.acta) {
     window.location.href = next;
+    return;
+  }
+  // Diseño UX/UI v2: Ingreso -> Inicio (bandeja con contadores y avisos). Si se pidió un acta, se abre directo.
+  if (!next && !new URLSearchParams(window.location.search).get("acta")) {
+    window.location.href = PAGES.actas;
     return;
   }
   openInitialActa();
@@ -318,8 +323,7 @@ function validateRequiredFields({ show = false, focus = true } = {}) {
   const missing = collectMissingFields();
   if (show) missing.forEach(({ control, message }) => markRequired(control, message));
   if (show && focus && missing.length) {
-    missing[0].control.scrollIntoView({ behavior: "smooth", block: "center" });
-    missing[0].control.focus({ preventScroll: true });
+    goToControl(missing[0].control);
   }
   return missing.length === 0;
 }
@@ -342,14 +346,65 @@ function buildSectionNav() {
       <span><strong>${escapeHtml(text)}</strong><small>Sin iniciar</small></span>
     </a>`;
   }).join("");
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver((entries) => {
-      entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
-        $$(".section-link").forEach((link) => link.classList.toggle("current", link.dataset.section === entry.target.id));
-      });
-    }, { rootMargin: "-35% 0px -55% 0px" });
-    $$(".content > section").forEach((section) => observer.observe(section));
+  links.addEventListener("click", (event) => {
+    const link = event.target.closest(".section-link");
+    if (!link) return;
+    event.preventDefault();
+    showStep(link.dataset.section, { scroll: true });
+  });
+  showStep(currentStep);
+}
+
+/* ---------- Acta por secciones (una a la vez, como en el diseño UX/UI v2) ---------- */
+// En revisión se muestran todas las secciones juntas (lectura completa); al diligenciar, una por una.
+let currentStep = "general";
+
+function stepSections() {
+  return $$(".content > section");
+}
+
+function stepMode() {
+  return !inReviewMode();
+}
+
+function showStep(id, { scroll = false } = {}) {
+  const sections = stepSections();
+  if (!sections.length) return;
+  if (!sections.some((section) => section.id === id)) id = sections[0].id;
+  currentStep = id;
+  const steps = stepMode();
+  document.body.classList.toggle("acta-steps", steps);
+  sections.forEach((section) => section.classList.toggle("step-hidden", steps && section.id !== id));
+  $$(".section-link").forEach((link) => {
+    const on = link.dataset.section === id;
+    link.classList.toggle("current", on);
+    if (on) link.setAttribute("aria-current", "step");
+    else link.removeAttribute("aria-current");
+  });
+  const index = sections.findIndex((section) => section.id === id);
+  const bar = $("#stepNav");
+  if (bar) {
+    bar.hidden = !steps;
+    const prev = sections[index - 1];
+    const next = sections[index + 1];
+    $("#stepPrev").hidden = !prev;
+    $("#stepNext").hidden = !next;
+    if (prev) { $("#stepPrev").dataset.step = prev.id; $("#stepPrev").textContent = `← ${sectionTitle(prev).num}. ${sectionTitle(prev).text}`; }
+    if (next) { $("#stepNext").dataset.step = next.id; $("#stepNext").textContent = `${sectionTitle(next).num}. ${sectionTitle(next).text} →`; }
+    $("#stepCount").textContent = `Sección ${index + 1} de ${sections.length}`;
   }
+  if (scroll && steps) {
+    const target = $(".editor-layout");
+    if (target && target.getBoundingClientRect().top < 0) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+/** Lleva a un campo: si está en otra sección, primero abre esa sección. */
+function goToControl(control) {
+  const section = control.closest(".content > section");
+  if (section && stepMode()) showStep(section.id);
+  control.scrollIntoView({ behavior: "smooth", block: "center" });
+  control.focus({ preventScroll: true });
 }
 
 function updateSectionNav() {
@@ -407,8 +462,7 @@ function openSendModal(missing) {
     if (!button) return;
     const { control } = missing[Number(button.dataset.pending)];
     closeSendModal();
-    control.scrollIntoView({ behavior: "smooth", block: "center" });
-    control.focus({ preventScroll: true });
+    goToControl(control);
   };
   $("#sendModal").hidden = false;
   $(".pending-item", list)?.focus();
@@ -561,6 +615,7 @@ function makeExportClone() {
   stampSelectValues();
   const clone = $("#qaForm").cloneNode(true);
   clone.classList.add("pdf-document");
+  $$(".step-hidden", clone).forEach((section) => section.classList.remove("step-hidden"));
   if ($("#pdfIncludeHistory")?.checked && (currentActa?.history || []).length) {
     const rows = historyEntries().map((item) => `<tr><td>${escapeHtml(formatWhen(item.at))}</td><td>${escapeHtml(HISTORY_LABELS[item.action] || item.action)}</td><td>${escapeHtml(item.by || "")}</td><td>${escapeHtml(item.comment || "")}</td></tr>`).join("");
     const content = $(".content", clone);
@@ -1128,6 +1183,7 @@ function applyReviewMode() {
   }
   renderAnnotationButtons(review);
   renderReviewRoute(review);
+  showStep(currentStep);
   syncDecisionPanel();
 }
 
@@ -1507,6 +1563,7 @@ function clearForm() {
   if (autosaveKey()) localStorage.removeItem(autosaveKey());
   currentActa = newActaMeta();
   history.replaceState(null, "", PAGES.acta);
+  currentStep = "general";
   applyRolePermissions();
 }
 
@@ -1558,6 +1615,10 @@ $("#roleCards")?.addEventListener("dblclick", (event) => {
 });
 $("#loginUser").addEventListener("change", syncRoleCards);
 $("#btnCloseSend").addEventListener("click", closeSendModal);
+$("#stepNav").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-step]");
+  if (button) showStep(button.dataset.step, { scroll: true });
+});
 $("#btnCorrect").addEventListener("click", () => {
   correcting = !correcting;
   applyReviewMode();

@@ -70,6 +70,11 @@ async def main():
         check("ingreso sin campo de clave", not has_password)
         await page.select_option("#loginUser", "admin")
         await page.click("#btnLogin")
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(400)
+        check("login lleva al Inicio (bandeja de actas)", page.url.endswith("actas.html") and await page.is_visible("#inboxCounters"), page.url)
+        avatar = await page.text_content("#navUser")
+        check("barra: avatar con nombre y rol", "AD" in avatar and "Administrador" in avatar, avatar)
+        await page.goto(URL); await page.wait_for_timeout(400)
         check("login admin solo con el usuario", await page.is_hidden("#authScreen"))
         role = await page.evaluate("document.body.dataset.role")
         check("el rol elegido define permisos", role == "administrador", role)
@@ -91,6 +96,7 @@ async def main():
         check("listas muestran Sí con tilde (valor interno sin tilde)", sel == "Sí", sel)
 
         # Requisito sin casos -> GO CONDICIONADO
+        await page.evaluate("showStep('trazabilidad')")
         await page.click("#addRequirement")
         await page.evaluate("""() => { const rows = document.querySelectorAll('#requirementsTable tbody tr');
           rows[1].querySelector("[name^='req_id_']").value='REQ-2'; document.dispatchEvent(new Event('input')); }""")
@@ -136,12 +142,15 @@ async def main():
         t = await page.text_content("#feedbackTitle")
         check("Aprobar sin concepto emitido ni coordinador queda bloqueado", t == "Faltan campos obligatorios", t)
         await page.click("#feedbackClose")
+        await page.evaluate("showStep('general')")
         await page.select_option("#conceptoEmitido", "GO")
         await page.fill("[name='aprobador_coordinador']", "Coord")
         await page.dispatch_event("[name='aprobador_coordinador']", "input")
 
         # Agregar bug aceptado y luego requisito (caso que antes perdia datos)
+        await page.evaluate("showStep('riesgos')")
         await page.click("#addRisk")
+        await page.evaluate("showStep('trazabilidad')")
         await page.click("#addRequirement")
         await page.evaluate("""() => {
           const risks = document.querySelectorAll('#risksTable tbody tr'); risks[1].querySelector("[name^='risk_id_']").value='R-3';
@@ -188,6 +197,7 @@ async def main():
         await page.click("#btnClear")
         n = await page.evaluate("document.querySelectorAll('#requirementsTable tbody tr').length + '/' + document.querySelectorAll('#risksTable tbody tr').length + '/' + document.querySelector('[name=release]').value")
         check("Nueva acta deja el formulario vacio", n == "1/1/", n)
+        await page.evaluate("showStep('general')")
         await page.fill("[name='release']", "R borrador sin guardar")
         await page.dispatch_event("[name='release']", "input")
         await page.wait_for_timeout(1800)
@@ -235,7 +245,8 @@ async def main():
                 await page.click("#navLogout"); await page.wait_for_timeout(200)
             await page.select_option("#loginUser", user)
             await page.click("#btnLogin")
-            await page.wait_for_timeout(600)
+            await page.wait_for_load_state("load"); await page.wait_for_timeout(300)
+            await page.goto(URL); await page.wait_for_timeout(600)
             if await page.is_visible("#feedbackClose"):
                 await page.click("#feedbackClose")
 
@@ -246,6 +257,13 @@ async def main():
         await fill_valid(page)
         n_links = await page.evaluate("document.querySelectorAll('#sectionLinks .section-link').length")
         check("editor: panel de avance con las 9 secciones", n_links == 9, str(n_links))
+        vis = await page.evaluate("[...document.querySelectorAll('.content > section')].filter((x) => x.offsetParent !== null).map((x) => x.id).join(',')")
+        check("acta por secciones: se ve una sola seccion a la vez", vis == "general", vis)
+        await page.click("#stepNext")
+        await page.click(".section-link[data-section='evidencias']")
+        vis = await page.evaluate("[...document.querySelectorAll('.content > section')].filter((x) => x.offsetParent !== null).map((x) => x.id).join(',')")
+        check("acta por secciones: Siguiente y el menu cambian de seccion", vis == "evidencias", vis)
+        await page.evaluate("showStep('general')")
         await page.fill("[name='release']", "")
         await page.dispatch_event("[name='release']", "input")
         await page.click("#btnSubmit")
@@ -256,6 +274,7 @@ async def main():
         await page.click("#pendingList .pending-item")
         focus = await page.evaluate("[document.getElementById('sendModal').hidden, document.activeElement.name].join('|')")
         check("Ir lleva al campo pendiente", focus == "true|release", focus)
+        await page.evaluate("showStep('general')")
         await page.fill("[name='release']", "R Flujo 1")
         await page.dispatch_event("[name='release']", "input")
         b = await buttons()
@@ -367,7 +386,8 @@ async def main():
         # Analista: ingresa con Enter y no tiene permisos de aprobacion ni estadisticas
         await page.select_option("#loginUser", "analista")
         await page.press("#loginUser", "Enter")
-        await page.wait_for_timeout(300)
+        await page.wait_for_load_state("load"); await page.wait_for_timeout(300)
+        await page.goto(URL); await page.wait_for_timeout(400)
         perms = await page.evaluate("""() => ({ ok: document.querySelector('#authScreen').hidden,
           stats: document.querySelector("#siteNav [data-nav='estadisticas']").hidden, concept: document.querySelector('#conceptoEmitido').disabled })""")
         check("analista ingresa con Enter y sin permisos de aprobacion", perms["ok"] and perms["stats"] and perms["concept"], json.dumps(perms))
@@ -440,6 +460,7 @@ async def main():
         if await site.is_visible("#feedbackClose"): await site.click("#feedbackClose")
         await site.click("#btnClear"); await site.wait_for_timeout(400)
         await fill_valid(site)
+        await site.evaluate("showStep('defectos')")
         await site.fill("[name='def_found_1']", "1"); await site.dispatch_event("[name='def_found_1']", "input")
         d = await site.text_content("#decision")
         dl = await site.evaluate("[...document.querySelectorAll('#dlEquipos option')].map((o) => o.value).join(',')")
