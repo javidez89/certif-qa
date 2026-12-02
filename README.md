@@ -1,6 +1,6 @@
 # Certificación de software QA
 
-Acta de certificación de software de la **Gerencia de Tecnología**. Formaliza el cierre de pruebas de un release (cobertura, defectos, riesgo residual y aprobaciones) y calcula automáticamente el concepto **GO / GO CONDICIONADO / NO GO**.
+**Plataforma estándar de QA** para el acta de certificación de software, aplicable a cualquier equipo u organización. Formaliza el cierre de pruebas de un release (cobertura, defectos, riesgo residual y aprobaciones) y calcula automáticamente el concepto **GO / GO CONDICIONADO / NO GO**.
 
 Incluye un **flujo de aprobación**: el analista envía el acta a revisión, el Coordinador o el Administrador la revisa, la aprueba o la rechaza con comentario, y el analista recibe la notificación. El PDF del analista se habilita cuando su acta está aprobada.
 

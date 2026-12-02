@@ -4,6 +4,7 @@
 ### Marca neutra
 - Se retiran el logo y los colores de Credibanco. El portal usa una **marca propia**: un icono de escudo con check (`src/assets/img/logo.svg`, también como favicon) y la paleta **grafito + índigo** (barra #1F2937, acción #4F46E5, acento #A5B4FC, fondo #F5F6FA). Los grises dejan de ser azulados. Los colores de estado (verde, ámbar y rojo) no cambian.
 - Se elimina `assets/img/logo.png`; el CI verifica ahora `logo.svg`.
+- **Plataforma estándar de QA:** se retiran las referencias a la Gerencia de Tecnología (menú, pie, portada, título, encabezado del acta y del PDF, README, Dockerfile y etiqueta de OpenShift). Las claves internas de almacenamiento no cambian, para no perder los datos guardados.
 
 ## [2.1.0] - 2026-12-01
 Ajustes de la revisión página por página y rol por rol contra el diseño UX/UI v2.
