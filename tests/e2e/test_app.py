@@ -154,6 +154,14 @@ async def main():
         nb = await page.evaluate("[document.querySelector('[name=\"sin_bugs_aceptados\"]').value, getComputedStyle(document.querySelector('#risksTable').closest('.table-wrap')).display].join('|')")
         check("punto 7: al desmarcar vuelve la tabla", nb == "|block", nb)
 
+        # Punto 9: justificacion opcional y declaracion final de Calidad segun el concepto
+        st = await page.evaluate("[document.getElementById('certStatement').dataset.concept, document.getElementById('certStatementText').textContent].join('|')")
+        check("punto 9: declaración de Calidad con concepto GO", st.startswith("go|Dados los resultados de las pruebas ejecutadas") and "a conformidad" in st, st[:120])
+        await page.evaluate("""() => { document.querySelector('#conceptoEmitido').value='NO GO'; document.dispatchEvent(new Event('change')); }""")
+        st = await page.evaluate("[document.getElementById('certStatement').dataset.concept, document.getElementById('certStatementText').textContent].join('|')")
+        check("punto 9: la declaración se ajusta al concepto emitido", st.startswith("nogo|") and "no certifica" in st, st[:120])
+        await page.evaluate("""() => { document.querySelector('#conceptoEmitido').value=''; document.dispatchEvent(new Event('change')); }""")
+
         # Punto 8: sin Reporte de defectos Jira y Documentacion opcional
         ev = await page.evaluate("[...document.querySelectorAll('#evidenceTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
         check("punto 8: sin Reporte de defectos Jira", "Reporte de defectos" not in ev and ev.count("|") == 4, ev)

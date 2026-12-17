@@ -567,3 +567,18 @@ small.block { display: block; color: #6B7280; }
 .pdf-document .fourd-resp { background: none; border: 0; padding: 0; }
 .no-bugs-check small { font-weight: 400; }
 .no-bugs-check strong { font-weight: 700; }
+
+/* 2.5.0 · Punto 9: declaracion final de Calidad */
+.optional-tag { font-weight: 400; color: #6B7280; }
+.cert-statement {
+  --c: #17855D; --soft: #E3F4EC;
+  margin-top: 18px; display: flex; gap: 14px; align-items: flex-start;
+  padding: 16px 18px; border-radius: 14px; background: var(--soft); border-left: 5px solid var(--c);
+}
+.cert-statement[data-concept="conditional"] { --c: #A96600; --soft: #FFF1D6; }
+.cert-statement[data-concept="nogo"] { --c: #B42318; --soft: #FDECEA; }
+.cert-statement-badge { width: 40px; height: 40px; border-radius: 12px; background: var(--c); display: grid; place-items: center; flex: none; }
+.cert-statement-badge svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cert-statement strong { color: var(--c); font-size: 14px; letter-spacing: .02em; text-transform: uppercase; }
+.cert-statement p { margin: 4px 0 0; color: #111827; font-size: 15px; line-height: 1.55; }
+.pdf-document .cert-statement { break-inside: avoid; }

@@ -299,15 +299,12 @@ function collectMissingFields() {
   });
   // El detalle de cada tipo (plataformas, fecha/aprobador, cuales no funcionales) es opcional.
 
-  // Un acta Aprobada o Cerrada exige concepto emitido, aprobador y justificacion si se aparta del recomendado.
+  // Un acta Aprobada o Cerrada exige concepto emitido y aprobador. La justificacion es opcional (2.5.0).
   const documentStatus = $("[name='estado_documento']")?.value || "";
   if (["Aprobado", "Cerrado"].includes(documentStatus)) {
     const concept = $("#conceptoEmitido");
     requireControl(concept, "Concepto emitido obligatorio para aprobar");
     requireControl($("[name='aprobador_coordinador']"), "El aprobador es obligatorio para aprobar");
-    if (concept?.value && concept.value !== $("#decision").textContent.trim()) {
-      requireControl($("[name='justificacion']"), "Justifica por que el concepto emitido difiere del recomendado");
-    }
   }
 
   return missing;
@@ -707,6 +704,21 @@ function formHasUserData() {
   });
 }
 
+// Punto 9: declaracion final del area de Calidad segun el concepto emitido (o el recomendado).
+const CERT_STATEMENTS = {
+  "GO": "Dados los resultados de las pruebas ejecutadas, la cobertura obtenida y el alcance definido, se acepta la solución a conformidad, y el área de Calidad certifica su liberación.",
+  "GO CONDICIONADO": "Dados los resultados de las pruebas ejecutadas, la cobertura obtenida y el alcance definido, se acepta la solución con las condiciones registradas en esta acta, y el área de Calidad certifica su liberación sujeta al cumplimiento de dichas condiciones.",
+  "NO GO": "Dados los resultados de las pruebas ejecutadas, la cobertura obtenida y el alcance definido, la solución no cumple los criterios de salida, por lo que el área de Calidad no certifica su liberación."
+};
+
+function updateCertStatement(recommended) {
+  const box = $("#certStatement");
+  if (!box) return;
+  const concept = $("#conceptoEmitido")?.value || recommended;
+  box.dataset.concept = concept === "NO GO" ? "nogo" : concept === "GO CONDICIONADO" ? "conditional" : "go";
+  $("#certStatementText").textContent = CERT_STATEMENTS[concept] || CERT_STATEMENTS.GO;
+}
+
 function recalc() {
   // Punto 3: solo cantidad de ciclos y enlace.
   const cycles = numberValue("ciclos_cantidad");
@@ -843,6 +855,7 @@ function recalc() {
   }
   const decision = $("#decision");
   decision.textContent = concept;
+  updateCertStatement(concept);
   decision.className = `decision ${concept === "GO" ? "go" : concept === "NO GO" ? "nogo" : ""}`;
   const reason = $("#decisionReason");
   reason.textContent = concept === "GO"
@@ -1454,7 +1467,7 @@ async function approveActa() {
   $("[name='estado_documento']").value = "Aprobado";
   if (!validateRequiredFields({ show: true })) {
     $("[name='estado_documento']").value = previous;
-    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Para aprobar se requieren el concepto emitido, el aprobador y la justificación si el concepto difiere del recomendado.", detail: "El primer campo pendiente quedó resaltado." });
+    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Para aprobar se requieren el concepto emitido y el aprobador.", detail: "El primer campo pendiente quedó resaltado." });
     return;
   }
   try {

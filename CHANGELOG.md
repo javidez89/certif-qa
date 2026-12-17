@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0] - 2026-12-17
+- **Punto 9 (criterios de salida):** el campo **Justificación y observaciones** es opcional, también al aprobar con un concepto distinto del recomendado.
+- Al final del punto 9 se muestra la **Declaración del área de Calidad**, que también sale en el PDF y se ajusta al concepto emitido (o al recomendado si aún no se emite):
+  - **GO:** «Dados los resultados de las pruebas ejecutadas, la cobertura obtenida y el alcance definido, se acepta la solución a conformidad, y el área de Calidad certifica su liberación.»
+  - **GO CONDICIONADO:** se acepta con las condiciones registradas en el acta y la certificación queda sujeta a su cumplimiento.
+  - **NO GO:** la solución no cumple los criterios de salida y el área de Calidad no certifica su liberación.
+
 ## [2.4.0] - 2026-12-17
 Segundo ajuste al contenido del acta.
 - **Punto 4 (trazabilidad):** se quitan las columnas IDs de casos de prueba y N.º casos. Por cada requisito se indica cuántos casos son **manuales**, **automatizados** e **híbridos** (se pueden combinar) y el **total** se calcula solo. Un requisito está cubierto si su total es mayor que cero. El indicador Casos de prueba suma los totales.
