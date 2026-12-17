@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.0] - 2026-12-17
+- **Listas desplegables de personas en el acta:** los usuarios activos que el Administrador crea en **Usuarios** aparecen como opciones:
+  - **Aprobador** (punto 1 y panel de decisión): usuarios con rol Aprobador o Administrador.
+  - **Responsable QA** y **Analistas de prueba**: usuarios con rol Analista de calidad. En Analistas de prueba se pueden elegir varios, separados por coma; la lista sugiere los que faltan.
+  - **Responsables de las 4D**: todos los usuarios activos.
+- Los campos siguen aceptando texto libre. Las cuentas genéricas de fábrica (Administrador, Aprobador, Analista de calidad) no se listan, y los usuarios desactivados dejan de aparecer.
+
 ## [2.6.1] - 2026-12-17
 - **Corrección:** el campo **Justificación y observaciones** del punto 9 quedaba bloqueado para el Analista de calidad. Ahora cualquier rol que pueda editar el acta lo diligencia.
 - **PDF siempre habilitado:** todos los roles pueden generar y descargar el PDF del acta en cualquier momento (Borrador, En revisión, Rechazado o Aprobado). El documento muestra su estado en el punto 1, así que un borrador no se confunde con el acta aprobada.

@@ -503,6 +503,10 @@ async def main():
         await site.click("#btnSaveUser"); await site.wait_for_timeout(600)
         rows = await site.text_content("#usersTable tbody")
         check("usuarios: el administrador crea un usuario", "Laura Gomez" in rows, rows.strip()[:80])
+        for name, role in [("Pedro Ruiz", "coordinador"), ("Diana Perez", "analista")]:
+            if await site.is_visible("#btnNewUser"): await site.click("#btnNewUser")
+            await site.fill("#uLabel", name); await site.select_option("#uRole", role)
+            await site.click("#btnSaveUser"); await site.wait_for_timeout(500)
         await site.click("#usersTable [data-toggle='laura.gomez']"); await site.wait_for_timeout(500)
         await site.goto(page_url("app.html")); await site.wait_for_timeout(500)
         opts = await site.evaluate("[...document.querySelectorAll('#loginUser option')].map((o) => o.value).join(',')") if await site.is_visible("#authScreen") else await site.evaluate("activeUsers().map((u) => u.id).join(',')")
@@ -528,6 +532,12 @@ async def main():
         dl = await site.evaluate("[...document.querySelectorAll('#dlEquipos option')].map((o) => o.value).join(',')")
         check("acta nueva usa los parametros vigentes (1 alto abierto permitido)", d != "NO GO", d)
         check("el acta sugiere los equipos del catalogo", "Pagos digitales" in dl, dl)
+        people = await site.evaluate("""() => { const o = (id) => [...document.querySelectorAll(`#${id} option`)].map((x) => x.value).join(',');
+          const f = document.querySelector('[name=analistas_prueba]'); f.value = 'Diana Perez, '; f.dispatchEvent(new Event('input', { bubbles: true }));
+          return [o('dlAprobadores'), o('dlAnalistas'), o('dlPersonas'), document.querySelector('[name=resp_4d_design]').getAttribute('list'),
+            document.querySelector('[name=especialista_qa]').getAttribute('list'), o('dlAnalistasMulti')].join('|'); }""")
+        check("listas de personas: aprobadores, analistas activos y 4D desde Usuarios",
+              people == "Pedro Ruiz||Diana Perez,Pedro Ruiz|dlPersonas|dlAnalistas|" or people.startswith("Pedro Ruiz|Diana Perez|Diana Perez,Pedro Ruiz|dlPersonas|dlAnalistas|"), people)
 
         await site.goto(page_url("auditoria.html")); await site.wait_for_timeout(700)
         log = await site.text_content("#auditTable tbody")

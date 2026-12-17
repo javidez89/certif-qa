@@ -1397,6 +1397,55 @@ function fillCatalogLists() {
   const options = (list) => list.filter((item) => item.active).map((item) => `<option value="${escapeHtml(item.name)}"></option>`).join("");
   $("#dlEquipos").innerHTML = options(catalogs.equipos);
   $("#dlAmbientes").innerHTML = options(catalogs.ambientes);
+  fillPeopleLists();
+}
+
+/**
+ * 2.7.0: listas desplegables de personas a partir de los usuarios activos que crea el Administrador.
+ * Aprobador -> usuarios con rol Aprobador o Administrador; Responsable QA y analistas -> Analistas de calidad;
+ * responsables de las 4D -> todos. Las cuentas genericas de fabrica (nombre igual al rol) no se listan.
+ */
+const PEOPLE_FIELDS = {
+  aprobador_coordinador: "dlAprobadores",
+  especialista_qa: "dlAnalistas",
+  analistas_prueba: "dlAnalistasMulti",
+  resp_4d_discovery: "dlPersonas",
+  resp_4d_design: "dlPersonas",
+  resp_4d_develop: "dlPersonas",
+  resp_4d_delivery: "dlPersonas"
+};
+
+function peopleNames(roles) {
+  const generic = new Set(Object.values(ROLE_NAMES));
+  return [...new Set(activeUsers()
+    .filter((user) => !roles || roles.includes(user.role))
+    .map((user) => String(user.label || "").trim())
+    .filter((name) => name && !generic.has(name)))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+}
+
+function fillPeopleLists() {
+  const options = (names) => names.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+  $("#dlAprobadores").innerHTML = options(peopleNames(["coordinador", "administrador"]));
+  $("#dlAnalistas").innerHTML = options(peopleNames(["analista"]));
+  $("#dlPersonas").innerHTML = options(peopleNames());
+  updateAnalystsList();
+  Object.entries(PEOPLE_FIELDS).forEach(([name, list]) => $(`[name="${name}"]`)?.setAttribute("list", list));
+  $("#dpCoord")?.setAttribute("list", "dlAprobadores");
+}
+
+/** Analistas de prueba admite varios nombres separados por coma: la lista sugiere el siguiente nombre. */
+function updateAnalystsList() {
+  const field = $("[name='analistas_prueba']");
+  const list = $("#dlAnalistasMulti");
+  if (!field || !list) return;
+  const value = field.value;
+  const cut = value.lastIndexOf(",");
+  const prefix = cut >= 0 ? `${value.slice(0, cut + 1).trim()} ` : "";
+  const chosen = new Set(value.split(",").map((item) => item.trim()).filter(Boolean));
+  list.innerHTML = peopleNames(["analista"])
+    .filter((name) => !chosen.has(name))
+    .map((name) => `<option value="${escapeHtml(prefix + name)}"></option>`).join("");
 }
 
 function actaRecord() {
@@ -1769,6 +1818,7 @@ window.addEventListener("beforeprint", preparePrint);
 rebuildDynamicAreas({ requirements: 1, risks: 1 });
 buildSectionNav();
 fillCatalogLists();
+$("[name='analistas_prueba']").addEventListener("input", updateAnalystsList);
 recalc();
 restoreSession();
 initSiteNav({ page: "actas", onLogout: logout });

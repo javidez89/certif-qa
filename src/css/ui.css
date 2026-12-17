@@ -597,3 +597,8 @@ small.block { display: block; color: #6B7280; }
 .pdf-cta-icon svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pdf-cta .btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
 .pdf-cta .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* 2.7.0 · Listas desplegables de personas en el acta */
+input[list]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
+input[list]:hover::-webkit-calendar-picker-indicator,
+input[list]:focus::-webkit-calendar-picker-indicator { opacity: 1; }

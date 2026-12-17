@@ -167,7 +167,7 @@
               <div class="field"><label>Aprobador</label><input name="aprobador_coordinador"></div>
               <div class="field"><label>Product Owner / Líder técnico</label><input name="aprobador_po_lider"></div>
               <div class="field"><label>Responsable QA</label><input name="especialista_qa" data-required="true"></div>
-              <div class="field"><label>Analistas de prueba</label><input name="analistas_prueba" data-required="true"></div>
+              <div class="field"><label>Analistas de prueba <small class="optional-tag">(separa varios con coma)</small></label><input name="analistas_prueba" data-required="true"></div>
               <div class="fourd-resp full">
                 <div class="fourd-resp-head">
                   <strong>Responsables de las 4D</strong>
@@ -445,11 +445,15 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.6.1</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.7.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
       <datalist id="dlAmbientes"></datalist>
+      <datalist id="dlAprobadores"></datalist>
+      <datalist id="dlAnalistas"></datalist>
+      <datalist id="dlAnalistasMulti"></datalist>
+      <datalist id="dlPersonas"></datalist>
     </main>
   </div>
 
@@ -500,7 +504,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.6.1</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.7.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>
