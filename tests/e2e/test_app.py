@@ -44,7 +44,7 @@ async def fill_valid(page):
       r.querySelector("[name^='req_id_']").value='REQ-1'; r.querySelector("[name^='req_hu_']").value='HU-120';
       r.querySelector("[name^='req_cases_']").value='QA-301, QA-302; QA-303 QA-301';
       [0,1,2].forEach(i => set(`test_done_${i}`,'Si')); set('test_platforms','Web, Switch');
-      [0,1,2,3].forEach(i => { set(`ev_jira_name_${i}`,'QA-'+i); set(`ev_status_${i}`,'Completado'); });
+      [0,1,2].forEach(i => { set(`ev_jira_name_${i}`,'QA-'+i); set(`ev_status_${i}`,'Completado'); });
       document.dispatchEvent(new Event('input'));
     }""")
 
@@ -84,9 +84,9 @@ async def main():
         check("concepto GO con datos completos", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
 
         vals = await page.evaluate("""() => ({ n: document.querySelector("[name^='req_count_']").value,
-          st: document.querySelector("[name^='req_status_']").value, cases: document.querySelector('#kpiCases').textContent,
+          st: !document.querySelector("[name^='req_status_']") && !!document.querySelector("[name^='req_tags_']") && document.querySelector("[name^='req_url_']").type, cases: document.querySelector('#kpiCases').textContent,
           front: !!document.querySelector("[name='version_front']"), label: [...document.querySelectorAll('#general label')].map(l => l.textContent).join('|') })""")
-        check("trazabilidad cuenta IDs de casos sin repetir", vals["n"] == "3" and vals["st"] == "Cubierto" and vals["cases"] == "3", json.dumps(vals))
+        check("trazabilidad cuenta IDs de casos sin repetir", vals["n"] == "3" and vals["st"] == "url" and vals["cases"] == "3", json.dumps(vals))
         check("punto 1 sin version front/back y con responsables",
               not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Coordinador", "Product Owner / Líder técnico", "Responsable QA"]), vals["label"])
 
@@ -130,6 +130,38 @@ async def main():
         await page.evaluate("""() => { document.querySelector('[name="test_uat_date"]').value='2026-11-28';
           document.querySelector('[name="test_uat_approver"]').value='Laura PO'; document.dispatchEvent(new Event('input')); }""")
         check("UAT con fecha y aprobador -> GO", (await page.text_content("#decision")) == "GO")
+
+        # Punto 5: OAT con las mismas opciones de UAT y un solo No funcionales con texto libre
+        types = await page.evaluate("[...document.querySelectorAll('#testTypesTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
+        check("punto 5: tipos con OAT y un solo No funcionales",
+              types == "Funcionales|Regresivas|End to end|UAT y aceptación|OAT (aceptación operativa)|Automatización|No funcionales", types)
+        await page.evaluate("""() => { document.querySelector('[name="test_done_4"]').value='Si'; document.dispatchEvent(new Event('input')); }""")
+        r = await page.text_content("#decisionReason")
+        check("OAT sin fecha ni aprobador -> GO CONDICIONADO", (await page.text_content("#decision")) == "GO CONDICIONADO" and "OAT" in r, r[:90])
+        await page.evaluate("""() => { document.querySelector('[name="test_oat_date"]').value='2026-11-29';
+          document.querySelector('[name="test_oat_approver"]').value='Mesa de operaciones'; document.dispatchEvent(new Event('input')); }""")
+        check("OAT con fecha y aprobador -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
+        await page.evaluate("""() => { document.querySelector('[name="test_done_6"]').value='Si'; document.dispatchEvent(new Event('input')); }""")
+        r = await page.text_content("#decisionReason")
+        check("No funcionales sin indicar cuáles -> GO CONDICIONADO", (await page.text_content("#decision")) == "GO CONDICIONADO" and "No funcionales" in r, r[:90])
+        await page.evaluate("""() => { document.querySelector('[name="test_nf_kind"]').value='Rendimiento, seguridad'; document.dispatchEvent(new Event('input')); }""")
+        check("No funcionales con tipo escrito -> GO", (await page.text_content("#decision")) == "GO")
+
+        # Punto 8: sin Reporte de defectos Jira y Documentacion opcional
+        ev = await page.evaluate("[...document.querySelectorAll('#evidenceTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
+        check("punto 8: sin Reporte de defectos Jira", "Reporte de defectos" not in ev and ev.count("|") == 4, ev)
+        await page.evaluate("""() => { document.querySelector('[name="ev_status_3"]').value='Pendiente'; document.dispatchEvent(new Event('input')); }""")
+        check("Documentación y testware opcional: pendiente no bloquea", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
+        await page.evaluate("""() => { document.querySelector('[name="ev_status_3"]').value=''; document.dispatchEvent(new Event('input')); }""")
+
+        # Migracion de actas 2.2.0 (formato 3): tipos y subtareas a los nuevos indices
+        mig = await page.evaluate("""() => { const d = migrateDraftV3({ format: 3, fields: {
+            test_done_4: 'Si', test_done_5: 'Si', test_done_6: 'No', test_done_7: 'Si', test_result_5: 'ok',
+            ev_jira_name_4: 'QA-DEF', ev_jira_name_5: 'QA-UAT', ev_status_5: 'Completado' } }).fields;
+          return [d.test_done_5, d.test_done_6, d.test_nf_kind, d.test_result_6, d.ev_jira_name_4, d.ev_status_4, d.test_done_4 || ''].join('|'); }""")
+        check("migra actas 2.2.0 al nuevo punto 5 y 8", mig == "Si|Si|Rendimiento, Compatibilidad|ok|QA-UAT|Completado|", mig)
+        req = await page.evaluate("normalizeParams({ requiredTypes: [0, 4, 6, 7] }).requiredTypes.join(',')")
+        check("migra tipos obligatorios de parámetros anteriores", req == "0,5,6", req)
 
         # Aprobado sin concepto -> bloquea exportacion
         absent = await page.evaluate("['btnExcel','btnImportExcel','btnFolder','btnLoadFolderExcels','excelFileInput'].every(id => !document.getElementById(id)) && !window.XLSX")
