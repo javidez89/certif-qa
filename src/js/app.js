@@ -16,16 +16,14 @@ let decisionChoice = "approve";
 const TEST_TYPES = [
   { label: "Funcionales", required: true },
   { label: "Regresivas", required: true },
-  { label: "End to end", required: true, detail: "platforms" },
-  { label: "UAT y aceptación", detail: "uat" },
+  { label: "End to end", detail: "platforms" },
+  { label: "UAT y aceptación", required: true, detail: "uat" },
   { label: "OAT (aceptación operativa)", detail: "oat" },
   { label: "Automatización" },
   { label: "No funcionales", detail: "nonfunctional" }
 ];
 const E2E_INDEX = 2;
 const UAT_INDEX = 3;
-const OAT_INDEX = 4;
-const NF_INDEX = 6;
 let currentUser = null;
 let currentCertificationId = `CERT-${Date.now().toString(36).toUpperCase()}`;
 let lastSessionTouch = 0;
@@ -73,7 +71,7 @@ function rebuildStatusOptions() {
 
 function setApprovalControls(enabled) {
   [
-    // Coordinador y Product Owner son datos del punto 1 y cualquier rol los puede diligenciar.
+    // Aprobador y Product Owner son datos del punto 1 y cualquier rol los puede diligenciar.
     "concepto_emitido",
     "justificacion"
   ].forEach((name) => {
@@ -99,7 +97,7 @@ function applyRolePermissions() {
 
 const ROLE_CARDS = {
   analista: { icon: "AN", text: "Diligencia sus actas, las envía a revisión y exporta el PDF cuando se aprueban." },
-  coordinador: { icon: "CO", text: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas." },
+  coordinador: { icon: "AP", text: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas." },
   administrador: { icon: "AD", text: "Igual que el coordinador: revisa, aprueba o rechaza y ve estadísticas." }
 };
 
@@ -290,34 +288,23 @@ function collectMissingFields() {
     [
       $("input[name^='req_id_']", firstRequirement),
       $("input[name^='req_hu_']", firstRequirement),
-      $("input[name^='req_cases_']", firstRequirement)
     ].forEach((control) => requireControl(control, "Requisito obligatorio"));
+    if (!requirementCaseTotal(firstRequirement)) {
+      requireControl($("input[name^='req_manual_']", firstRequirement), "Indica cuántos casos cubren el requisito");
+    }
   }
 
   TEST_TYPES.forEach((type, index) => {
     if (type.required) requireControl($(`[name="test_done_${index}"]`), "Tipo de prueba obligatorio");
   });
-  if ($(`[name="test_done_${E2E_INDEX}"]`)?.value === "Si") {
-    requireControl($("[name='test_platforms']"), "Indica las plataformas integradas");
-  }
-  if ($(`[name="test_done_${UAT_INDEX}"]`)?.value === "Si") {
-    requireControl($("[name='test_uat_date']"), "Fecha de aceptacion UAT");
-    requireControl($("[name='test_uat_approver']"), "Aprobador UAT");
-  }
-  if ($(`[name="test_done_${OAT_INDEX}"]`)?.value === "Si") {
-    requireControl($("[name='test_oat_date']"), "Fecha de aceptacion OAT");
-    requireControl($("[name='test_oat_approver']"), "Aprobador OAT");
-  }
-  if ($(`[name="test_done_${NF_INDEX}"]`)?.value === "Si") {
-    requireControl($("[name='test_nf_kind']"), "Indica qué pruebas no funcionales se realizaron");
-  }
+  // El detalle de cada tipo (plataformas, fecha/aprobador, cuales no funcionales) es opcional.
 
-  // Un acta Aprobada o Cerrada exige concepto emitido, coordinador y justificacion si se aparta del recomendado.
+  // Un acta Aprobada o Cerrada exige concepto emitido, aprobador y justificacion si se aparta del recomendado.
   const documentStatus = $("[name='estado_documento']")?.value || "";
   if (["Aprobado", "Cerrado"].includes(documentStatus)) {
     const concept = $("#conceptoEmitido");
     requireControl(concept, "Concepto emitido obligatorio para aprobar");
-    requireControl($("[name='aprobador_coordinador']"), "El coordinador es obligatorio para aprobar");
+    requireControl($("[name='aprobador_coordinador']"), "El aprobador es obligatorio para aprobar");
     if (concept?.value && concept.value !== $("#decision").textContent.trim()) {
       requireControl($("[name='justificacion']"), "Justifica por que el concepto emitido difiere del recomendado");
     }
@@ -500,13 +487,23 @@ function addRequirement() {
     <tr>
       <td>${input(`req_id_${id}`, "text", "placeholder=\"REQ-01\"")}</td>
       <td>${input(`req_hu_${id}`, "text", "placeholder=\"HU-120\"")}</td>
-      <td>${input(`req_cases_${id}`, "text", "placeholder=\"QA-301, QA-302\"")}</td>
-      <td><input class="readonly" name="req_count_${id}" readonly value="0"></td>
+      <td>${input(`req_manual_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos manuales\"")}</td>
+      <td>${input(`req_auto_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos automatizados\"")}</td>
+      <td>${input(`req_hybrid_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos híbridos\"")}</td>
+      <td><input class="readonly" name="req_total_${id}" readonly value="0" aria-label="Total de casos"></td>
       <td>${input(`req_tags_${id}`, "text", "placeholder=\"pagos, regresión\" aria-label=\"Etiquetas\"")}</td>
       <td>${input(`req_url_${id}`, "url", "placeholder=\"https://...\" aria-label=\"URL\"")}</td>
       <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar requisito" data-remove-row>X</button></td>
     </tr>
   `);
+}
+
+/** Total de casos de un requisito: manuales + automatizados + hibridos. */
+function requirementCaseTotal(row) {
+  return ["manual", "auto", "hybrid"].reduce((total, kind) => {
+    const value = Number($(`input[name^='req_${kind}_']`, row)?.value);
+    return total + (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+  }, 0);
 }
 
 /** IDs de casos de prueba escritos separados por coma, punto y coma, espacio o salto de linea (sin repetidos). */
@@ -595,6 +592,7 @@ function buildEvidence() {
 }
 
 function hasUserValue(control) {
+  if (control.type === "checkbox") return control.checked;
   const value = String(control.value || "").trim();
   if (!value) return false;
   if (control.classList.contains("readonly")) return false;
@@ -637,6 +635,9 @@ function makeExportClone() {
       <div class="section-body"><div class="table-wrap"><table class="compact-table"><thead><tr><th>Fecha</th><th>Acción</th><th>Por</th><th>Comentario</th></tr></thead><tbody>${rows}</tbody></table></div></div></section>`);
   }
   $$(".no-print, button", clone).forEach((node) => node.remove());
+  // Punto 7 sin bugs: el PDF muestra la nota y no la tabla.
+  if ($("[name='sin_bugs_aceptados']")?.value === "Si") $("#risksTable", clone)?.closest(".table-wrap")?.remove();
+  else $(".no-bugs-note", clone)?.remove();
   $$("tbody tr", clone).forEach((row) => {
     row.dataset.exportKeep = row.closest(".pdf-history") || rowHasUserData(row) ? "true" : "false";
   });
@@ -666,11 +667,13 @@ function makeExportClone() {
   $$("tbody tr", clone).forEach((row) => {
     if (row.dataset.exportKeep !== "true") row.remove();
   });
+  $$(".fourd-resp", clone).forEach((block) => { if (!$(".field", block)) block.remove(); });
   $$("section", clone).forEach((section) => {
     const hasField = $$(".field", section).length > 0;
     const hasRows = $$("tbody tr", section).length > 0;
     const hasCriterion = $$(".criterion", section).length > 0;
-    if (!hasField && !hasRows && !hasCriterion) section.remove();
+    const hasNote = Boolean($(".no-bugs-note", section));
+    if (!hasField && !hasRows && !hasCriterion && !hasNote) section.remove();
   });
   return clone;
 }
@@ -709,20 +712,20 @@ function recalc() {
   const cycles = numberValue("ciclos_cantidad");
   const cyclesLink = String($("[name='ciclos_link']")?.value || "").trim();
 
-  // Punto 4: un requisito esta cubierto si tiene al menos un ID de caso de prueba.
+  // Punto 4: un requisito esta cubierto si tiene al menos un caso (manual, automatizado o hibrido).
   let filledRequirements = 0;
   let coveredRequirements = 0;
   let totalCases = 0;
   $$("#requirementsTable tbody tr").forEach((row) => {
     const reqId = $("input[name^='req_id_']", row).value.trim();
     const hu = $("input[name^='req_hu_']", row).value.trim();
-    const caseIds = parseCaseIds($("input[name^='req_cases_']", row).value);
-    const filled = Boolean(reqId || hu || caseIds.length);
-    $("input[name^='req_count_']", row).value = String(caseIds.length);
+    const cases = requirementCaseTotal(row);
+    const filled = Boolean(reqId || hu || cases);
+    $("input[name^='req_total_']", row).value = String(cases);
     if (!filled) return;
     filledRequirements += 1;
-    totalCases += caseIds.length;
-    if (caseIds.length) coveredRequirements += 1;
+    totalCases += cases;
+    if (cases) coveredRequirements += 1;
   });
   const reqCoverage = filledRequirements ? coveredRequirements / filledRequirements : 0;
   const P = activeParams();
@@ -778,15 +781,16 @@ function recalc() {
 
   // Punto 5: tipos obligatorios y detalle de E2E / UAT.
   const mandatoryTestTypesComplete = TEST_TYPES.every((type, index) => !type.required || $(`[name="test_done_${index}"]`)?.value === "Si");
-  const e2eWithoutPlatforms = $(`[name="test_done_${E2E_INDEX}"]`)?.value === "Si" && !$("[name='test_platforms']")?.value.trim();
-  const uatIncomplete = $(`[name="test_done_${UAT_INDEX}"]`)?.value === "Si"
-    && (!$("[name='test_uat_date']")?.value || !$("[name='test_uat_approver']")?.value.trim());
-  const oatIncomplete = $(`[name="test_done_${OAT_INDEX}"]`)?.value === "Si"
-    && (!$("[name='test_oat_date']")?.value || !$("[name='test_oat_approver']")?.value.trim());
-  const nfWithoutKind = $(`[name="test_done_${NF_INDEX}"]`)?.value === "Si" && !$("[name='test_nf_kind']")?.value.trim();
 
-  // Punto 7: cada bug aceptado necesita quien lo acepto y la fecha.
-  const acceptedWithoutApproval = $$("#risksTable tbody tr").filter((row) => {
+  // Punto 7: casilla "no hay bugs pendientes, aceptados ni en riesgo" (deja la tabla fuera).
+  const noAcceptedBugs = $("[name='sin_bugs_aceptados']")?.value === "Si";
+  const noBugsBox = $("#noAcceptedBugs");
+  if (noBugsBox) noBugsBox.checked = noAcceptedBugs;
+  $("#riesgos")?.classList.toggle("no-bugs", noAcceptedBugs);
+  const noBugsNote = $("#noBugsNote");
+  if (noBugsNote) noBugsNote.hidden = !noAcceptedBugs;
+  // Cada bug aceptado necesita quien lo acepto y la fecha.
+  const acceptedWithoutApproval = noAcceptedBugs ? 0 : $$("#risksTable tbody tr").filter((row) => {
     const hasBug = $("input[name^='risk_id_']", row).value.trim() || $("textarea[name^='risk_desc_']", row).value.trim();
     const approver = $("input[name^='risk_approver_']", row).value.trim();
     const date = $("input[name^='risk_date_']", row).value;
@@ -816,10 +820,6 @@ function recalc() {
   if (evidencePending) reasons.push("hay evidencias pendientes");
   if (cycles < Math.max(P.minCycles, 1)) reasons.push(P.minCycles > 1 ? `se requieren mínimo ${P.minCycles} ciclos` : "falta la cantidad de ciclos");
   if (!cyclesLink) reasons.push("falta el link de los ciclos");
-  if (e2eWithoutPlatforms) reasons.push("End to end no indica las plataformas integradas");
-  if (uatIncomplete) reasons.push("UAT sin fecha o sin aprobador");
-  if (oatIncomplete) reasons.push("OAT sin fecha o sin aprobador");
-  if (nfWithoutKind) reasons.push("No funcionales no indica qué pruebas se realizaron");
 
   Object.entries({
     critCritical: checks.critical,
@@ -835,7 +835,7 @@ function recalc() {
 
   let concept = "GO CONDICIONADO";
   lastChecks = { ok: Object.values(checks).filter(Boolean).length, total: Object.keys(checks).length, checks };
-  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= Math.max(P.minCycles, 1) && cyclesLink && !e2eWithoutPlatforms && !uatIncomplete && !oatIncomplete && !nfWithoutKind) {
+  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= Math.max(P.minCycles, 1) && cyclesLink) {
     concept = "GO";
   }
   if (!checks.critical || !checks.high || !checks.testTypes || !checks.subtasks || !checks.accepted || evidencePending) {
@@ -884,7 +884,7 @@ function serialize() {
     fields[field.name] = field.value;
   });
   return {
-    format: 4,
+    format: 5,
     appVersion: APP_VERSION,
     certificationId: currentCertificationId,
     fields,
@@ -959,10 +959,24 @@ function migrateDraftV3(data) {
   return { ...data, format: 4, fields };
 }
 
+/**
+ * Formato 4 (2.3.0) -> 5 (2.4.0): en el punto 4 los IDs de casos se reemplazan por la cantidad
+ * de casos manuales, automatizados e hibridos. La cantidad de IDs que habia pasa a Manuales.
+ */
+function migrateDraftV4(data) {
+  const requirements = (data.requirements || []).map((values) => {
+    const [id = "", hu = "", cases = "", tags = "", url = ""] = values || [];
+    const count = parseCaseIds(cases).length;
+    return [id, hu, count ? String(count) : "", "", "", tags, url];
+  });
+  return { ...data, format: 5, requirements };
+}
+
 function applyData(data) {
   if (data?.format === 2) data = migrateDraftV2(data);
   if (data?.format === 3) data = migrateDraftV3(data);
-  if (!data || data.format !== 4) {
+  if (data?.format === 4) data = migrateDraftV4(data);
+  if (!data || data.format !== 5) {
     applyLegacyData(data || {});
     return;
   }
@@ -1188,7 +1202,7 @@ function applyWorkflowState() {
     cls = "review";
     html = reviewer
       ? `<strong>Pendiente de tu revisión.</strong> ${escapeHtml(owner)} la envió el ${escapeHtml(formatWhen(sent?.at))} · Puedes editarla, aprobarla o rechazarla.`
-      : `<strong>En revisión.</strong> Enviada el ${escapeHtml(formatWhen(sent?.at))} · Te avisaremos cuando el coordinador la apruebe o la rechace.`;
+      : `<strong>En revisión.</strong> Enviada el ${escapeHtml(formatWhen(sent?.at))} · Te avisaremos cuando el aprobador la apruebe o la rechace.`;
   } else if (status === "Rechazado") {
     const rejected = lastHistory("rechazada");
     cls = "rejected";
@@ -1209,7 +1223,7 @@ function applyWorkflowState() {
   updateSummary();
 }
 
-/* ---------- Revision (Coordinador / Administrador): ruta, panel de decision y anotaciones ---------- */
+/* ---------- Revision (Aprobador / Administrador): ruta, panel de decision y anotaciones ---------- */
 const DECISION_FIELDS = ["concepto_emitido", "aprobador_coordinador", "justificacion"];
 
 function inReviewMode() {
@@ -1428,7 +1442,7 @@ async function submitForReview() {
     const record = await persistActa({ status: "En revision", action: "enviada" });
     await notify({ to: "revisores", type: "revision", acta: record, message: `${currentUser.label} envió ${record.release || record.id} a revisión` });
     renderSiteNav();
-    showPopup({ title: "Enviada a revisión", message: "El coordinador y el administrador recibieron la notificación.", detail: "Te avisaremos cuando sea aprobada o rechazada." });
+    showPopup({ title: "Enviada a revisión", message: "El aprobador y el administrador recibieron la notificación.", detail: "Te avisaremos cuando sea aprobada o rechazada." });
   } catch (error) {
     console.error(error);
     showPopup({ type: "error", title: "No se pudo enviar", message: "Revisa la conexión e intenta de nuevo." });
@@ -1440,7 +1454,7 @@ async function approveActa() {
   $("[name='estado_documento']").value = "Aprobado";
   if (!validateRequiredFields({ show: true })) {
     $("[name='estado_documento']").value = previous;
-    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Para aprobar se requieren el concepto emitido, el coordinador y la justificación si el concepto difiere del recomendado.", detail: "El primer campo pendiente quedó resaltado." });
+    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Para aprobar se requieren el concepto emitido, el aprobador y la justificación si el concepto difiere del recomendado.", detail: "El primer campo pendiente quedó resaltado." });
     return;
   }
   try {
@@ -1621,6 +1635,10 @@ function clearForm() {
   applyRolePermissions();
 }
 
+// Punto 7: la casilla escribe en un campo oculto para que se guarde con el acta.
+$("#noAcceptedBugs").addEventListener("click", (event) => {
+  $("[name='sin_bugs_aceptados']").value = event.target.checked ? "Si" : "";
+});
 document.addEventListener("input", recalc);
 document.addEventListener("change", recalc);
 ["input", "change"].forEach((type) => document.addEventListener(type, (event) => {

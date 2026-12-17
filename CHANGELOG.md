@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.4.0] - 2026-12-17
+Segundo ajuste al contenido del acta.
+- **Punto 4 (trazabilidad):** se quitan las columnas IDs de casos de prueba y N.º casos. Por cada requisito se indica cuántos casos son **manuales**, **automatizados** e **híbridos** (se pueden combinar) y el **total** se calcula solo. Un requisito está cubierto si su total es mayor que cero. El indicador Casos de prueba suma los totales.
+- **Punto 5 (tipos de prueba):** los obligatorios de fábrica pasan a ser **Funcionales, Regresivas y UAT y aceptación**; End to end, OAT, Automatización y No funcionales son opcionales. La columna **Detalle** es opcional: plataformas, fecha y aprobador de UAT/OAT y el tipo de no funcional ya no condicionan el concepto. Si el Administrador ya publicó parámetros propios, se conservan.
+- **Punto 7 (bugs aceptados):** nueva casilla **No hay bugs pendientes, aceptados ni en riesgo**. Al marcarla la tabla se oculta, no afecta el concepto y el PDF muestra la nota en lugar de la tabla.
+- **Aprobador:** el rol Coordinador pasa a llamarse **Aprobador** en todo el flujo de certificación (ingreso, acta, revisión, bandeja, usuarios, estadísticas, portada y manual). El identificador interno del rol no cambia, así que los usuarios y las actas existentes siguen funcionando.
+- **Marco de las 4D:** la portada tiene una nueva sección visual con las cuatro etapas (**Discovery, Design, Develop y Delivery**), el objetivo y las etapas clave de cada una, lo que entrega cada fase y dónde entra la certificación QA (entre Develop y Delivery). En el punto 1 del acta se registra, de forma opcional, el **responsable de cada D**; el PDF lo incluye cuando está diligenciado.
+- **Compatibilidad:** las actas de la 2.3.0 se convierten al abrirlas (formato 5): la cantidad de IDs de casos que tenía cada requisito pasa a Casos manuales.
+
 ## [2.3.0] - 2026-12-17
 Ajustes al contenido del acta.
 - **Punto 4 (trazabilidad):** se elimina la columna Estado (Cubierto / Sin casos). Cada requisito tiene ahora **Etiquetas** (texto libre, separadas por coma) y una **URL** de referencia. La cobertura y el concepto se siguen calculando igual.

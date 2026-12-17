@@ -1,5 +1,5 @@
 "use strict";
-/* Bandeja de actas: el analista ve las suyas; Coordinador y Administrador, todas (por defecto las pendientes). */
+/* Bandeja de actas: el analista ve las suyas; Aprobador y Administrador, todas (por defecto las pendientes). */
 
 const TABS = [
   { key: "pendientes", label: "Por revisar", reviewerOnly: true, match: (acta) => acta.status === "En revision" },
@@ -122,7 +122,7 @@ async function loadActas() {
   $("#actasEyebrow").textContent = reviewer ? "Bandeja de revisión" : "Mis actas";
   $("#actasSub").textContent = reviewer
     ? `${pending} acta${pending === 1 ? "" : "s"} esperando tu revisión · ${allActas.length} en total`
-    : `${allActas.length} acta${allActas.length === 1 ? "" : "s"} · el PDF se habilita cuando el coordinador aprueba`;
+    : `${allActas.length} acta${allActas.length === 1 ? "" : "s"} · el PDF se habilita cuando el aprobador aprueba`;
   $("#modeNote").textContent = Store.mode === "servidor"
     ? "Las actas se guardan en el servidor y se comparten con tu equipo."
     : "Modo demo: las actas y notificaciones se guardan en este navegador. Para probar el flujo, abre otra pestaña e ingresa con otro usuario.";

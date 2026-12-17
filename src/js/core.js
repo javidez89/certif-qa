@@ -5,16 +5,16 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "2.3.0";
+const APP_VERSION = "2.4.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 // Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
 const DEFAULT_USERS = [
   { id: "admin", label: "Administrador", role: "administrador", team: "", email: "", active: true },
   { id: "analista", label: "Analista de calidad", role: "analista", team: "", email: "", active: true },
-  { id: "coordinador", label: "Coordinador", role: "coordinador", team: "", email: "", active: true }
+  { id: "coordinador", label: "Aprobador", role: "coordinador", team: "", email: "", active: true }
 ];
-const ROLE_NAMES = { analista: "Analista de calidad", coordinador: "Coordinador", administrador: "Administrador" };
+const ROLE_NAMES = { analista: "Analista de calidad", coordinador: "Aprobador", administrador: "Administrador" };
 const USERS_KEY = "certqa-usuarios-v1";
 const PARAMS_KEY = "certqa-parametros-v1";
 const CATALOGS_KEY = "certqa-catalogos-v1";
@@ -34,7 +34,9 @@ const users = [];
 function setUsers(list) {
   const clean = (Array.isArray(list) && list.length ? list : DEFAULT_USERS)
     .filter((user) => user && user.id && user.role)
-    .map((user) => ({ team: "", email: "", ...user, active: user.active !== false }));
+    .map((user) => ({ team: "", email: "", ...user, active: user.active !== false }))
+    // 2.4.0: el usuario de fabrica "Coordinador" pasa a llamarse "Aprobador".
+    .map((user) => (user.id === "coordinador" && user.label === "Coordinador" ? { ...user, label: "Aprobador" } : user));
   users.splice(0, users.length, ...clean);
   return users;
 }
@@ -57,12 +59,13 @@ const TEST_TYPE_NAMES = [
   "Funcionales", "Regresivas", "End to end", "UAT y aceptación", "OAT (aceptación operativa)",
   "Automatización", "No funcionales"
 ];
-// Esquema 2 (2.3.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
-const TYPES_SCHEMA = 2;
+// Esquema 2 (2.4.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
+// Esquema 3 (2.4.0): mismos indices; los obligatorios de fabrica pasan a Funcionales, Regresivas y UAT.
+const TYPES_SCHEMA = 3;
 const TYPE_INDEX_V1 = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 5, 5: 6, 6: 6, 7: 6 };
 function migrateRequiredTypes(list, schema) {
   const values = (Array.isArray(list) ? list : []).map(Number);
-  if (schema === TYPES_SCHEMA) return values;
+  if (schema === TYPES_SCHEMA || schema === 2) return values;
   return [...new Set(values.map((index) => TYPE_INDEX_V1[index]).filter((index) => index !== undefined))].sort((a, b) => a - b);
 }
 const DEFAULT_PARAMS = {
@@ -71,7 +74,7 @@ const DEFAULT_PARAMS = {
   minCycles: 1,
   maxCritical: 0,
   maxHigh: 0,
-  requiredTypes: [0, 1, 2],
+  requiredTypes: [0, 1, 3],
   typesSchema: TYPES_SCHEMA,
   publishedAt: "",
   publishedBy: "Valores de fábrica",
@@ -90,7 +93,9 @@ function normalizeParams(params) {
     minCycles: clamp(p.minCycles, 0, 50, 1),
     maxCritical: clamp(p.maxCritical, 0, 50, 0),
     maxHigh: clamp(p.maxHigh, 0, 50, 0),
-    requiredTypes: (Array.isArray(p.requiredTypes) ? migrateRequiredTypes(p.requiredTypes, params?.typesSchema) : DEFAULT_PARAMS.requiredTypes)
+    // Los parametros de fabrica (v1, nunca publicados) de esquemas anteriores toman los obligatorios nuevos.
+    requiredTypes: (Array.isArray(p.requiredTypes) && !((params?.typesSchema || 1) < TYPES_SCHEMA && Number(p.version || 1) === 1)
+      ? migrateRequiredTypes(p.requiredTypes, params?.typesSchema) : DEFAULT_PARAMS.requiredTypes)
       .filter((index) => index >= 0 && index < TEST_TYPE_NAMES.length),
     typesSchema: TYPES_SCHEMA,
     history: (Array.isArray(p.history) ? p.history : []).map((item) => item && item.typesSchema !== TYPES_SCHEMA

@@ -46,7 +46,7 @@
           <a class="btn primary big" id="ctaIngresar" href="app.html">Ingresar al acta</a>
           <a class="btn ghost big" href="manual.html">Ver manual de uso</a>
         </div>
-        <p class="hero-note">Versión <span data-app-version>2.3.0</span> · En línea, sin instalar nada.</p>
+        <p class="hero-note">Versión <span data-app-version>2.4.0</span> · En línea, sin instalar nada.</p>
       </div>
       <div class="hero-visual">
       <img src="assets/img/hero-bg.jpg" alt="Equipo de tecnología revisando resultados de pruebas">
@@ -99,11 +99,86 @@
         <h2 id="comoFunciona">Cuatro pasos para certificar un release</h2>
       </div>
       <ol class="steps">
-        <li><strong>Ingresa con tu rol</strong><span>Administrador, Coordinador o Analista de calidad.</span></li>
+        <li><strong>Ingresa con tu rol</strong><span>Administrador, Aprobador o Analista de calidad.</span></li>
         <li><strong>Diligencia y envía</strong><span>El concepto se calcula con cada dato; al terminar, envíala a revisión.</span></li>
-        <li><strong>El coordinador revisa</strong><span>Recibe la notificación, corrige si hace falta y aprueba o rechaza con comentario.</span></li>
+        <li><strong>El aprobador revisa</strong><span>Recibe la notificación, corrige si hace falta y aprueba o rechaza con comentario.</span></li>
         <li><strong>Exporta el PDF</strong><span>Con el acta aprobada se habilita el PDF; queda registrada en estadísticas.</span></li>
       </ol>
+    </section>
+
+    <section class="fourd-section" id="marco-4d" aria-labelledby="marco4d">
+      <div class="fourd-inner">
+        <div class="fourd-intro">
+          <p class="eyebrow">Marco de trabajo</p>
+          <h2 id="marco4d">Las 4D: de una idea a una solución en producción</h2>
+          <p class="fourd-lead">Una cadena de valor centrada en el cliente. Cada etapa tiene un objetivo y un responsable, y la certificación QA es la puerta que asegura que solo llegue a producción lo que está listo.</p>
+        </div>
+
+        <ol class="fourd-flow">
+          <li class="fourd-card d-discovery">
+            <div class="fourd-top">
+              <span class="fourd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
+              <span class="fourd-step">D1</span>
+            </div>
+            <h3>Discovery</h3>
+            <p class="fourd-goal">Identificar, entender y priorizar las oportunidades de negocio junto al cliente.</p>
+            <ul class="fourd-stages">
+              <li>Investigación de usuario</li><li>Mercado y competencia</li><li>Ideación</li><li>Priorización inicial</li>
+            </ul>
+            <p class="fourd-out"><strong>Sale con:</strong> oportunidades priorizadas e hipótesis claras.</p>
+          </li>
+          <li class="fourd-card d-design">
+            <div class="fourd-top">
+              <span class="fourd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M13.5 7.5l3 3"/></svg></span>
+              <span class="fourd-step">D2</span>
+            </div>
+            <h3>Design</h3>
+            <p class="fourd-goal">Co-crear y validar la propuesta de valor y su factibilidad antes de construir.</p>
+            <ul class="fourd-stages">
+              <li>Diseño de la solución</li><li>Prototipos y testeo</li><li>Validar hipótesis</li><li>Criterios de éxito</li>
+            </ul>
+            <p class="fourd-out"><strong>Sale con:</strong> solución validada y criterios de aceptación definidos.</p>
+          </li>
+          <li class="fourd-card d-develop">
+            <div class="fourd-top">
+              <span class="fourd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 5-3 14"/></svg></span>
+              <span class="fourd-step">D3</span>
+            </div>
+            <h3>Develop</h3>
+            <p class="fourd-goal">Planear, construir y probar la solución para dejarla lista para operar.</p>
+            <ul class="fourd-stages">
+              <li>Planeación</li><li>Desarrollo técnico</li><li class="qa">Pruebas y aseguramiento de calidad</li><li>Preparación operacional</li>
+            </ul>
+            <p class="fourd-out"><strong>Sale con:</strong> release probado y <em>acta de certificación QA</em> aprobada.</p>
+          </li>
+          <li class="fourd-card d-delivery">
+            <div class="fourd-top">
+              <span class="fourd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 15c-1.5 1.5-2 4.5-2 4.5s3-.5 4.5-2"/><path d="M9 15l-2.5-2.5C8 8 12 4 19.5 4.5 20 12 16 16 11.5 17.5z"/><circle cx="14.5" cy="9.5" r="1.6"/></svg></span>
+              <span class="fourd-step">D4</span>
+            </div>
+            <h3>Delivery</h3>
+            <p class="fourd-goal">Llevar la solución al mercado con calidad, operarla y mejorarla continuamente.</p>
+            <ul class="fourd-stages">
+              <li>Salida al mercado</li><li>Despliegue controlado</li><li>Operación y soporte</li><li>Retroalimentación</li>
+            </ul>
+            <p class="fourd-out"><strong>Sale con:</strong> solución en producción y aprendizaje para el siguiente ciclo.</p>
+          </li>
+        </ol>
+
+        <div class="fourd-gate" role="note">
+          <span class="fourd-gate-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v6c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div>
+            <strong>Aquí entra la certificación QA</strong>
+            <p>Entre <b>Develop</b> y <b>Delivery</b>: el acta reúne la trazabilidad, las pruebas, los defectos y las evidencias, recomienda GO / GO CONDICIONADO / NO GO y el Aprobador decide. En el acta se registra el responsable de cada D.</p>
+          </div>
+          <a class="btn primary" href="app.html">Certificar un release</a>
+        </div>
+
+        <div class="fourd-bands" aria-label="Acompañan todo el ciclo">
+          <span><b>Cliente</b> en el centro de cada decisión</span>
+          <span><b>Líder de producto</b> acompaña las cuatro etapas</span>
+        </div>
+      </div>
     </section>
 
     <section class="landing-section" aria-labelledby="roles">
@@ -118,7 +193,7 @@
           </thead>
           <tbody>
             <tr><td>Administrador</td><td>Sí</td><td>—</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-            <tr><td>Coordinador</td><td>Sí</td><td>—</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+            <tr><td>Aprobador</td><td>Sí</td><td>—</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
             <tr><td>Analista de calidad</td><td>Sí</td><td>Sí</td><td>No</td><td>Al aprobarse</td><td>No</td></tr>
           </tbody>
         </table>
@@ -135,7 +210,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.3.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.4.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

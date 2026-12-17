@@ -44,7 +44,7 @@
         </div>
         <ol class="auth-steps">
           <li><strong>1. Diligencia</strong>El analista completa el acta por secciones.</li>
-          <li><strong>2. Revisa</strong>Coordinador o administrador aprueba o rechaza.</li>
+          <li><strong>2. Revisa</strong>Aprobador o administrador aprueba o rechaza.</li>
           <li><strong>3. Exporta</strong>Con el acta aprobada se genera el PDF.</li>
         </ol>
       </div>
@@ -164,10 +164,22 @@
               <div class="field"><label>Release / Versión producción</label><input name="release" data-required="true"></div>
               <div class="field"><label>Build / Commit versión aplicativo</label><input name="build"></div>
               <div class="field"><label>Ambiente de pruebas</label><input name="ambiente" data-required="true" list="dlAmbientes"></div>
-              <div class="field"><label>Coordinador</label><input name="aprobador_coordinador"></div>
+              <div class="field"><label>Aprobador</label><input name="aprobador_coordinador"></div>
               <div class="field"><label>Product Owner / Líder técnico</label><input name="aprobador_po_lider"></div>
               <div class="field"><label>Responsable QA</label><input name="especialista_qa" data-required="true"></div>
               <div class="field"><label>Analistas de prueba</label><input name="analistas_prueba" data-required="true"></div>
+              <div class="fourd-resp full">
+                <div class="fourd-resp-head">
+                  <strong>Responsables de las 4D</strong>
+                  <span class="no-print">Quién lideró cada etapa del ciclo de este release (opcional).</span>
+                </div>
+                <div class="fourd-resp-grid">
+                  <div class="field d-discovery"><label><span class="d-dot"></span>Discovery</label><input name="resp_4d_discovery" placeholder="Nombre"></div>
+                  <div class="field d-design"><label><span class="d-dot"></span>Design</label><input name="resp_4d_design" placeholder="Nombre"></div>
+                  <div class="field d-develop"><label><span class="d-dot"></span>Develop</label><input name="resp_4d_develop" placeholder="Nombre"></div>
+                  <div class="field d-delivery"><label><span class="d-dot"></span>Delivery</label><input name="resp_4d_delivery" placeholder="Nombre"></div>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -204,7 +216,7 @@
             <div class="section-head">
               <div>
                 <h3><span class="sec-num">4</span>Historias, requisitos y trazabilidad</h3>
-                <p>Cada requisito con los casos de prueba que lo cubren.</p>
+                <p>Cada requisito con la cantidad de casos manuales, automatizados e híbridos que lo cubren.</p>
               </div>
               <button type="button" class="btn no-print" id="addRequirement">Agregar requisito</button>
             </div>
@@ -216,8 +228,10 @@
                     <tr>
                       <th>ID requisito</th>
                       <th>HU</th>
-                      <th>IDs casos de prueba</th>
-                      <th>N.º casos</th>
+                      <th>Manuales</th>
+                      <th>Automatizados</th>
+                      <th>Híbridos</th>
+                      <th>Total casos</th>
                       <th>Etiquetas</th>
                       <th>URL</th>
                       <th class="row-actions no-print"></th>
@@ -289,6 +303,12 @@
               <button type="button" class="btn no-print" id="addRisk">Agregar bug aceptado</button>
             </div>
             <div class="section-body">
+              <label class="no-bugs-check no-print">
+                <input type="checkbox" id="noAcceptedBugs">
+                <input type="hidden" name="sin_bugs_aceptados" value="">
+                <span><strong>No hay bugs pendientes, aceptados ni en riesgo</strong><small>Márcala si el release sale sin bugs abiertos ni riesgo residual. La tabla se oculta y no afecta el concepto.</small></span>
+              </label>
+              <p class="no-bugs-note" id="noBugsNote" hidden>Sin bugs pendientes, aceptados ni en riesgo residual para este release.</p>
               <div class="grid" style="margin-bottom:12px">
                 <div class="field full"><label>Link filtro de bugs Jira</label><input name="bugs_filter_url" type="url" placeholder="https://..."></div>
               </div>
@@ -394,7 +414,7 @@
                 <option>GO CONDICIONADO</option>
                 <option>NO GO</option>
               </select>
-              <label for="dpCoord">Coordinador que aprueba *</label>
+              <label for="dpCoord">Aprobador *</label>
               <input id="dpCoord" type="text">
               <label for="dpJust">Justificación <small>(obligatoria si el concepto difiere del recomendado)</small></label>
               <textarea id="dpJust" rows="3"></textarea>
@@ -410,7 +430,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.3.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.4.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -465,7 +485,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.3.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.4.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>
