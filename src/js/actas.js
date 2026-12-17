@@ -27,13 +27,17 @@ function renderTabs(user) {
 /** Accion de cada fila segun el estado y el rol (diseño UX/UI v2). */
 function rowAction(acta) {
   const reviewer = isReviewer(readSession()?.role);
-  if (reviewer) return acta.status === "En revision" ? ["Revisar", "primary"] : ["Abrir", ""];
+  if (reviewer) {
+    if (acta.status === "En revision") return ["Revisar", "primary"];
+    if (["Aprobado", "Cerrado"].includes(acta.status)) return ["Generar PDF", "", "pdf"];
+    return ["Abrir", ""];
+  }
   return {
     "Borrador": ["Continuar", "primary"],
     "Rechazado": ["Ajustar y reenviar", "primary"],
     "En revision": ["Ver", ""],
-    "Aprobado": ["Exportar PDF", "primary"],
-    "Cerrado": ["Exportar PDF", ""]
+    "Aprobado": ["Generar PDF", "primary", "pdf"],
+    "Cerrado": ["Generar PDF", "", "pdf"]
   }[acta.status] || ["Abrir", ""];
 }
 
@@ -63,7 +67,7 @@ function renderTable() {
         <td>${acta.concept ? `<strong>${escapeHtml(acta.concept)}</strong>` : `${escapeHtml(acta.recommended || "—")}<small>recomendado</small>`}</td>
         <td>${acta.criteria ? `<span class="${acta.criteria.ok === acta.criteria.total ? "crit-ok" : "crit-bad"}">${acta.criteria.ok} de ${acta.criteria.total}</span>` : "—"}</td>
         <td>${escapeHtml(acta.updatedAt ? timeAgo(acta.updatedAt) : "—")}</td>
-        <td><a class="btn small ${rowAction(acta)[1]}" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}">${rowAction(acta)[0]}</a></td>
+        <td><a class="btn small ${rowAction(acta)[1]}" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}${rowAction(acta)[2] === "pdf" ? "&pdf=1" : ""}">${rowAction(acta)[0]}</a></td>
       </tr>`).join("")
     : `<tr><td colspan="8" class="empty">No hay actas en esta vista.</td></tr>`;
 }

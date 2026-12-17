@@ -582,3 +582,18 @@ small.block { display: block; color: #6B7280; }
 .cert-statement strong { color: var(--c); font-size: 14px; letter-spacing: .02em; text-transform: uppercase; }
 .cert-statement p { margin: 4px 0 0; color: #111827; font-size: 15px; line-height: 1.55; }
 .pdf-document .cert-statement { break-inside: avoid; }
+
+/* 2.6.0 · Boton Generar PDF al final del acta */
+.pdf-cta {
+  margin-top: 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 18px 20px; border-radius: 16px; border: 1px dashed #C7D2FE; background: #F5F6FA;
+}
+.pdf-cta.ready { border-style: solid; border-color: #A5B4FC; background: linear-gradient(135deg, #EEF2FF, #FFFFFF); box-shadow: 0 10px 24px rgba(79,70,229,.12); }
+.pdf-cta > div { flex: 1 1 320px; }
+.pdf-cta strong { font-size: 16px; color: #111827; }
+.pdf-cta p { margin: 4px 0 0; color: #4B5563; font-size: 14px; line-height: 1.5; }
+.pdf-cta-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #9CA3AF; flex: none; }
+.pdf-cta.ready .pdf-cta-icon { background: #4F46E5; }
+.pdf-cta-icon svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pdf-cta .btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
+.pdf-cta .btn:disabled { opacity: .55; cursor: not-allowed; }
