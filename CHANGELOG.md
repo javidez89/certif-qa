@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0] - 2026-12-17
+Ajustes al contenido del acta.
+- **Punto 4 (trazabilidad):** se elimina la columna Estado (Cubierto / Sin casos). Cada requisito tiene ahora **Etiquetas** (texto libre, separadas por coma) y una **URL** de referencia. La cobertura y el concepto se siguen calculando igual.
+- **Punto 5 (tipos de prueba):** se agrega **OAT (aceptación operativa)** con las mismas opciones de UAT (fecha y aprobador). Los tres tipos No funcionales (rendimiento, seguridad y compatibilidad) se reemplazan por uno solo, **No funcionales**, en el que se escribe qué pruebas se hicieron. Si OAT se marca ejecutada sin fecha o aprobador, o No funcionales sin indicar cuáles, el concepto queda GO CONDICIONADO.
+- **Punto 8 (evidencias y subtareas):** se elimina **Reporte de defectos Jira**. **Documentación y testware** pasa a ser opcional: puede quedar vacía o en cualquier estado sin afectar el concepto. Planeación y diseño, Ejecución de pruebas y Certificación y evidencias siguen siendo obligatorias.
+- **Compatibilidad:** las actas guardadas con la 2.2.0 o anteriores se convierten al abrirlas (formato 4): Automatización y Aprobación UAT conservan sus datos, y los No funcionales marcados se unen en el nuevo campo. Los tipos obligatorios de los parámetros publicados también se ajustan a los nuevos índices.
+
 ## [2.2.0] - 2026-12-02
 ### Marca neutra
 - Se retiran el logo y los colores de Credibanco. El portal usa una **marca propia**: un icono de escudo con check (`src/assets/img/logo.svg`, también como favicon) y la paleta **grafito + índigo** (barra #1F2937, acción #4F46E5, acento #A5B4FC, fondo #F5F6FA). Los grises dejan de ser azulados. Los colores de estado (verde, ámbar y rojo) no cambian.

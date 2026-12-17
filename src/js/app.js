@@ -18,13 +18,14 @@ const TEST_TYPES = [
   { label: "Regresivas", required: true },
   { label: "End to end", required: true, detail: "platforms" },
   { label: "UAT y aceptación", detail: "uat" },
+  { label: "OAT (aceptación operativa)", detail: "oat" },
   { label: "Automatización" },
-  { label: "No funcionales - Rendimiento" },
-  { label: "No funcionales - Seguridad" },
-  { label: "No funcionales - Compatibilidad" }
+  { label: "No funcionales", detail: "nonfunctional" }
 ];
 const E2E_INDEX = 2;
 const UAT_INDEX = 3;
+const OAT_INDEX = 4;
+const NF_INDEX = 6;
 let currentUser = null;
 let currentCertificationId = `CERT-${Date.now().toString(36).toUpperCase()}`;
 let lastSessionTouch = 0;
@@ -36,8 +37,8 @@ function activeParams() {
 }
 
 function paramsSnapshot(params = conceptParams) {
-  const { version, coverage, minCycles, maxCritical, maxHigh, requiredTypes } = normalizeParams(params);
-  return { version, coverage, minCycles, maxCritical, maxHigh, requiredTypes };
+  const { version, coverage, minCycles, maxCritical, maxHigh, requiredTypes, typesSchema } = normalizeParams(params);
+  return { version, coverage, minCycles, maxCritical, maxHigh, requiredTypes, typesSchema };
 }
 
 /** Marca como obligatorios los tipos de prueba que definen los parametros. */
@@ -303,6 +304,13 @@ function collectMissingFields() {
     requireControl($("[name='test_uat_date']"), "Fecha de aceptacion UAT");
     requireControl($("[name='test_uat_approver']"), "Aprobador UAT");
   }
+  if ($(`[name="test_done_${OAT_INDEX}"]`)?.value === "Si") {
+    requireControl($("[name='test_oat_date']"), "Fecha de aceptacion OAT");
+    requireControl($("[name='test_oat_approver']"), "Aprobador OAT");
+  }
+  if ($(`[name="test_done_${NF_INDEX}"]`)?.value === "Si") {
+    requireControl($("[name='test_nf_kind']"), "Indica qué pruebas no funcionales se realizaron");
+  }
 
   // Un acta Aprobada o Cerrada exige concepto emitido, coordinador y justificacion si se aparta del recomendado.
   const documentStatus = $("[name='estado_documento']")?.value || "";
@@ -494,7 +502,8 @@ function addRequirement() {
       <td>${input(`req_hu_${id}`, "text", "placeholder=\"HU-120\"")}</td>
       <td>${input(`req_cases_${id}`, "text", "placeholder=\"QA-301, QA-302\"")}</td>
       <td><input class="readonly" name="req_count_${id}" readonly value="0"></td>
-      <td><input class="readonly" name="req_status_${id}" readonly value=""></td>
+      <td>${input(`req_tags_${id}`, "text", "placeholder=\"pagos, regresión\" aria-label=\"Etiquetas\"")}</td>
+      <td>${input(`req_url_${id}`, "url", "placeholder=\"https://...\" aria-label=\"URL\"")}</td>
       <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar requisito" data-remove-row>X</button></td>
     </tr>
   `);
@@ -523,11 +532,15 @@ function testTypeDetail(type, index) {
   if (type.detail === "platforms") {
     return input("test_platforms", "text", "placeholder=\"Plataformas integradas (ej. Web, App, Switch, Core)\" aria-label=\"Plataformas integradas\"");
   }
-  if (type.detail === "uat") {
+  if (type.detail === "uat" || type.detail === "oat") {
+    const key = type.detail;
     return `<div class="detail-pair">
-      <label>Fecha ${input("test_uat_date", "date")}</label>
-      <label>Aprobador ${input("test_uat_approver", "text", "placeholder=\"Nombre\"")}</label>
+      <label>Fecha ${input(`test_${key}_date`, "date")}</label>
+      <label>Aprobador ${input(`test_${key}_approver`, "text", "placeholder=\"Nombre\"")}</label>
     </div>`;
+  }
+  if (type.detail === "nonfunctional") {
+    return input("test_nf_kind", "text", "placeholder=\"¿Cuáles? (ej. rendimiento, seguridad, compatibilidad)\" aria-label=\"Tipo de prueba no funcional\"");
   }
   return input(`test_obs_${index}`, "text", "placeholder=\"Observaciones\" aria-label=\"Observaciones\"");
 }
@@ -558,18 +571,19 @@ function addRisk() {
   `);
 }
 
+// Punto 8: subtareas. Las tres primeras son obligatorias; Documentación y testware es opcional.
+const EVIDENCE_ARTIFACTS = [
+  { label: "Planeación y diseño", required: true },
+  { label: "Ejecución de pruebas", required: true },
+  { label: "Certificación y evidencias", required: true },
+  { label: "Documentación y testware (opcional)", optional: true },
+  { label: "Aprobación UAT" }
+];
+
 function buildEvidence() {
-  const artifacts = [
-    "Planeación y diseño",
-    "Ejecución de pruebas",
-    "Certificación y evidencias",
-    "Documentación y testware",
-    "Reporte de defectos Jira",
-    "Aprobación UAT"
-  ];
-  $("#evidenceTable tbody").innerHTML = artifacts.map((artifact, index) => `
-    <tr>
-      <td>${artifact}</td>
+  $("#evidenceTable tbody").innerHTML = EVIDENCE_ARTIFACTS.map((artifact, index) => `
+    <tr${artifact.optional ? " class=\"optional-row\"" : ""}>
+      <td>${artifact.label}</td>
       <td>${input(`ev_jira_name_${index}`)}</td>
       <td>${input(`ev_url_${index}`, "url")}</td>
       <td>${select(`ev_status_${index}`, ["Completado", "En ejecucion", "Pendiente", "No aplica"])}</td>
@@ -705,10 +719,6 @@ function recalc() {
     const caseIds = parseCaseIds($("input[name^='req_cases_']", row).value);
     const filled = Boolean(reqId || hu || caseIds.length);
     $("input[name^='req_count_']", row).value = String(caseIds.length);
-    const statusInput = $("input[name^='req_status_']", row);
-    statusInput.value = filled ? (caseIds.length ? "Cubierto" : "Sin casos") : "";
-    statusInput.classList.toggle("tag-ok", filled && caseIds.length > 0);
-    statusInput.classList.toggle("tag-warn", filled && !caseIds.length);
     if (!filled) return;
     filledRequirements += 1;
     totalCases += caseIds.length;
@@ -757,13 +767,13 @@ function recalc() {
   setKpiStatus("#kpiHigh", highOpen <= P.maxHigh ? "ok" : "bad");
   setKpiStatus("#kpiCycles", cycles >= Math.max(P.minCycles, 1) ? "ok" : "bad");
 
-  // Punto 8: subtareas Jira. "Documentacion y testware" (indice 3) puede quedar Pendiente o En ejecucion.
-  const evidencePending = $$("select[name^='ev_status_']").some((item) => item.name !== "ev_status_3" && item.value === "Pendiente");
-  const requiredSubtasksComplete = [0, 1, 2, 3].every((index) => {
+  // Punto 8: subtareas Jira. Las obligatorias deben estar Completadas; la opcional no bloquea.
+  const evidencePending = EVIDENCE_ARTIFACTS.some((artifact, index) =>
+    !artifact.optional && $(`[name="ev_status_${index}"]`)?.value === "Pendiente");
+  const requiredSubtasksComplete = EVIDENCE_ARTIFACTS.every((artifact, index) => {
+    if (!artifact.required) return true;
     const name = $(`[name="ev_jira_name_${index}"]`)?.value.trim();
-    const status = $(`[name="ev_status_${index}"]`)?.value;
-    if (index === 3) return Boolean(name) && ["Completado", "En ejecucion", "Pendiente"].includes(status);
-    return Boolean(name) && status === "Completado";
+    return Boolean(name) && $(`[name="ev_status_${index}"]`)?.value === "Completado";
   });
 
   // Punto 5: tipos obligatorios y detalle de E2E / UAT.
@@ -771,6 +781,9 @@ function recalc() {
   const e2eWithoutPlatforms = $(`[name="test_done_${E2E_INDEX}"]`)?.value === "Si" && !$("[name='test_platforms']")?.value.trim();
   const uatIncomplete = $(`[name="test_done_${UAT_INDEX}"]`)?.value === "Si"
     && (!$("[name='test_uat_date']")?.value || !$("[name='test_uat_approver']")?.value.trim());
+  const oatIncomplete = $(`[name="test_done_${OAT_INDEX}"]`)?.value === "Si"
+    && (!$("[name='test_oat_date']")?.value || !$("[name='test_oat_approver']")?.value.trim());
+  const nfWithoutKind = $(`[name="test_done_${NF_INDEX}"]`)?.value === "Si" && !$("[name='test_nf_kind']")?.value.trim();
 
   // Punto 7: cada bug aceptado necesita quien lo acepto y la fecha.
   const acceptedWithoutApproval = $$("#risksTable tbody tr").filter((row) => {
@@ -805,6 +818,8 @@ function recalc() {
   if (!cyclesLink) reasons.push("falta el link de los ciclos");
   if (e2eWithoutPlatforms) reasons.push("End to end no indica las plataformas integradas");
   if (uatIncomplete) reasons.push("UAT sin fecha o sin aprobador");
+  if (oatIncomplete) reasons.push("OAT sin fecha o sin aprobador");
+  if (nfWithoutKind) reasons.push("No funcionales no indica qué pruebas se realizaron");
 
   Object.entries({
     critCritical: checks.critical,
@@ -820,7 +835,7 @@ function recalc() {
 
   let concept = "GO CONDICIONADO";
   lastChecks = { ok: Object.values(checks).filter(Boolean).length, total: Object.keys(checks).length, checks };
-  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= Math.max(P.minCycles, 1) && cyclesLink && !e2eWithoutPlatforms && !uatIncomplete) {
+  if (Object.values(checks).every(Boolean) && !evidencePending && cycles >= Math.max(P.minCycles, 1) && cyclesLink && !e2eWithoutPlatforms && !uatIncomplete && !oatIncomplete && !nfWithoutKind) {
     concept = "GO";
   }
   if (!checks.critical || !checks.high || !checks.testTypes || !checks.subtasks || !checks.accepted || evidencePending) {
@@ -869,7 +884,7 @@ function serialize() {
     fields[field.name] = field.value;
   });
   return {
-    format: 3,
+    format: 4,
     appVersion: APP_VERSION,
     certificationId: currentCertificationId,
     fields,
@@ -878,7 +893,7 @@ function serialize() {
   };
 }
 
-/** Convierte un borrador de 1.6.0 o anterior (formato 2) al formato 3. */
+/** Convierte un borrador de 1.6.0 o anterior (formato 2) al formato 3 (indices de tipos de la 2.2.0). */
 function migrateDraftV2(data) {
   // Tipos de prueba: indice anterior -> indice actual (Integracion y Datos/Reconciliacion ya no existen).
   const typeIndex = { 0: 0, 2: 1, 3: 2, 4: 3, 9: 4, 5: 5, 6: 6, 7: 7 };
@@ -906,9 +921,48 @@ function migrateDraftV2(data) {
   };
 }
 
+/**
+ * Convierte un acta de formato 3 (2.2.0 o anterior) al formato 4 (2.3.0):
+ * - Punto 5: Automatizacion pasa del indice 4 al 5; los tres No funcionales (5, 6, 7) se unen en uno (6)
+ *   y el nuevo OAT ocupa el indice 4.
+ * - Punto 8: se elimina "Reporte de defectos Jira" (4); "Aprobacion UAT" pasa del 5 al 4.
+ */
+function migrateDraftV3(data) {
+  const old = data.fields || {};
+  const fields = {};
+  const nfNames = { 5: "Rendimiento", 6: "Seguridad", 7: "Compatibilidad" };
+  Object.entries(old).forEach(([name, value]) => {
+    const test = name.match(/^test_(done|result|obs)_(\d+)$/);
+    if (test) {
+      const index = Number(test[2]);
+      if (index <= 3) fields[name] = value;
+      else if (index === 4) fields[`test_${test[1]}_5`] = value;
+      return;
+    }
+    const ev = name.match(/^ev_([a-z_]+)_(\d+)$/);
+    if (ev) {
+      const index = Number(ev[2]);
+      if (index <= 3) fields[name] = value;
+      else if (index === 5) fields[`ev_${ev[1]}_4`] = value;
+      return;
+    }
+    fields[name] = value;
+  });
+  const nf = [5, 6, 7];
+  const done = nf.map((i) => old[`test_done_${i}`] || "");
+  if (done.includes("Si")) fields.test_done_6 = "Si";
+  else if (done.includes("No")) fields.test_done_6 = "No";
+  else if (done.includes("No aplica")) fields.test_done_6 = "No aplica";
+  fields.test_nf_kind = nf.filter((i) => old[`test_done_${i}`] === "Si").map((i) => nfNames[i]).join(", ");
+  fields.test_result_6 = nf.map((i) => old[`test_result_${i}`]).filter(Boolean).join(" · ");
+  fields.test_obs_6 = nf.map((i) => old[`test_obs_${i}`]).filter(Boolean).join(" · ");
+  return { ...data, format: 4, fields };
+}
+
 function applyData(data) {
   if (data?.format === 2) data = migrateDraftV2(data);
-  if (!data || data.format !== 3) {
+  if (data?.format === 3) data = migrateDraftV3(data);
+  if (!data || data.format !== 4) {
     applyLegacyData(data || {});
     return;
   }

@@ -5,7 +5,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.3.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 // Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
@@ -54,9 +54,17 @@ function activeUsers() {
 
 /* Parametros del concepto (pagina Parametros). Los valores de fabrica son las reglas de la 1.9.0. */
 const TEST_TYPE_NAMES = [
-  "Funcionales", "Regresivas", "End to end", "UAT y aceptación", "Automatización",
-  "No funcionales - Rendimiento", "No funcionales - Seguridad", "No funcionales - Compatibilidad"
+  "Funcionales", "Regresivas", "End to end", "UAT y aceptación", "OAT (aceptación operativa)",
+  "Automatización", "No funcionales"
 ];
+// Esquema 2 (2.3.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
+const TYPES_SCHEMA = 2;
+const TYPE_INDEX_V1 = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 5, 5: 6, 6: 6, 7: 6 };
+function migrateRequiredTypes(list, schema) {
+  const values = (Array.isArray(list) ? list : []).map(Number);
+  if (schema === TYPES_SCHEMA) return values;
+  return [...new Set(values.map((index) => TYPE_INDEX_V1[index]).filter((index) => index !== undefined))].sort((a, b) => a - b);
+}
 const DEFAULT_PARAMS = {
   version: 1,
   coverage: 100,
@@ -64,6 +72,7 @@ const DEFAULT_PARAMS = {
   maxCritical: 0,
   maxHigh: 0,
   requiredTypes: [0, 1, 2],
+  typesSchema: TYPES_SCHEMA,
   publishedAt: "",
   publishedBy: "Valores de fábrica",
   history: []
@@ -81,9 +90,12 @@ function normalizeParams(params) {
     minCycles: clamp(p.minCycles, 0, 50, 1),
     maxCritical: clamp(p.maxCritical, 0, 50, 0),
     maxHigh: clamp(p.maxHigh, 0, 50, 0),
-    requiredTypes: (Array.isArray(p.requiredTypes) ? p.requiredTypes : DEFAULT_PARAMS.requiredTypes)
-      .map(Number).filter((index) => index >= 0 && index < TEST_TYPE_NAMES.length),
-    history: Array.isArray(p.history) ? p.history : []
+    requiredTypes: (Array.isArray(p.requiredTypes) ? migrateRequiredTypes(p.requiredTypes, params?.typesSchema) : DEFAULT_PARAMS.requiredTypes)
+      .filter((index) => index >= 0 && index < TEST_TYPE_NAMES.length),
+    typesSchema: TYPES_SCHEMA,
+    history: (Array.isArray(p.history) ? p.history : []).map((item) => item && item.typesSchema !== TYPES_SCHEMA
+      ? { ...item, requiredTypes: migrateRequiredTypes(item.requiredTypes, item.typesSchema), typesSchema: TYPES_SCHEMA }
+      : item)
   };
 }
 let conceptParams = normalizeParams(readCache(PARAMS_KEY, DEFAULT_PARAMS));
