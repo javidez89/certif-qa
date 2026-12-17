@@ -1193,6 +1193,13 @@ function applyWorkflowState() {
   $("#btnApprove").hidden = !reviewer || !(status === "En revision" || (status !== "Aprobado" && status !== "Cerrado" && isOwner()));
   $("#btnReject").hidden = !reviewer || status !== "En revision";
   $("#btnPdf").hidden = !canExportPdf();
+  // Boton al final del acta: siempre visible; deshabilitado con explicacion si aun no se puede generar.
+  const pdfReady = canExportPdf();
+  $("#btnPdfCta").disabled = !pdfReady;
+  $("#pdfCta").classList.toggle("ready", pdfReady);
+  $("#pdfCtaHint").textContent = pdfReady
+    ? "Genera el documento final en A4 horizontal, con las 9 secciones y la declaración de Calidad, listo para firmar y archivar."
+    : "Se habilita cuando el Aprobador aprueba el acta. Mientras tanto puedes guardarla y enviarla a revisión.";
 
   document.body.classList.toggle("acta-locked", locked);
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
@@ -1340,7 +1347,7 @@ function syncDecisionPanel() {
   $("#dpConfirm").className = `btn dp-confirm ${approve ? "success" : "danger-solid"}`;
   const owner = currentActa?.owner?.label || "el analista";
   $("#dpNote").textContent = approve
-    ? `${owner} recibirá la notificación y se le habilitará Exportar PDF.`
+    ? `${owner} recibirá la notificación y se le habilitará Generar PDF del acta.`
     : `${owner} recibirá la notificación con tu comentario y podrá ajustar y reenviar.`;
 }
 
@@ -1541,6 +1548,8 @@ async function openInitialActa() {
   delete currentActa.data;
   currentCertificationId = record.id;
   applyRolePermissions();
+  // Desde la bandeja (?pdf=1): abre directo la vista previa del PDF si el acta lo permite.
+  if (new URLSearchParams(window.location.search).get("pdf") === "1" && canExportPdf()) openPdfPreview();
 }
 
 function resetFormState() {
@@ -1674,6 +1683,7 @@ document.addEventListener("click", (event) => {
 $("#addRequirement").addEventListener("click", addRequirement);
 $("#addRisk").addEventListener("click", addRisk);
 $("#btnPdf").addEventListener("click", openPdfPreview);
+$("#btnPdfCta").addEventListener("click", openPdfPreview);
 $("#btnConfirmPdf").addEventListener("click", confirmPdfExport);
 $("#btnCancelPdf").addEventListener("click", closePdfPreview);
 $("#pdfPreviewModal").addEventListener("click", (event) => {

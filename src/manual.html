@@ -37,7 +37,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.5.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.6.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -82,7 +82,7 @@
         <h2>2. Roles y permisos</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rol</th><th>Diligenciar y guardar</th><th>Enviar a revisión</th><th>Revisar, aprobar o rechazar</th><th>Exportar PDF</th><th>Estadísticas</th></tr></thead>
+            <thead><tr><th>Rol</th><th>Diligenciar y guardar</th><th>Enviar a revisión</th><th>Revisar, aprobar o rechazar</th><th>Generar PDF</th><th>Estadísticas</th></tr></thead>
             <tbody>
               <tr><td>Administrador</td><td>Sí</td><td>No lo necesita</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
               <tr><td>Aprobador</td><td>Sí</td><td>No lo necesita</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
@@ -142,7 +142,7 @@
               <li><strong>Rechazar:</strong> exige un comentario con lo que se debe ajustar.</li>
             </ul>
           </li>
-          <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la vuelve a enviar. Si fue aprobada, se habilita <strong>Exportar PDF</strong>.</li>
+          <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la vuelve a enviar. Si fue aprobada, se habilita <strong>Generar PDF</strong>.</li>
         </ol>
         <p class="note">Al final del acta está el <strong>Historial</strong> con cada paso (creada, enviada, rechazada, aprobada), y el PDF puede incluirlo. Un acta aprobada queda bloqueada para todos. El Aprobador y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
       </section>
@@ -150,7 +150,7 @@
       <section id="exportar">
         <h2>6. Exportar el PDF</h2>
         <ul>
-          <li><strong>Exportar PDF</strong> muestra una vista previa; con <strong>Descargar PDF</strong> se descarga el archivo en A4 horizontal.</li>
+          <li><strong>Generar PDF del acta</strong> (arriba, en la barra del acta, o con el botón <strong>Generar PDF del acta de certificación</strong> al final del punto 9) muestra una vista previa; desde la bandeja, <strong>Generar PDF</strong> abre el acta aprobada directo en la vista previa; con <strong>Descargar PDF</strong> se descarga el archivo en A4 horizontal.</li>
           <li>El analista lo ve cuando su acta está aprobada; el Aprobador y el Administrador, siempre.</li>
           <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code>.</li>
           <li>Cada exportación queda registrada en estadísticas (sin duplicar la misma acta).</li>
@@ -214,7 +214,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.5.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.6.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

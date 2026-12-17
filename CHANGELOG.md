@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.6.0] - 2026-12-17
+- **Generar PDF del acta de certificación:** nuevo botón destacado al final del acta (después de la declaración de Calidad). Siempre está visible: mientras el acta no esté aprobada aparece deshabilitado y explica que se habilita cuando el Aprobador la aprueba; el Aprobador y el Administrador pueden generarlo en cualquier momento.
+- El botón de la barra superior pasa a llamarse **Generar PDF del acta**.
+- En la bandeja, las actas aprobadas tienen la acción **Generar PDF**, que abre el acta directo en la vista previa del PDF.
+
 ## [2.5.0] - 2026-12-17
 - **Punto 9 (criterios de salida):** el campo **Justificación y observaciones** es opcional, también al aprobar con un concepto distinto del recomendado.
 - Al final del punto 9 se muestra la **Declaración del área de Calidad**, que también sale en el PDF y se ajusta al concepto emitido (o al recomendado si aún no se emite):
