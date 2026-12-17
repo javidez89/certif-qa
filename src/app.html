@@ -362,7 +362,7 @@
             <div class="section-head">
               <div>
                 <h3><span class="sec-num">9</span>Criterios de salida</h3>
-                <p>Evaluación automática y justificación del concepto emitido.</p>
+                <p>Evaluación automática, observaciones y declaración final de Calidad.</p>
               </div>
             </div>
             <div class="section-body">
@@ -375,9 +375,16 @@
                 <div class="criterion"><span>Bugs aceptados aprobados</span><strong id="critAccepted">No</strong></div>
               </div>
               <div class="grid" style="margin-top:16px">
-                <div class="field full"><label>Justificación y observaciones</label><textarea name="justificacion"></textarea></div>
+                <div class="field full"><label>Justificación y observaciones <small class="optional-tag">(opcional)</small></label><textarea name="justificacion" placeholder="Contexto del concepto, condiciones, riesgos asumidos u observaciones adicionales."></textarea></div>
               </div>
               <p class="print-note">El concepto informa el riesgo de calidad. La autorización final de despliegue corresponde a los roles de gobierno definidos por la organización.</p>
+              <div class="cert-statement" id="certStatement" data-concept="go">
+                <span class="cert-statement-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v6c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div>
+                  <strong>Declaración del área de Calidad</strong>
+                  <p id="certStatementText"></p>
+                </div>
+              </div>
             </div>
           </section>
           <div class="step-nav no-print" id="stepNav">
@@ -416,7 +423,7 @@
               </select>
               <label for="dpCoord">Aprobador *</label>
               <input id="dpCoord" type="text">
-              <label for="dpJust">Justificación <small>(obligatoria si el concepto difiere del recomendado)</small></label>
+              <label for="dpJust">Justificación y observaciones <small>(opcional)</small></label>
               <textarea id="dpJust" rows="3"></textarea>
             </div>
             <div class="dp-reject" hidden>
@@ -430,7 +437,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.4.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.5.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -485,7 +492,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.4.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.5.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

@@ -37,7 +37,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.4.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.5.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -104,7 +104,7 @@
           <li><strong>Gestión de defectos:</strong> bugs encontrados, cerrados, reabiertos y aceptados por severidad. Los abiertos se calculan solos.</li>
           <li><strong>Defectos aceptados y riesgo residual:</strong> bugs que se liberan abiertos: ID, descripción, impacto, quién lo aceptó, fecha de aceptación y observaciones. Si no hay ninguno, marca <strong>No hay bugs pendientes, aceptados ni en riesgo</strong>: la tabla se oculta y el PDF lo indica.</li>
           <li><strong>Evidencias y subtareas Jira:</strong> enlaces y estado de cada subtarea. Planeación y diseño, Ejecución de pruebas y Certificación y evidencias son obligatorias; Documentación y testware es opcional.</li>
-          <li><strong>Criterios de salida y aprobaciones:</strong> resumen de criterios y justificación. Los responsables se registran en el punto 1.</li>
+          <li><strong>Criterios de salida y aprobaciones:</strong> resumen de criterios, justificación y observaciones (opcionales) y, al final, la <strong>declaración del área de Calidad</strong>, que se ajusta sola al concepto (GO, GO CONDICIONADO o NO GO). Los responsables se registran en el punto 1.</li>
         </ol>
         <p>Usa <strong>Agregar requisito</strong> y <strong>Agregar bug aceptado</strong> para sumar filas, y el botón <strong>X</strong> de cada fila para quitarla.</p>
       </section>
@@ -138,7 +138,7 @@
           <li><strong>En revisión.</strong> Con <strong>Enviar a revisión</strong> (exige los campos obligatorios; si falta alguno, una ventana los lista con un enlace directo a cada campo) el Aprobador y el Administrador reciben una notificación. El analista ya no puede editarla.</li>
           <li><strong>Revisión.</strong> El Aprobador o el Administrador la abre desde la campana o desde <strong>Actas → Por revisar</strong>. Arriba ve la <strong>ruta del acta</strong> y a la derecha el <strong>panel de decisión</strong> con el concepto recomendado y los criterios. El acta se muestra en lectura: con <strong>Corregir acta</strong> puede editarla, y con <strong>Anotar</strong> deja una nota por sección que se suma al comentario del rechazo. Luego:
             <ul>
-              <li><strong>Aprobar:</strong> exige el concepto emitido, el Aprobador del punto 1 y una justificación si el concepto emitido difiere del recomendado.</li>
+              <li><strong>Aprobar:</strong> exige el concepto emitido y el Aprobador del punto 1; la justificación es opcional.</li>
               <li><strong>Rechazar:</strong> exige un comentario con lo que se debe ajustar.</li>
             </ul>
           </li>
@@ -214,7 +214,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.4.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.5.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>
