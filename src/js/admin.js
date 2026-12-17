@@ -14,7 +14,7 @@ function adminError(selector, message) {
 const ROLE_HELP = {
   analista: "Diligencia sus actas, las envía a revisión y exporta el PDF cuando se aprueban. No ve estadísticas.",
   coordinador: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas.",
-  administrador: "Lo mismo que el Coordinador, más usuarios, parámetros, catálogos y auditoría."
+  administrador: "Lo mismo que el Aprobador, más usuarios, parámetros, catálogos y auditoría."
 };
 let editingUserId = null;
 
@@ -41,7 +41,7 @@ function renderUsers() {
   $("#userCounters").innerHTML = [
     ["Usuarios activos", `${users.filter((user) => user.active).length} de ${users.length}`, "review"],
     ["Analistas", count("analista"), "draft"],
-    ["Coordinadores", count("coordinador"), "draft"],
+    ["Aprobadores", count("coordinador"), "draft"],
     ["Administradores", count("administrador"), "approved"]
   ].map(([label, value, cls]) => `<div class="inbox-counter ${cls}">${label}<strong>${value}</strong></div>`).join("");
 }

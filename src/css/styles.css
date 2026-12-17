@@ -1111,15 +1111,19 @@ td textarea { min-height: 42px; }
 .pdf-export #requirementsTable th:nth-child(1),
 .pdf-export #requirementsTable td:nth-child(1) { width: 12%; }
 .pdf-export #requirementsTable th:nth-child(2),
-.pdf-export #requirementsTable td:nth-child(2) { width: 12%; }
+.pdf-export #requirementsTable td:nth-child(2) { width: 11%; }
 .pdf-export #requirementsTable th:nth-child(3),
-.pdf-export #requirementsTable td:nth-child(3) { width: 24%; }
+.pdf-export #requirementsTable td:nth-child(3),
 .pdf-export #requirementsTable th:nth-child(4),
-.pdf-export #requirementsTable td:nth-child(4) { width: 8%; }
+.pdf-export #requirementsTable td:nth-child(4),
 .pdf-export #requirementsTable th:nth-child(5),
-.pdf-export #requirementsTable td:nth-child(5) { width: 18%; }
+.pdf-export #requirementsTable td:nth-child(5),
 .pdf-export #requirementsTable th:nth-child(6),
-.pdf-export #requirementsTable td:nth-child(6) { width: 26%; }
+.pdf-export #requirementsTable td:nth-child(6) { width: 9%; }
+.pdf-export #requirementsTable th:nth-child(7),
+.pdf-export #requirementsTable td:nth-child(7) { width: 17%; }
+.pdf-export #requirementsTable th:nth-child(8),
+.pdf-export #requirementsTable td:nth-child(8) { width: 24%; }
 
 .pdf-export #evidenceTable th:nth-child(1),
 .pdf-export #evidenceTable td:nth-child(1) { width: 15%; }
@@ -1461,14 +1465,16 @@ td .readonly.tag-warn { background: var(--warn-bg); color: var(--amber); }
 td .readonly.tag-bad { background: var(--bad-bg); color: var(--red); }
 
 #requirementsTable { table-layout: fixed; }
-#requirementsTable { min-width: 860px; }
-#requirementsTable th:nth-child(1) { width: 12%; }
-#requirementsTable th:nth-child(2) { width: 12%; }
-#requirementsTable th:nth-child(3) { width: 23%; }
-#requirementsTable th:nth-child(4) { width: 8%; }
-#requirementsTable th:nth-child(5) { width: 18%; }
-#requirementsTable th:nth-child(6) { width: 22%; }
-#requirementsTable th:nth-child(7) { width: 5%; }
+#requirementsTable { min-width: 980px; }
+#requirementsTable th:nth-child(1) { width: 11%; }
+#requirementsTable th:nth-child(2) { width: 10%; }
+#requirementsTable th:nth-child(3),
+#requirementsTable th:nth-child(5) { width: 9.5%; }
+#requirementsTable th:nth-child(4) { width: 11%; }
+#requirementsTable th:nth-child(6) { width: 8%; }
+#requirementsTable th:nth-child(7) { width: 16%; }
+#requirementsTable th:nth-child(8) { width: 20%; }
+#requirementsTable th:nth-child(9) { width: 5%; }
 
 #testTypesTable { table-layout: fixed; min-width: 860px; }
 #testTypesTable th:nth-child(1) { width: 24%; }

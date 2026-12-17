@@ -71,7 +71,7 @@
         <section class="dash-panel">
           <div class="admin-tools">
             <label>Buscar<input id="userSearch" type="search" placeholder="Nombre, correo o equipo"></label>
-            <label>Rol<select id="userRole"><option value="">Todos</option><option value="analista">Analista de calidad</option><option value="coordinador">Coordinador</option><option value="administrador">Administrador</option></select></label>
+            <label>Rol<select id="userRole"><option value="">Todos</option><option value="analista">Analista de calidad</option><option value="coordinador">Aprobador</option><option value="administrador">Administrador</option></select></label>
           </div>
           <div class="table-wrap">
             <table id="usersTable" class="compact-table">
@@ -85,7 +85,7 @@
           <label>Nombre completo *<input id="uLabel" required maxlength="120"></label>
           <label>Usuario (ID) *<input id="uId" required maxlength="60" pattern="[a-z0-9._-]+" placeholder="se genera del nombre"></label>
           <label>Correo corporativo<input id="uEmail" type="email" maxlength="160" placeholder="nombre@empresa.com"></label>
-          <label>Rol *<select id="uRole"><option value="analista">Analista de calidad</option><option value="coordinador">Coordinador</option><option value="administrador">Administrador</option></select></label>
+          <label>Rol *<select id="uRole"><option value="analista">Analista de calidad</option><option value="coordinador">Aprobador</option><option value="administrador">Administrador</option></select></label>
           <label>Equipo<input id="uTeam" list="dlEquipos" maxlength="120"></label>
           <p class="help" id="uRoleHelp"></p>
           <p class="auth-error" id="userError" role="alert"></p>
@@ -101,7 +101,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.3.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.4.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

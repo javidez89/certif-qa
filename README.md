@@ -2,7 +2,7 @@
 
 **Plataforma estándar de QA** para el acta de certificación de software, aplicable a cualquier equipo u organización. Formaliza el cierre de pruebas de un release (cobertura, defectos, riesgo residual y aprobaciones) y calcula automáticamente el concepto **GO / GO CONDICIONADO / NO GO**.
 
-Incluye un **flujo de aprobación**: el analista envía el acta a revisión, el Coordinador o el Administrador la revisa, la aprueba o la rechaza con comentario, y el analista recibe la notificación. El PDF del analista se habilita cuando su acta está aprobada.
+Incluye un **flujo de aprobación**: el analista envía el acta a revisión, el Aprobador o el Administrador la revisa, la aprueba o la rechaza con comentario, y el analista recibe la notificación. El PDF del analista se habilita cuando su acta está aprobada.
 
 Funciona en dos modos, que se detectan solos:
 
@@ -11,7 +11,7 @@ Funciona en dos modos, que se detectan solos:
 | **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones, estadísticas, usuarios, parámetros, catálogos y auditoría en el servidor, para todo el equipo. |
 | **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
 
-> Versión actual: **2.3.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **2.4.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -24,8 +24,8 @@ Funciona en dos modos, que se detectan solos:
 |---|---|---|
 | **Inicio** | `index.html` | Público. Portada: qué hace la herramienta, cómo funciona, roles y botón **Ingresar al acta**. |
 | **Acta** | `app.html` | Ingreso eligiendo el usuario (sin clave); luego el acta. `app.html?acta=<ID>` abre un acta guardada. |
-| **Actas** | `actas.html` | Bandeja: el analista ve sus actas; Coordinador y Administrador, las que están por revisar y todas las demás. |
-| **Estadísticas** | `estadisticas.html` | Administrador y Coordinador. Sin sesión pide ingresar y vuelve a esta página después del login. |
+| **Actas** | `actas.html` | Bandeja: el analista ve sus actas; Aprobador y Administrador, las que están por revisar y todas las demás. |
+| **Estadísticas** | `estadisticas.html` | Administrador y Aprobador. Sin sesión pide ingresar y vuelve a esta página después del login. |
 | **Manual** | `manual.html` | Público. Guía de uso por temas, con buscador. |
 | **Usuarios** | `usuarios.html` | Solo Administrador. Crear, editar y desactivar usuarios (rol, equipo, correo). |
 | **Parámetros** | `parametros.html` | Solo Administrador. Umbrales del concepto y tipos de prueba obligatorios, publicados por versiones, con simulador. |
@@ -42,12 +42,12 @@ Todas comparten la misma barra de navegación. La sesión vale para la pestaña 
 | **Concepto automático** | Calcula cobertura de requisitos, casos de prueba trazados y bugs críticos y altos abiertos; revisa tipos de prueba obligatorios, subtareas Jira y bugs aceptados. Recomienda GO / GO CONDICIONADO / NO GO y explica el motivo. |
 | **Exportación** | Solo PDF (A4 horizontal, con vista previa). Nombre de archivo único: `certificacion_<release>_<fecha>_<ID>.pdf`. |
 | **Flujo de aprobación** | Borrador → En revisión → Aprobado o Rechazado (con comentario). Notificaciones en la campana del menú y en la bandeja. El analista no edita mientras está en revisión y exporta el PDF cuando se aprueba. |
-| **Revisión** | Ruta del acta, panel de decisión (concepto recomendado, criterios, Aprobar / Rechazar, concepto emitido, coordinador, justificación), acta en lectura con **Corregir acta** y **Anotar** por sección (las anotaciones se suman al comentario del rechazo). |
+| **Revisión** | Ruta del acta, panel de decisión (concepto recomendado, criterios, Aprobar / Rechazar, concepto emitido, aprobador, justificación), acta en lectura con **Corregir acta** y **Anotar** por sección (las anotaciones se suman al comentario del rechazo). |
 | **Historial** | Cada acta muestra su historial (creada, enviada, rechazada, aprobada) y el PDF puede incluirlo. |
 | **Administración** | Usuarios, parámetros del concepto versionados (cada acta se evalúa con la versión vigente cuando se creó), catálogos y auditoría. |
-| **Bandeja** | Actas filtradas por estado; Coordinador y Administrador abren directamente en "Por revisar". |
+| **Bandeja** | Actas filtradas por estado; Aprobador y Administrador abren directamente en "Por revisar". |
 | **Estadísticas** | Página propia. Por mes, semestre o año: certificaciones, aprobadas, casos, historias, bugs por severidad. Base exportable/importable en JSON (la importación fusiona). |
-| **Roles** | Administrador, Coordinador y Analista de calidad (el analista no aprueba ni ve estadísticas). |
+| **Roles** | Administrador, Aprobador y Analista de calidad (el analista no aprueba ni ve estadísticas). |
 | **Continuidad** | Guardar en la bandeja, autoguardado por usuario y recuperación al volver a ingresar. Acepta borradores de la versión 1.6.0. |
 | **Sesión** | Ingreso sin clave eligiendo el usuario, cierre de sesión por 30 min de inactividad, limpieza del acta al salir. |
 
@@ -60,7 +60,7 @@ certificacion-qa/
 │   ├── index.html             Portada
 │   ├── app.html               Ingreso + acta de certificación
 │   ├── actas.html             Bandeja de actas
-│   ├── estadisticas.html      Estadísticas (Administrador y Coordinador)
+│   ├── estadisticas.html      Estadísticas (Administrador y Aprobador)
 │   ├── manual.html            Manual de uso
 │   ├── usuarios.html          Administración: usuarios y roles
 │   ├── parametros.html        Administración: parámetros del concepto
@@ -79,7 +79,7 @@ certificacion-qa/
 │   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      87 pruebas end-to-end con Playwright
+├── tests/e2e/test_app.py      99 pruebas end-to-end con Playwright
 ├── tests/e2e/server_mode.py   Corre las pruebas contra el servidor real y verifica los permisos de la API
 ├── openshift/                 Manifiestos (BuildConfig, Deployment, PVC, Service, Route)
 ├── docs/                      Guías de despliegue y de usuarios
@@ -116,7 +116,7 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta las 87 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Coordinador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar; además el panel de decisión, las anotaciones, el historial en el PDF, la bandeja, el buscador del manual y las cuatro páginas de administración. En modo servidor también verifica que la API rechace cambios de administración de quien no es Administrador.
+`npm test` genera el build y ejecuta las 99 pruebas tres veces contra el sitio autocontenido (`dist/`), la versión web (`src/`) y el servidor con API: ingreso por rol, cálculo del concepto, reglas de aprobación, exportación PDF, borradores (incluidos los de la 1.6.0), autoguardado, limpieza, estadísticas, navegación entre páginas, control de acceso por rol y regreso a la página pedida después del ingreso, y el flujo completo Analista → Aprobador → Analista con notificaciones, rechazo con comentario y PDF habilitado al aprobar; además el panel de decisión, las anotaciones, el historial en el PDF, la bandeja, el buscador del manual y las cuatro páginas de administración. En modo servidor también verifica que la API rechace cambios de administración de quien no es Administrador.
 
 ## Despliegue en OpenShift
 

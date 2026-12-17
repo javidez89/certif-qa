@@ -42,8 +42,8 @@ async def fill_valid(page):
       set('ciclos_cantidad','2'); set('ciclos_link','https://jira.example.com/ciclos/R2026');
       const r = document.querySelector('#requirementsTable tbody tr');
       r.querySelector("[name^='req_id_']").value='REQ-1'; r.querySelector("[name^='req_hu_']").value='HU-120';
-      r.querySelector("[name^='req_cases_']").value='QA-301, QA-302; QA-303 QA-301';
-      [0,1,2].forEach(i => set(`test_done_${i}`,'Si')); set('test_platforms','Web, Switch');
+      r.querySelector("[name^='req_manual_']").value='2'; r.querySelector("[name^='req_auto_']").value='1';
+      [0,1,3].forEach(i => set(`test_done_${i}`,'Si'));
       [0,1,2].forEach(i => { set(`ev_jira_name_${i}`,'QA-'+i); set(`ev_status_${i}`,'Completado'); });
       document.dispatchEvent(new Event('input'));
     }""")
@@ -83,12 +83,14 @@ async def main():
         await fill_valid(page)
         check("concepto GO con datos completos", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
 
-        vals = await page.evaluate("""() => ({ n: document.querySelector("[name^='req_count_']").value,
-          st: !document.querySelector("[name^='req_status_']") && !!document.querySelector("[name^='req_tags_']") && document.querySelector("[name^='req_url_']").type, cases: document.querySelector('#kpiCases').textContent,
+        vals = await page.evaluate("""() => ({ n: document.querySelector("[name^='req_total_']").value,
+          st: !document.querySelector("[name^='req_status_'], [name^='req_cases_'], [name^='req_count_']") && !!document.querySelector("[name^='req_tags_']") && !!document.querySelector("[name^='req_hybrid_']") && document.querySelector("[name^='req_url_']").type, cases: document.querySelector('#kpiCases').textContent,
           front: !!document.querySelector("[name='version_front']"), label: [...document.querySelectorAll('#general label')].map(l => l.textContent).join('|') })""")
-        check("trazabilidad cuenta IDs de casos sin repetir", vals["n"] == "3" and vals["st"] == "url" and vals["cases"] == "3", json.dumps(vals))
+        check("trazabilidad suma casos manuales, automatizados e híbridos", vals["n"] == "3" and vals["st"] == "url" and vals["cases"] == "3", json.dumps(vals))
+        fd = await page.evaluate("['discovery','design','develop','delivery'].every(d => document.querySelector(`[name='resp_4d_${d}']`)) + '|' + (window.ROLE_NAMES || ROLE_NAMES).coordinador")
+        check("punto 1 con responsables de las 4D y rol Aprobador", fd == "true|Aprobador", fd)
         check("punto 1 sin version front/back y con responsables",
-              not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Coordinador", "Product Owner / Líder técnico", "Responsable QA"]), vals["label"])
+              not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Aprobador", "Product Owner / Líder técnico", "Responsable QA"]), vals["label"])
 
         head = await page.evaluate("""() => [ '#summaryRelease', '#summaryTeam', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
         check("encabezado resume release, equipo, ambiente y fecha", head == "R 2026.12 Pagos|Pagos|QA|01/12/2026", head)
@@ -105,7 +107,7 @@ async def main():
         tn = await page.evaluate("[document.getElementById('traceNotice').className, document.getElementById('traceNotice').textContent].join('|')")
         check("trazabilidad: aviso del efecto en el concepto", "warn" in tn and "sin casos" in tn, tn)
         await page.evaluate("""() => { const rows = document.querySelectorAll('#requirementsTable tbody tr');
-          rows[1].querySelector("[name^='req_hu_']").value='HU-121'; rows[1].querySelector("[name^='req_cases_']").value='QA-310';
+          rows[1].querySelector("[name^='req_hu_']").value='HU-121'; rows[1].querySelector("[name^='req_hybrid_']").value='1';
           document.dispatchEvent(new Event('input')); }""")
         check("todos los requisitos con casos -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
 
@@ -123,29 +125,34 @@ async def main():
           document.dispatchEvent(new Event('input')); }""")
         check("bug aceptado con quien y fecha -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
 
-        # UAT ejecutada sin fecha/aprobador -> condicionado
-        await page.evaluate("""() => { document.querySelector('[name="test_done_3"]').value='Si'; document.dispatchEvent(new Event('input')); }""")
-        r = await page.text_content("#decisionReason")
-        check("UAT sin fecha ni aprobador -> GO CONDICIONADO", (await page.text_content("#decision")) == "GO CONDICIONADO" and "UAT" in r, r[:90])
-        await page.evaluate("""() => { document.querySelector('[name="test_uat_date"]').value='2026-11-28';
-          document.querySelector('[name="test_uat_approver"]').value='Laura PO'; document.dispatchEvent(new Event('input')); }""")
-        check("UAT con fecha y aprobador -> GO", (await page.text_content("#decision")) == "GO")
-
-        # Punto 5: OAT con las mismas opciones de UAT y un solo No funcionales con texto libre
+        # Punto 5: obligatorios Funcionales, Regresivas y UAT; el detalle es opcional
+        req = await page.evaluate("[...document.querySelectorAll('#testTypesTable tbody tr.required-type td:first-child')].map(td => td.textContent).join('|')")
+        check("punto 5: obligatorios Funcionales, Regresivas y UAT", req == "Funcionales|Regresivas|UAT y aceptación", req)
         types = await page.evaluate("[...document.querySelectorAll('#testTypesTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
         check("punto 5: tipos con OAT y un solo No funcionales",
               types == "Funcionales|Regresivas|End to end|UAT y aceptación|OAT (aceptación operativa)|Automatización|No funcionales", types)
-        await page.evaluate("""() => { document.querySelector('[name="test_done_4"]').value='Si'; document.dispatchEvent(new Event('input')); }""")
-        r = await page.text_content("#decisionReason")
-        check("OAT sin fecha ni aprobador -> GO CONDICIONADO", (await page.text_content("#decision")) == "GO CONDICIONADO" and "OAT" in r, r[:90])
-        await page.evaluate("""() => { document.querySelector('[name="test_oat_date"]').value='2026-11-29';
-          document.querySelector('[name="test_oat_approver"]').value='Mesa de operaciones'; document.dispatchEvent(new Event('input')); }""")
-        check("OAT con fecha y aprobador -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
-        await page.evaluate("""() => { document.querySelector('[name="test_done_6"]').value='Si'; document.dispatchEvent(new Event('input')); }""")
-        r = await page.text_content("#decisionReason")
-        check("No funcionales sin indicar cuáles -> GO CONDICIONADO", (await page.text_content("#decision")) == "GO CONDICIONADO" and "No funcionales" in r, r[:90])
-        await page.evaluate("""() => { document.querySelector('[name="test_nf_kind"]').value='Rendimiento, seguridad'; document.dispatchEvent(new Event('input')); }""")
-        check("No funcionales con tipo escrito -> GO", (await page.text_content("#decision")) == "GO")
+        await page.evaluate("""() => { ['test_done_2','test_done_4','test_done_6'].forEach(n => document.querySelector(`[name="${n}"]`).value='Si');
+          ['test_uat_date','test_uat_approver','test_platforms','test_nf_kind'].forEach(n => document.querySelector(`[name="${n}"]`).value='');
+          document.dispatchEvent(new Event('input')); }""")
+        check("detalle opcional: UAT, OAT, E2E y No funcionales sin detalle -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
+        await page.evaluate("""() => { document.querySelector('[name="test_done_3"]').value='No'; document.dispatchEvent(new Event('input')); }""")
+        check("UAT obligatoria sin ejecutar -> NO GO", (await page.text_content("#decision")) == "NO GO", await page.text_content("#decisionReason"))
+        await page.evaluate("""() => { document.querySelector('[name="test_done_3"]').value='Si'; document.querySelector('[name="test_done_2"]').value='';
+          document.dispatchEvent(new Event('input')); }""")
+        check("End to end opcional -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
+        await page.evaluate("""() => { document.querySelector('[name="test_uat_date"]').value='2026-11-28'; document.querySelector('[name="test_uat_approver"]').value='Laura PO';
+          document.querySelector('[name="test_platforms"]').value='Web, Switch'; document.dispatchEvent(new Event('input')); }""")
+
+        # Punto 7: casilla sin bugs pendientes, aceptados ni en riesgo
+        await page.evaluate("showStep('riesgos')")
+        await page.click("#noAcceptedBugs")
+        nb = await page.evaluate("""() => [document.querySelector('[name="sin_bugs_aceptados"]').value,
+          getComputedStyle(document.querySelector('#risksTable').closest('.table-wrap')).display, !document.getElementById('noBugsNote').hidden,
+          document.getElementById('decision').textContent].join('|')""")
+        check("punto 7: casilla sin bugs oculta la tabla y mantiene GO", nb == "Si|none|true|GO", nb)
+        await page.click("#noAcceptedBugs")
+        nb = await page.evaluate("[document.querySelector('[name=\"sin_bugs_aceptados\"]').value, getComputedStyle(document.querySelector('#risksTable').closest('.table-wrap')).display].join('|')")
+        check("punto 7: al desmarcar vuelve la tabla", nb == "|block", nb)
 
         # Punto 8: sin Reporte de defectos Jira y Documentacion opcional
         ev = await page.evaluate("[...document.querySelectorAll('#evidenceTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
@@ -160,8 +167,10 @@ async def main():
             ev_jira_name_4: 'QA-DEF', ev_jira_name_5: 'QA-UAT', ev_status_5: 'Completado' } }).fields;
           return [d.test_done_5, d.test_done_6, d.test_nf_kind, d.test_result_6, d.ev_jira_name_4, d.ev_status_4, d.test_done_4 || ''].join('|'); }""")
         check("migra actas 2.2.0 al nuevo punto 5 y 8", mig == "Si|Si|Rendimiento, Compatibilidad|ok|QA-UAT|Completado|", mig)
-        req = await page.evaluate("normalizeParams({ requiredTypes: [0, 4, 6, 7] }).requiredTypes.join(',')")
-        check("migra tipos obligatorios de parámetros anteriores", req == "0,5,6", req)
+        req = await page.evaluate("[normalizeParams({ version: 3, requiredTypes: [0, 4, 6, 7] }).requiredTypes.join(','), normalizeParams({ version: 1, typesSchema: 2, requiredTypes: [0, 1, 2] }).requiredTypes.join(',')].join('|')")
+        check("migra tipos obligatorios de parámetros anteriores", req == "0,5,6|0,1,3", req)
+        m4 = await page.evaluate("JSON.stringify(migrateDraftV4({ format: 4, requirements: [['REQ-1', 'HU-1', 'QA-1, QA-2; QA-1', 'pagos', 'https://x.co']] }).requirements[0])")
+        check("migra requisitos 2.3.0: IDs de casos -> casos manuales", m4 == '["REQ-1","HU-1","2","","","pagos","https://x.co"]', m4)
 
         # Aprobado sin concepto -> bloquea exportacion
         absent = await page.evaluate("['btnExcel','btnImportExcel','btnFolder','btnLoadFolderExcels','excelFileInput'].every(id => !document.getElementById(id)) && !window.XLSX")
@@ -188,7 +197,7 @@ async def main():
           const risks = document.querySelectorAll('#risksTable tbody tr'); risks[1].querySelector("[name^='risk_id_']").value='R-3';
           risks[1].querySelector("[name^='risk_approver_']").value='Ana'; risks[1].querySelector("[name^='risk_date_']").value='2026-11-30';
           const reqs = document.querySelectorAll('#requirementsTable tbody tr'); reqs[2].querySelector("[name^='req_id_']").value='REQ-3';
-          reqs[2].querySelector("[name^='req_cases_']").value='QA-320';
+          reqs[2].querySelector("[name^='req_auto_']").value='3';
           document.dispatchEvent(new Event('input')); }""")
         cert_id = await page.evaluate("currentCertificationId")
         await page.click("#btnSave")
@@ -259,13 +268,13 @@ async def main():
         await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
         vals = await page.evaluate("""() => ({ id: currentCertificationId, concept: document.querySelector('#conceptoEmitido').value,
           release: document.querySelector("[name='release']").value, decision: document.querySelector('#decision').textContent,
-          cases: document.querySelector("[name^='req_cases_']").value, uat: document.querySelector("[name='test_uat_approver']").value,
+          cases: document.querySelector("[name^='req_manual_']").value + '/' + document.querySelector("[name^='req_auto_']").value, uat: document.querySelector("[name='test_uat_approver']").value,
           uatDate: document.querySelector("[name='test_uat_date']").value, plat: document.querySelector("[name='test_platforms']").value,
           ciclos: document.querySelector("[name='ciclos_cantidad']").value, coord: document.querySelector("[name='aprobador_coordinador']").value,
           bugDate: document.querySelectorAll("[name^='risk_date_']")[1]?.value })""")
         check("reabrir desde la bandeja conserva ID, concepto emitido y release", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
         check("reabrir trae trazabilidad, UAT, E2E, ciclos, coordinador y bugs aceptados",
-              vals["cases"].startswith("QA-301") and vals["uat"] == "Laura PO" and vals["uatDate"] == "2026-11-28" and vals["plat"] == "Web, Switch"
+              vals["cases"] == "2/1" and vals["uat"] == "Laura PO" and vals["uatDate"] == "2026-11-28" and vals["plat"] == "Web, Switch"
               and vals["ciclos"] == "2" and vals["coord"] == "Coord" and vals["bugDate"] == "2026-11-30" and vals["decision"] == "GO", json.dumps(vals))
         check("volver al acta sin pedir clave", await page.is_hidden("#authScreen"))
 
@@ -433,6 +442,8 @@ async def main():
         await site.goto(page_url("index.html"))
         links = await site.evaluate("[...document.querySelectorAll('#siteNav [data-nav]')].filter((a) => !a.hidden).map((a) => a.dataset.nav).join(',')")
         check("portada: menu sin Estadisticas cuando no hay sesion", links == "inicio,actas,manual", links)
+        fourd = await site.evaluate("[...document.querySelectorAll('#marco-4d .fourd-card h3')].map(h => h.textContent).join(',')")
+        check("portada: marco de las 4D con sus cuatro etapas", fourd == "Discovery,Design,Develop,Delivery", fourd)
         await site.click("#ctaIngresar"); await site.wait_for_load_state("load")
         check("portada: boton Ingresar abre el acta", site.url.endswith("app.html") and await site.is_visible("#authScreen"), site.url)
         await site.goto(page_url("manual.html"))
