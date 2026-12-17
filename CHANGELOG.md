@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.6.1] - 2026-12-17
+- **Corrección:** el campo **Justificación y observaciones** del punto 9 quedaba bloqueado para el Analista de calidad. Ahora cualquier rol que pueda editar el acta lo diligencia.
+- **PDF siempre habilitado:** todos los roles pueden generar y descargar el PDF del acta en cualquier momento (Borrador, En revisión, Rechazado o Aprobado). El documento muestra su estado en el punto 1, así que un borrador no se confunde con el acta aprobada.
+
 ## [2.6.0] - 2026-12-17
 - **Generar PDF del acta de certificación:** nuevo botón destacado al final del acta (después de la declaración de Calidad). Siempre está visible: mientras el acta no esté aprobada aparece deshabilitado y explica que se habilita cuando el Aprobador la aprueba; el Aprobador y el Administrador pueden generarlo en cualquier momento.
 - El botón de la barra superior pasa a llamarse **Generar PDF del acta**.

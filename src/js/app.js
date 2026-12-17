@@ -72,8 +72,8 @@ function rebuildStatusOptions() {
 function setApprovalControls(enabled) {
   [
     // Aprobador y Product Owner son datos del punto 1 y cualquier rol los puede diligenciar.
-    "concepto_emitido",
-    "justificacion"
+    // La justificacion y observaciones del punto 9 la puede escribir cualquier rol (2.6.1).
+    "concepto_emitido"
   ].forEach((name) => {
     const control = $(`[name="${name}"]`);
     if (control) control.disabled = !enabled;
@@ -86,7 +86,7 @@ function applyRolePermissions() {
   $("#roleBadge").textContent = currentUser.label;
   $("#permissionSummary").textContent = canApprove()
     ? "Revisa, edita, aprueba o rechaza actas y exporta el PDF."
-    : "Diligencia el acta y envíala a revisión. El PDF se habilita cuando sea aprobada.";
+    : "Diligencia el acta, envíala a revisión y genera el PDF cuando lo necesites.";
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
     control.disabled = false;
   });
@@ -1166,8 +1166,9 @@ function isLocked() {
   return status === "En revision" && !canApprove();
 }
 
+/** 2.6.1: el PDF del acta se puede generar y descargar siempre; el documento muestra su estado. */
 function canExportPdf() {
-  return canApprove() || ["Aprobado", "Cerrado"].includes(actaStatus());
+  return Boolean(currentUser);
 }
 
 function lastHistory(action) {
@@ -1197,9 +1198,9 @@ function applyWorkflowState() {
   const pdfReady = canExportPdf();
   $("#btnPdfCta").disabled = !pdfReady;
   $("#pdfCta").classList.toggle("ready", pdfReady);
-  $("#pdfCtaHint").textContent = pdfReady
+  $("#pdfCtaHint").textContent = ["Aprobado", "Cerrado"].includes(status)
     ? "Genera el documento final en A4 horizontal, con las 9 secciones y la declaración de Calidad, listo para firmar y archivar."
-    : "Se habilita cuando el Aprobador aprueba el acta. Mientras tanto puedes guardarla y enviarla a revisión.";
+    : `Puedes generarlo y descargarlo en cualquier momento. El PDF indica el estado del documento (${optionLabel(status)}).`;
 
   document.body.classList.toggle("acta-locked", locked);
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
@@ -1571,7 +1572,7 @@ function preparePrint() {
 
 function openPdfPreview() {
   if (!canExportPdf()) {
-    showPopup({ type: "error", title: "PDF no disponible", message: "El PDF se habilita cuando el acta es aprobada." });
+    showPopup({ type: "error", title: "PDF no disponible", message: "Ingresa para generar el PDF del acta." });
     return;
   }
   preparePrint();
