@@ -56,7 +56,7 @@ h1, h2, h3, .decision, .landing-hero h1, .section-intro h2, .dash-head h1 { font
 /* Tarjetas y secciones. */
 .content > section, .dash-panel, .feature-card, .gate-card, .manual-content section { border-radius: var(--radius); border-color: var(--line); }
 .certificate { border-radius: var(--radius); overflow: clip; } /* clip (no hidden) para que el panel lateral sea sticky */
-.toolbar { background: linear-gradient(180deg, var(--page) 0%, rgba(245, 246, 250, .96) 80%, rgba(245, 246, 250, 0)); }
+.toolbar { background: linear-gradient(180deg, var(--page) 0%, rgba(246, 246, 246, .96) 80%, rgba(246, 246, 246, 0)); }
 
 input, select, textarea { border-radius: var(--radius-sm); border-color: #CCCCCC; }
 .required-missing input, .required-missing select, .required-missing textarea { border: 1.5px solid var(--red) !important; background: var(--red-soft) !important; }
@@ -748,7 +748,7 @@ body { background: #F6F6F6; }
 .fourd-gate-badge, .fourd-stages li.qa { background: var(--cb-teal); }
 .fourd-stages li.qa { box-shadow: 0 0 0 3px rgba(0, 127, 123, .2); }
 /* Títulos en verde oscuro y acentos turquesa */
-.section-head h3, .dash-head h1, .landing-section h2, .page-header h1 { color: var(--cb-green); }
+.section-head h3, .dash-head h1, .landing-section h2 { color: var(--cb-green); }
 .sec-num { background: var(--cb-teal); }
 :focus-visible { outline-color: var(--cb-teal); }
 /* Encabezados de tabla en verde */

@@ -179,7 +179,7 @@ button { cursor: pointer; }
 
 .btn:hover,
 .btn:focus-visible {
-  border-color: rgba(129, 140, 248,.48);
+  border-color: rgba(0, 175, 170,.48);
   box-shadow: 0 9px 20px rgba(18, 71, 52,.12);
   outline: none;
   transform: translateY(-1px);
@@ -775,7 +775,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--cyan);
-  box-shadow: 0 0 0 3px rgba(129, 140, 248,.14);
+  box-shadow: 0 0 0 3px rgba(0, 175, 170,.14);
   outline: none;
 }
 

@@ -92,8 +92,8 @@ a { color: var(--blue); }
 }
 
 .site-links a[aria-current="page"] {
-  background: rgba(129, 140, 248,.22);
-  border-color: rgba(129, 140, 248,.6);
+  background: rgba(0, 175, 170,.22);
+  border-color: rgba(0, 175, 170,.6);
   color: white;
 }
 
