@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0] - 2026-12-18
+**Tema visual de la propuesta «Flujo UX/UI (paleta Credibanco)».** Solo cambia la apariencia: el flujo, los datos, las reglas del concepto y el PDF siguen igual.
+- Paleta: verde oscuro `#124734` (barra, encabezados y títulos), turquesa `#007F7B` / `#00AFAA` (acentos, enlaces y estados), amarillo `#FFC600` (acción principal, con texto verde oscuro) y grises neutros (`#F6F6F6`, `#E0DEDE`, `#4D4851`).
+- Barra superior verde sólida; avatar amarillo; botón «Siguiente sección» en verde; encabezados de tabla en verde; sección de las 4D y banda final sobre verde.
+- Textos de marca: «Dirección de QA y Automatización» bajo el nombre del producto y en el pie; etiqueta «Credibanco · Dirección de QA y Automatización» en la portada y en el ingreso.
+- Logo: escudo blanco con check amarillo sobre verde (SVG y PNG para el PDF).
+
 ## [2.8.0] - 2026-12-18
 **Punto 1 · Información general**
 - Se quita **Analistas de prueba**. **Responsables QA** acepta varios nombres separados por coma, con lista desplegable de Analistas de calidad que sugiere los que faltan. Las actas anteriores unen los analistas a Responsables QA sin repetir nombres.
