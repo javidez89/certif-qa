@@ -96,6 +96,7 @@
           <button type="button" class="btn" id="btnCorrect" hidden aria-pressed="false">Corregir acta</button>
           <button type="button" class="btn danger-outline" id="btnReject" hidden>Rechazar</button>
           <button type="button" class="btn success" id="btnApprove" hidden>Aprobar</button>
+          <button type="button" class="btn success" id="btnCertify" hidden>Emitir certificación</button>
           <button type="button" class="btn primary" id="btnPdf" hidden>Generar PDF del acta</button>
         </div>
       </div>
@@ -125,7 +126,7 @@
             <p class="decision-label">Concepto recomendado</p>
             <div id="decision" class="decision">GO CONDICIONADO</div>
             <div id="decisionReason" class="decision-reason conditional">Pendiente completar datos para calcular el concepto.</div>
-            <!-- 2.12.0: el concepto emitido ya no se muestra; al aprobar se guarda el recomendado. -->
+            <!-- 2.13.0: el concepto emitido ya no se muestra; al aprobar se guarda el recomendado. -->
             <label class="concept-emitted" hidden>Concepto emitido
               <select id="conceptoEmitido" name="concepto_emitido">
                 <option value="">Sin emitir</option>
@@ -446,7 +447,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.12.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.13.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -506,7 +507,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.12.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.13.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

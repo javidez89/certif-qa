@@ -84,9 +84,11 @@ function applyRolePermissions() {
   if (!currentUser) return;
   document.body.dataset.role = currentUser.role;
   $("#roleBadge").textContent = currentUser.label;
-  $("#permissionSummary").textContent = canApprove()
-    ? "Revisa, edita, aprueba o rechaza actas y exporta el PDF."
-    : "Diligencia y guarda el acta; el Aprobador QA la revisa. Genera el PDF cuando lo necesites.";
+  $("#permissionSummary").textContent = !approvalFlowEnabled()
+    ? "Diligencia el acta, emite la certificación y genera el PDF oficial."
+    : canApprove()
+      ? "Revisa, edita, aprueba o rechaza actas y exporta el PDF."
+      : "Diligencia y guarda el acta; el Aprobador QA la revisa. Genera el PDF cuando lo necesites.";
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
     control.disabled = false;
   });
@@ -249,12 +251,17 @@ function updateDocState() {
   const box = $("#docState");
   if (!box) return;
   const certified = isCertified();
-  const approved = certified ? lastHistory("aprobada") : null;
+  const issued = certified ? lastHistory("certificada") : null;
+  const approved = certified && !issued ? lastHistory("aprobada") : null;
   box.dataset.state = certified ? "certified" : "draft";
   $("#docStateTitle").textContent = certified ? "Certificado" : "Borrador";
   $("#docStateDetail").textContent = certified
-    ? `Aprobado por ${approved?.by || $("[name='aprobador_coordinador']")?.value || "el Aprobador QA"}${approved?.at ? ` el ${formatWhen(approved.at)}` : ""}`
-    : "No válido como certificación oficial hasta que el Aprobador QA lo apruebe";
+    ? issued
+      ? `Emitido por ${issued.by || "el analista"}${issued.at ? ` el ${formatWhen(issued.at)}` : ""}`
+      : `Aprobado por ${approved?.by || $("[name='aprobador_coordinador']")?.value || "el Aprobador QA"}${approved?.at ? ` el ${formatWhen(approved.at)}` : ""}`
+    : approvalFlowEnabled()
+      ? "No válido como certificación oficial hasta que el Aprobador QA lo apruebe"
+      : "No válido como certificación oficial hasta emitir la certificación";
 }
 
 function select(name, values, attrs = "") {
@@ -321,8 +328,9 @@ function collectMissingFields() {
   // El detalle de cada tipo (plataformas, fecha/aprobador, cuales no funcionales) es opcional.
 
   // Un acta Aprobada exige el Aprobador QA. 2.10.0: el concepto que queda es el recomendado (no se emite aparte).
+  // 2.13.0: sin flujo de aprobacion, la certificacion la emite el analista y el Aprobador QA es informativo.
   const documentStatus = $("[name='estado_documento']")?.value || "";
-  if (["Aprobado", "Cerrado"].includes(documentStatus)) {
+  if (approvalFlowEnabled() && ["Aprobado", "Cerrado"].includes(documentStatus)) {
     requireControl($("[name='aprobador_coordinador']"), "El Aprobador QA es obligatorio para aprobar");
   }
 
@@ -695,12 +703,16 @@ function packPdfRows(clone) {
     let row = null;
     let used = 0;
     items.forEach((item) => {
+      // 2.13.0: un texto largo (mas de ~5 lineas) ocupa toda la fila, asi se lee de corrido y puede
+      // continuar en la pagina siguiente sin dejar huecos; un texto corto sigue en media fila.
+      const longValue = $(".pdf-value.long", item);
+      const isLongText = Boolean(longValue) && (longValue.textContent.length > 320 || longValue.textContent.split("\n").length > 5);
       const span = item.matches(".fourd-resp, .cert-statement, .print-note, .criteria-grid, .table-wrap")
-        || (item.matches(".field.full") && !$(".pdf-value.long", item)) ? 4
-        : $(".pdf-value.long", item) ? 2 : 1;
-      if (!row || used + span > 4) {
+        || (item.matches(".field.full") && !longValue) || isLongText ? 4
+        : longValue ? 2 : 1;
+      if (!row || used + span > 4 || isLongText || row.classList.contains("long")) {
         row = document.createElement("div");
-        row.className = "pdf-row";
+        row.className = isLongText ? "pdf-row long" : "pdf-row";
         rows.push(row);
         used = 0;
       }
@@ -710,6 +722,64 @@ function packPdfRows(clone) {
     });
     body.classList.add("pdf-rows");
     rows.forEach((item) => body.appendChild(item));
+  });
+}
+
+/** PDF: cada linea de un texto largo es un bloque propio, para poder pasar de pagina entre lineas. */
+function splitPdfLines(clone) {
+  $$(".pdf-value.long", clone).forEach((value) => {
+    const lines = value.textContent.split("\n");
+    value.textContent = "";
+    lines.forEach((line) => {
+      const div = document.createElement("div");
+      div.className = "pdf-line";
+      div.textContent = line || "\u00a0";
+      value.appendChild(div);
+    });
+  });
+}
+
+/**
+ * 2.13.0: paginacion propia del PDF (A4 horizontal). Recorre los bloques en orden y, si uno quedaria
+ * partido entre dos paginas, lo pasa completo a la siguiente con un espacio justo del tamaño necesario.
+ * Los textos largos se paginan linea por linea, asi no quedan paginas casi vacias.
+ */
+const PDF_PAGE_HEIGHT_PX = Math.floor(1040 * (210 - 16) / (297 - 24)) - 2;
+function paginatePdf(clone, pageHeight = PDF_PAGE_HEIGHT_PX) {
+  const selector = [
+    ".hero", ".kpis", ".section-head", ".pdf-row:not(.long)", ".pdf-row.long .field > label", ".pdf-line",
+    "thead tr", "tbody tr", ".criteria-grid", ".print-note", ".cert-statement", ".no-bugs-note",
+    ".content > section > .section-body:not(.grid) > .field > label", ".certificate-footer"
+  ].join(", ");
+  const units = $$(selector, clone).filter((unit, index, all) => !all.some((other) => other !== unit && other.contains(unit)));
+  const origin = () => clone.getBoundingClientRect().top;
+  units.forEach((unit) => {
+    const base = origin();
+    const rect = unit.getBoundingClientRect();
+    const top = rect.top - base;
+    // Un titulo de seccion o el rotulo de un campo no se quedan solos al final de la pagina: viajan
+    // con lo que sigue (la primera linea del texto o el primer bloque de la seccion).
+    let height = rect.height + (unit.matches(".section-head, thead tr") ? 48 : 0);
+    if (unit.matches(".field > label")) {
+      const first = unit.parentElement.querySelector(".pdf-line, .pdf-value");
+      if (first) height = Math.max(height, first.getBoundingClientRect().bottom - rect.top);
+    }
+    if (height >= pageHeight || height <= 0) return;
+    const page = Math.floor(top / pageHeight);
+    if (Math.floor((top + height - 1) / pageHeight) === page) return;
+    const gap = Math.ceil((page + 1) * pageHeight - top);
+    if (unit.tagName === "TR") {
+      const spacer = document.createElement("tr");
+      spacer.className = "pdf-spacer";
+      spacer.innerHTML = `<td colspan="${unit.cells.length || 1}" style="height:${gap}px;padding:0;border:0;background:#fff"></td>`;
+      unit.before(spacer);
+    } else {
+      const spacer = document.createElement("div");
+      spacer.className = "pdf-spacer";
+      spacer.style.height = `${gap}px`;
+      if (unit.parentElement && getComputedStyle(unit.parentElement).display === "grid") spacer.style.gridColumn = "1 / -1";
+      unit.before(spacer);
+    }
   });
 }
 
@@ -793,6 +863,7 @@ function makeExportClone() {
   $$(".fourd-resp", clone).forEach((block) => { if (!$(".field", block)) block.remove(); });
   mergeHuCells(clone);
   packPdfRows(clone);
+  splitPdfLines(clone);
   // html2canvas no siempre dibuja un SVG en <img>: el PDF usa la version PNG del logo.
   const pngLogo = $("#pdfLogoPng")?.getAttribute("src");
   if (pngLogo) $$(".hero-logo", clone).forEach((img) => img.setAttribute("src", pngLogo));
@@ -1358,6 +1429,7 @@ function isLocked() {
 
 /** Acta de otro usuario que el Aprobador QA puede revisar (Borrador o En revision). */
 function awaitsMyReview() {
+  if (!approvalFlowEnabled()) return false;
   return canApprove() && !isOwner() && ["Borrador", "En revision"].includes(actaStatus());
 }
 
@@ -1385,8 +1457,11 @@ function applyWorkflowState() {
   $("[name='estado_documento']").value = status;
 
   $("#btnSave").hidden = locked;
-  $("#btnApprove").hidden = !reviewer || ["Aprobado", "Cerrado"].includes(status);
-  $("#btnReject").hidden = !awaitsMyReview();
+  const flow = approvalFlowEnabled();
+  $("#btnApprove").hidden = !flow || !reviewer || ["Aprobado", "Cerrado"].includes(status);
+  $("#btnReject").hidden = !flow || !awaitsMyReview();
+  // 2.13.0: sin aprobacion, quien diligencia el acta emite la certificacion.
+  $("#btnCertify").hidden = flow || !currentUser || ["Aprobado", "Cerrado"].includes(status);
   $("#btnPdf").hidden = !canExportPdf();
   // Boton al final del acta: siempre visible; deshabilitado con explicacion si aun no se puede generar.
   const pdfReady = canExportPdf();
@@ -1423,9 +1498,12 @@ function applyWorkflowState() {
     cls = "rejected";
     html = `<strong>Rechazada por ${escapeHtml(rejected?.by || "el revisor")}.</strong> ${rejected?.comment ? `“${escapeHtml(rejected.comment)}”` : ""} ${reviewer ? "" : "Ajústala y guarda: vuelve a quedar lista para revisión."}`;
   } else if (["Aprobado", "Cerrado"].includes(status)) {
-    const approved = lastHistory("aprobada");
+    const approved = lastHistory("certificada") || lastHistory("aprobada");
     cls = "approved";
-    html = `<strong>Certificada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF está habilitado.`;
+    html = `<strong>Certificada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF oficial está listo.`;
+  } else if (!approvalFlowEnabled()) {
+    cls = "draft";
+    html = "<strong>Borrador.</strong> Cuando el acta esté completa, usa <strong>Emitir certificación</strong> para generar el PDF oficial.";
   } else if (!reviewer) {
     cls = "draft";
     html = "<strong>Borrador.</strong> Guarda tus avances: el Aprobador QA la revisa desde su bandeja.";
@@ -1564,7 +1642,7 @@ async function confirmDecision() {
 }
 
 /* ---------- Historial del acta ---------- */
-const HISTORY_LABELS = { enviada: "Enviada a revisión", aprobada: "Certificada", rechazada: "Rechazada", creada: "Creada", ajustada: "Ajustada" };
+const HISTORY_LABELS = { enviada: "Enviada a revisión", aprobada: "Certificada", certificada: "Certificación emitida", rechazada: "Rechazada", creada: "Creada", ajustada: "Ajustada" };
 
 function historyEntries() {
   const items = [...(currentActa?.history || [])];
@@ -1883,6 +1961,31 @@ async function approveActa() {
   }
 }
 
+/** 2.13.0: emite la certificacion (estado Certificado) sin aprobacion. Exige los campos obligatorios. */
+async function certifyActa() {
+  const previous = actaStatus();
+  $("[name='estado_documento']").value = "Aprobado";
+  if (!validateRequiredFields({ show: true })) {
+    $("[name='estado_documento']").value = previous;
+    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Completa los campos obligatorios para emitir la certificación.", detail: "El primer campo pendiente quedó resaltado." });
+    return;
+  }
+  $("#conceptoEmitido").value = $("#decision").textContent.trim();
+  try {
+    await persistActa({ status: "Aprobado", action: "certificada" });
+    recalc();
+    showPopup({
+      title: "Certificación emitida",
+      message: "El acta quedó en estado Certificado. Ya puedes generar el PDF oficial.",
+      detail: "Una acta certificada ya no se edita."
+    });
+  } catch (error) {
+    console.error(error);
+    $("[name='estado_documento']").value = previous;
+    showPopup({ type: "error", title: "No se pudo emitir", message: "Revisa la conexión e intenta de nuevo." });
+  }
+}
+
 function openRejectDialog() {
   $("#rejectComment").value = annotationsText();
   $("#rejectError").textContent = "";
@@ -2001,13 +2104,15 @@ async function confirmPdfExport() {
   stage.appendChild(clone);
   document.body.appendChild(stage);
   document.body.classList.add("pdf-export");
+  paginatePdf(clone);
   const options = {
     margin: [8, 12, 8, 12],
     filename: outputFileName("pdf"),
     image: { type: "jpeg", quality: 0.96 },
     html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", width: 1040, windowWidth: 1040 },
     jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer", ".pdf-row", ".cert-statement", ".no-bugs-note"] }
+    // La paginacion la hace paginatePdf(): html2pdf solo corta el lienzo en paginas iguales.
+    pagebreak: { mode: [] }
   };
   let saved = false;
   let exportError = null;
@@ -2096,6 +2201,7 @@ $("#addHu").addEventListener("click", () => {
 });
 $("#addRisk").addEventListener("click", addRisk);
 $("#btnPdf").addEventListener("click", openPdfPreview);
+$("#btnCertify").addEventListener("click", certifyActa);
 $("#btnPdfCta").addEventListener("click", openPdfPreview);
 $("#btnConfirmPdf").addEventListener("click", confirmPdfExport);
 $("#btnCancelPdf").addEventListener("click", closePdfPreview);

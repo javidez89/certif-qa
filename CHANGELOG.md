@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.13.0] - 2026-12-18
+**El analista emite la certificación (sin aprobación en esta fase)**
+- Nuevo botón **Emitir certificación**: valida los campos obligatorios, deja el acta en estado **Certificado** («Emitido por … el …») y el PDF sale como documento oficial, sin marca de borrador. Un acta certificada ya no se edita.
+- Se ocultan **Aprobar**, **Rechazar**, el modo de revisión y los filtros *Por revisar*, *En revisión* y *Rechazadas*; la bandeja cuenta **Borradores** y **Certificadas**. El Aprobador QA del punto 1 queda como dato informativo.
+- El flujo de aprobación no se borra: se reactiva con la clave `certqa-flujo-aprobacion` = `on` en el navegador (la suite e2e lo prueba así).
+
+**PDF con textos largos (punto 2 y demás)**
+- Paginación propia: ningún bloque queda partido entre dos páginas y los textos largos (objetivo, alcance, insumos, justificación) pasan de página línea por línea, sin huecos en blanco ni campos corridos de columna.
+- Un texto de más de ~5 líneas ocupa todo el ancho; los cortos siguen en media fila. El rótulo de un campo y los títulos de sección no quedan solos al final de una página.
+
 ## [2.12.0] - 2026-12-18
 **Estado oficial del acta: Borrador o Certificado**
 - El encabezado del acta y el PDF muestran un solo estado oficial: **Certificado** cuando el Aprobador QA aprobó el acta («Aprobado por … el …») o **Borrador** en cualquier otro caso («No válido como certificación oficial hasta que el Aprobador QA lo apruebe»).
