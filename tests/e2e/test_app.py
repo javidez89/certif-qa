@@ -578,8 +578,14 @@ async def main():
             await site.goto(page_url("auditoria.html")); await site.wait_for_timeout(700)
             log = await site.text_content("#auditTable tbody")
             check("auditoria registra ingresos, flujo y administracion", all(k in log for k in ["Publicó parámetros", "Creó usuario", "Agregó valor de catálogo"]), log.strip()[:120])
-            await site.fill("#auditSearch", "Rechazó"); await site.wait_for_timeout(200)
-            check("auditoria: el filtro encuentra el rechazo", "Rechazó" in await site.text_content("#auditTable tbody"))
+            await site.fill("#auditSearch", "Rechazó")
+            try:  # espera activa (en CI la tabla puede tardar en refiltrar); antes eran 200 ms fijos
+                await site.wait_for_function("document.querySelector('#auditTable tbody').textContent.includes('Rechazó')", timeout=5000)
+            except Exception:
+                pass
+            found = "Rechazó" in await site.text_content("#auditTable tbody")
+            actions = await site.evaluate("(() => { try { return [...new Set(JSON.parse(localStorage.getItem('certqa-auditoria-v1') || '[]').map((a) => a.action))].join(', ') } catch (e) { return String(e) } })()")
+            check("auditoria: el filtro encuentra el rechazo", found, "" if found else f"acciones registradas: {actions}")
 
             # 2.13.0: sin flujo de aprobacion, el analista emite la certificacion y genera el PDF oficial.
             solo = await browser.new_context(accept_downloads=True, viewport={"width": 1400, "height": 900})
