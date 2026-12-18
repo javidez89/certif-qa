@@ -497,7 +497,7 @@ function addRequirement() {
 }
 
 /**
- * 2.8.0: agrupa los requisitos por HU. Las filas con la misma HU quedan juntas (en el orden en que
+ * 2.9.0: agrupa los requisitos por HU. Las filas con la misma HU quedan juntas (en el orden en que
  * aparece cada HU) y las que siguen a la primera se marcan para no repetir la HU visualmente.
  */
 function groupRequirementsByHu() {
@@ -557,12 +557,12 @@ function buildDefects() {
   $("#defectsTable tbody").innerHTML = severity.map((level, index) => `
     <tr data-severity="${level}">
       <td><strong>${optionLabel(level)}</strong></td>
-      <td>${input(`def_found_${index}`, "number", "min=\"0\"")}</td>
-      <td>${input(`def_closed_${index}`, "number", "min=\"0\"")}</td>
-      <td>${input(`def_reopened_${index}`, "number", "min=\"0\"")}</td>
-      <td><input class="readonly" name="def_open_${index}" readonly value="0"></td>
-      <td>${input(`def_accepted_${index}`, "number", "min=\"0\"")}</td>
-      <td>${input(`def_obs_${index}`)}</td>
+      <td>${input(`def_found_${index}`, "number", `min="0" aria-label="Bugs ${optionLabel(level)}: encontrados"`)}</td>
+      <td>${input(`def_closed_${index}`, "number", `min="0" aria-label="Bugs ${optionLabel(level)}: cerrados"`)}</td>
+      <td>${input(`def_reopened_${index}`, "number", `min="0" aria-label="Bugs ${optionLabel(level)}: reabiertos"`)}</td>
+      <td><input class="readonly" name="def_open_${index}" readonly value="0" aria-label="Bugs ${optionLabel(level)}: abiertos"></td>
+      <td>${input(`def_accepted_${index}`, "number", `min="0" aria-label="Bugs ${optionLabel(level)}: aceptados"`)}</td>
+      <td>${input(`def_obs_${index}`, "text", `aria-label="Bugs ${optionLabel(level)}: observación"`)}</td>
     </tr>
   `).join("");
 }
@@ -588,8 +588,8 @@ function buildTestTypes() {
   $("#testTypesTable tbody").innerHTML = TEST_TYPES.map((type, index) => `
     <tr${type.required ? " class=\"required-type\"" : ""}>
       <td>${type.label}</td>
-      <td>${select(`test_done_${index}`, ["Si", "No", "No aplica"])}</td>
-      <td>${input(`test_result_${index}`)}</td>
+      <td>${select(`test_done_${index}`, ["Si", "No", "No aplica"], `aria-label="${escapeHtml(type.label)}: ejecutada"`)}</td>
+      <td>${input(`test_result_${index}`, "text", `aria-label="${escapeHtml(type.label)}: resultado"`)}</td>
       <td>${testTypeDetail(type, index)}</td>
     </tr>
   `).join("");
@@ -599,13 +599,13 @@ function addRisk() {
   const id = rowSeq++;
   $("#risksTable tbody").insertAdjacentHTML("beforeend", `
     <tr>
-      <td data-label="ID bug">${input(`risk_id_${id}`)}</td>
-      <td data-label="Descripción">${textarea(`risk_desc_${id}`)}</td>
-      <td data-label="Impacto">${select(`risk_impact_${id}`, ["Alto", "Medio", "Bajo"])}</td>
-      <td data-label="Aceptado por *">${input(`risk_approver_${id}`)}</td>
-      <td data-label="Fecha de aceptación *">${input(`risk_date_${id}`, "date")}</td>
-      <td data-label="Observaciones">${input(`risk_obs_${id}`)}</td>
-      <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar bug aceptado" data-remove-row>X</button></td>
+      <td data-label="ID bug">${input(`risk_id_${id}`, "text", "aria-label=\"ID bug\"")}</td>
+      <td data-label="Descripción">${textarea(`risk_desc_${id}`, "aria-label=\"Descripción del bug\"")}</td>
+      <td data-label="Impacto">${select(`risk_impact_${id}`, ["Alto", "Medio", "Bajo"], "aria-label=\"Impacto\"")}</td>
+      <td data-label="Aceptado por *">${input(`risk_approver_${id}`, "text", "aria-label=\"Aceptado por\"")}</td>
+      <td data-label="Fecha de aceptación *">${input(`risk_date_${id}`, "date", "aria-label=\"Fecha de aceptación\"")}</td>
+      <td data-label="Observaciones">${input(`risk_obs_${id}`, "text", "aria-label=\"Observaciones del bug\"")}</td>
+      <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar bug aceptado" aria-label="Eliminar bug aceptado" data-remove-row>X</button></td>
     </tr>
   `);
 }
@@ -620,17 +620,19 @@ const EVIDENCE_ARTIFACTS = [
 ];
 
 function buildEvidence() {
-  $("#evidenceTable tbody").innerHTML = EVIDENCE_ARTIFACTS.map((artifact, index) => `
+  $("#evidenceTable tbody").innerHTML = EVIDENCE_ARTIFACTS.map((artifact, index) => {
+    const label = (field) => `aria-label="${escapeHtml(artifact.label)}: ${field}"`;
+    return `
     <tr${artifact.optional ? " class=\"optional-row\"" : ""}>
       <td>${artifact.label}</td>
-      <td>${input(`ev_jira_name_${index}`)}</td>
-      <td>${input(`ev_url_${index}`, "url")}</td>
-      <td>${select(`ev_status_${index}`, ["Completado", "En ejecucion", "Pendiente", "No aplica"])}</td>
-      <td>${input(`ev_owner_${index}`)}</td>
-      <td>${input(`ev_date_${index}`, "date")}</td>
-      <td>${input(`ev_obs_${index}`)}</td>
-    </tr>
-  `).join("");
+      <td>${input(`ev_jira_name_${index}`, "text", label("nombre en Jira"))}</td>
+      <td>${input(`ev_url_${index}`, "url", label("enlace"))}</td>
+      <td>${select(`ev_status_${index}`, ["Completado", "En ejecucion", "Pendiente", "No aplica"], label("estado"))}</td>
+      <td>${input(`ev_owner_${index}`, "text", label("responsable"))}</td>
+      <td>${input(`ev_date_${index}`, "date", label("fecha"))}</td>
+      <td>${input(`ev_obs_${index}`, "text", label("observación"))}</td>
+    </tr>`;
+  }).join("");
 }
 
 function hasUserValue(control) {
@@ -780,7 +782,7 @@ function makeExportClone() {
 
 
 /**
- * 2.8.0: compacta texto pegado (Word, correo, Jira): quita lineas vacias, espacios al inicio y al final
+ * 2.9.0: compacta texto pegado (Word, correo, Jira): quita lineas vacias, espacios al inicio y al final
  * de cada linea, tabulaciones y espacios repetidos. Conserva un salto por linea.
  */
 function compactText(value) {
@@ -1109,7 +1111,7 @@ function migrateDraftV4(data) {
 }
 
 /**
- * Formato 5 (2.7.0) -> 6 (2.8.0): el punto 4 empieza por la HU (se intercambian HU e ID requisito) y
+ * Formato 5 (2.7.0) -> 6 (2.9.0): el punto 4 empieza por la HU (se intercambian HU e ID requisito) y
  * "Analistas de prueba" se une a "Responsables QA" (sin repetir nombres).
  */
 function migrateDraftV5(data) {
@@ -1551,7 +1553,7 @@ function fillCatalogLists() {
   fillPeopleLists();
 }
 
-/** 2.8.0: Ambiente de pruebas es una lista: QA, PREPRO, PROD y TEST, mas los ambientes activos del catalogo. */
+/** 2.9.0: Ambiente de pruebas es una lista: QA, PREPRO, PROD y TEST, mas los ambientes activos del catalogo. */
 const BASE_AMBIENTES = ["QA", "PREPRO", "PROD", "TEST"];
 function fillAmbientes() {
   const control = $("[name='ambiente']");
@@ -1982,8 +1984,41 @@ $("#pdfIncludeHistory").addEventListener("change", () => {
 $("#sendModal").addEventListener("click", (event) => {
   if (event.target.id === "sendModal") closeSendModal();
 });
+// Ventanas (pendientes, rechazo y vista previa del PDF): al abrir, el foco entra a la ventana;
+// Escape la cierra y, al cerrarse, el foco vuelve al botón que la abrió (si nadie lo movió a otro campo).
+const MODAL_CLOSE = {
+  sendModal: () => closeSendModal(),
+  rejectModal: () => { $("#rejectModal").hidden = true; },
+  pdfPreviewModal: () => closePdfPreview()
+};
+const modalOpeners = new Map();
+let lastFocusOutsideModal = null;
+document.addEventListener("focusin", (event) => {
+  if (!event.target.closest?.(".modal-backdrop")) lastFocusOutsideModal = event.target;
+});
+const modalObserver = new MutationObserver((mutations) => {
+  mutations.forEach(({ target: modal }) => {
+    if (!modal.hidden) {
+      modalOpeners.set(modal.id, lastFocusOutsideModal);
+      if (!modal.contains(document.activeElement)) {
+        $$("button, input, select, textarea, a[href]", modal).find((el) => el.offsetParent !== null && !el.disabled)?.focus();
+      }
+      return;
+    }
+    const opener = modalOpeners.get(modal.id);
+    modalOpeners.delete(modal.id);
+    const focusLost = document.activeElement === document.body || modal.contains(document.activeElement);
+    if (focusLost && opener?.isConnected && opener.offsetParent !== null) opener.focus();
+  });
+});
+Object.keys(MODAL_CLOSE).forEach((id) => {
+  const modal = document.getElementById(id);
+  if (modal) modalObserver.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+});
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !$("#sendModal").hidden) closeSendModal();
+  if (event.key !== "Escape") return;
+  const open = Object.keys(MODAL_CLOSE).find((id) => !document.getElementById(id)?.hidden);
+  if (open) MODAL_CLOSE[open]();
 });
 $("#loginUser").addEventListener("keydown", (event) => {
   if (event.key === "Enter") login();

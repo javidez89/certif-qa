@@ -5,7 +5,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "2.9.0";
+const APP_VERSION = "2.10.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 // Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
@@ -708,6 +708,8 @@ async function renderBell(user = readSession()) {
   const count = $("#bellCount");
   count.hidden = unread.length === 0;
   count.textContent = unread.length > 9 ? "9+" : String(unread.length);
+  // El nombre accesible incluye el número visible (WCAG 2.5.3: etiqueta en el nombre).
+  $("#navBell").setAttribute("aria-label", unread.length ? `${count.textContent} notificaciones sin leer` : "Notificaciones");
   $("#bellList").innerHTML = items.length
     ? items.slice(0, 12).map((item) => `
       <a class="bell-item ${item.type} ${notificationIsUnread(item, user) ? "unread" : ""}" href="${PAGES.acta}?acta=${encodeURIComponent(item.actaId)}" data-notification="${escapeHtml(item.id)}">

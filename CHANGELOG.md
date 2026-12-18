@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.10.0] - 2026-12-18
+Pruebas de UX, de API y de estabilidad. Las nuevas pruebas encontraron fallas reales, que quedan corregidas.
+
+**Pruebas**
+- Nueva suite **UX** (`tests/e2e/test_ux.py`, 60 pruebas): accesibilidad WCAG 2.1 AA con axe-core en todas las páginas y en las 9 secciones del acta, diseño adaptable de 320 a 1400 px, ingreso solo con teclado, foco y Escape en las ventanas, menú y controles táctiles en celular, títulos, enlaces, imágenes y tiempo de carga.
+- Nueva suite de **contrato de la API** (`tests/api/test_api.py`, 66 pruebas): validaciones, permisos, entradas hostiles, cabeceras, concurrencia, persistencia, cierre ordenado y recuperación de datos corruptos.
+- La suite funcional y la UX ya no se detienen ante un error: lo registran como FALLA y dejan capturas y una traza de Playwright en `tests/artifacts/`.
+- El modo servidor corre también la suite UX, con datos cargados.
+- CI: corre las cuatro suites, publica capturas y trazas como artefacto y cancela corridas viejas del mismo PR. Nuevo flujo **Estabilidad**: repite la suite completa tres veces cada noche para detectar pruebas inestables.
+- Scripts: `npm run test:api`, `test:e2e`, `test:ux`, `test:server`.
+
+**Accesibilidad y diseño adaptable**
+- Todos los campos del acta tienen etiqueta para lectores de pantalla: punto 1, alcance, ciclos y las tablas de tipos de prueba, defectos, bugs aceptados y evidencias.
+- Contraste AA: el texto «Design» de las 4D, el estado de cada sección en el panel de avance y las filas de usuarios desactivados.
+- Ventanas de pendientes, rechazo y vista previa del PDF: el foco entra al abrirlas, **Escape** las cierra y el foco vuelve al botón que las abrió (antes Escape solo cerraba la de pendientes).
+- La campana anuncia cuántas notificaciones hay sin leer.
+- Celular: la tabla de Usuarios ensanchaba la página; la portada y Catálogos se salían de la pantalla a 320 px.
+- Manual con un solo encabezado de sitio y contenido principal marcado; la bandeja nombra la columna de acciones; el acta y el ingreso tienen su título y región.
+
+**Servidor**
+- Un acta con ID `__proto__`, `constructor` o `prototype` alteraba el almacén de actas o respondía 200: ahora se rechaza (400) o responde 404.
+- Una ruta mal codificada (por ejemplo `%E0%A4%A`) respondía 500: ahora 400.
+- Marcar notificaciones leídas con un cuerpo `null`, lista o texto respondía 500 o se aceptaba: ahora 400.
+
 ## [2.9.0] - 2026-12-18
 **Tema visual de la propuesta «Flujo UX/UI (paleta Credibanco)».** Solo cambia la apariencia: el flujo, los datos, las reglas del concepto y el PDF siguen igual.
 - Paleta: verde oscuro `#124734` (barra, encabezados y títulos), turquesa `#007F7B` / `#00AFAA` (acentos, enlaces y estados), amarillo `#FFC600` (acción principal, con texto verde oscuro) y grises neutros (`#F6F6F6`, `#E0DEDE`, `#4D4851`).
