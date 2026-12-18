@@ -14,7 +14,7 @@ function adminError(selector, message) {
 const ROLE_HELP = {
   analista: "Diligencia sus actas, las envía a revisión y exporta el PDF cuando se aprueban. No ve estadísticas.",
   coordinador: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas.",
-  administrador: "Lo mismo que el Aprobador, más usuarios, parámetros, catálogos y auditoría."
+  administrador: "Lo mismo que el Aprobador QA, más usuarios, parámetros, catálogos y auditoría."
 };
 let editingUserId = null;
 
@@ -245,7 +245,7 @@ function initParams() {
 const CATALOG_INFO = {
   equipos: { title: "Equipos / Productos", help: "Sugerencias del campo «Equipo ágil / Producto» (punto 1).", field: "team" },
   ambientes: { title: "Ambientes de prueba", help: "Opciones adicionales de la lista «Ambiente de pruebas» (punto 1). QA, PREPRO, PROD y TEST siempre están.", field: "ambiente" },
-  aprobadores: { title: "Aprobadores", help: "Nombres de la lista «Aprobador» del acta (punto 1 y panel de aprobación), además de los usuarios con rol Aprobador.", field: "approver" }
+  aprobadores: { title: "Aprobadores", help: "Nombres de la lista «Aprobador QA» del acta (punto 1 y panel de aprobación), además de los usuarios con rol Aprobador QA.", field: "approver" }
 };
 let activeCatalog = "equipos";
 let actaSummaries = [];

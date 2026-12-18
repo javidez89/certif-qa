@@ -62,7 +62,7 @@
         <div>
           <p class="eyebrow">Administración</p>
           <h1>Usuarios y roles</h1>
-          <p class="dash-sub">Quién entra a la plataforma, con qué rol y en qué equipo. Los usuarios activos aparecen como opciones en el acta: los Aprobadores en <strong>Aprobador</strong>; los Analistas de calidad en <strong>Responsable QA</strong> y <strong>Analistas de prueba</strong>; y todos en los <strong>responsables de las 4D</strong>. Desactivar no borra el historial.</p>
+          <p class="dash-sub">Quién entra a la plataforma, con qué rol y en qué equipo. Los usuarios activos aparecen como opciones en el acta: los Aprobadores en <strong>Aprobador QA</strong>; los Analistas de calidad en <strong>Responsable QA</strong> y <strong>Analistas de prueba</strong>; y todos en los <strong>responsables de las 4D</strong>. Desactivar no borra el historial.</p>
         </div>
         <div class="dash-tools"><button type="button" class="btn primary" id="btnNewUser">Nuevo usuario</button></div>
       </header>
@@ -71,7 +71,7 @@
         <section class="dash-panel">
           <div class="admin-tools">
             <label>Buscar<input id="userSearch" type="search" placeholder="Nombre, correo o equipo"></label>
-            <label>Rol<select id="userRole"><option value="">Todos</option><option value="analista">Analista de calidad</option><option value="coordinador">Aprobador</option><option value="administrador">Administrador</option></select></label>
+            <label>Rol<select id="userRole"><option value="">Todos</option><option value="analista">Analista de calidad</option><option value="coordinador">Aprobador QA</option><option value="administrador">Administrador</option></select></label>
           </div>
           <div class="table-wrap">
             <table id="usersTable" class="compact-table">
@@ -85,7 +85,7 @@
           <label>Nombre completo *<input id="uLabel" required maxlength="120"></label>
           <label>Usuario (ID) *<input id="uId" required maxlength="60" pattern="[a-z0-9._-]+" placeholder="se genera del nombre"></label>
           <label>Correo corporativo<input id="uEmail" type="email" maxlength="160" placeholder="nombre@empresa.com"></label>
-          <label>Rol *<select id="uRole"><option value="analista">Analista de calidad</option><option value="coordinador">Aprobador</option><option value="administrador">Administrador</option></select></label>
+          <label>Rol *<select id="uRole"><option value="analista">Analista de calidad</option><option value="coordinador">Aprobador QA</option><option value="administrador">Administrador</option></select></label>
           <label>Equipo<input id="uTeam" list="dlEquipos" maxlength="120"></label>
           <p class="help" id="uRoleHelp"></p>
           <p class="auth-error" id="userError" role="alert"></p>
@@ -101,7 +101,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.9.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.10.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

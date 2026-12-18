@@ -37,7 +37,7 @@
 
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.9.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.10.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -68,7 +68,7 @@
         <h2>1. Ingreso y sesión</h2>
         <ol>
           <li>Desde la portada, pulsa <strong>Ingresar al acta</strong>.</li>
-          <li>Elige tu usuario con las <strong>tarjetas de rol</strong> o la lista: Administrador, Aprobador o Analista de calidad (y los usuarios que cree el Administrador). No se pide clave.</li>
+          <li>Elige tu usuario con las <strong>tarjetas de rol</strong> o la lista: Administrador, Aprobador QA o Analista de calidad (y los usuarios que cree el Administrador). No se pide clave.</li>
           <li>Pulsa <strong>Ingresar</strong> o la tecla Enter. Llegas a tu <strong>Inicio</strong>: la bandeja de actas con contadores, avisos y notificaciones. Desde ahí creas una acta nueva o abres una existente.</li>
         </ol>
         <ul>
@@ -82,11 +82,11 @@
         <h2>2. Roles y permisos</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rol</th><th>Diligenciar y guardar</th><th>Enviar a revisión</th><th>Revisar, aprobar o rechazar</th><th>Generar PDF</th><th>Estadísticas</th></tr></thead>
+            <thead><tr><th>Rol</th><th>Diligenciar y guardar</th><th>Revisar, aprobar o rechazar</th><th>Generar PDF</th><th>Estadísticas</th></tr></thead>
             <tbody>
-              <tr><td>Administrador</td><td>Sí</td><td>No lo necesita</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-              <tr><td>Aprobador</td><td>Sí</td><td>No lo necesita</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-              <tr><td>Analista de calidad</td><td>Sí (sus actas)</td><td>Sí</td><td>No</td><td>Siempre</td><td>No</td></tr>
+              <tr><td>Administrador</td><td>Sí</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+              <tr><td>Aprobador QA</td><td>Sí</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
+              <tr><td>Analista de calidad</td><td>Sí (sus actas)</td><td>No</td><td>Siempre</td><td>No</td></tr>
             </tbody>
           </table>
         </div>
@@ -94,13 +94,13 @@
 
       <section id="acta">
         <h2>3. Diligenciar el acta</h2>
-        <p>El acta tiene 9 secciones y se diligencia <strong>una sección a la vez</strong>. A la izquierda, el panel <strong>Avance del acta</strong> muestra cada sección como completa, con obligatorios pendientes o sin iniciar, y lleva a ella con un clic; abajo, los botones de sección anterior y siguiente. Al revisar, el Aprobador ve todas las secciones juntas. Los campos obligatorios se marcan en rojo si faltan al enviar o exportar.</p>
+        <p>El acta tiene 9 secciones y se diligencia <strong>una sección a la vez</strong>. A la izquierda, el panel <strong>Avance del acta</strong> muestra cada sección como completa, con obligatorios pendientes o sin iniciar, y lleva a ella con un clic; abajo, los botones de sección anterior y siguiente. Al revisar, el Aprobador QA ve todas las secciones juntas. Los campos obligatorios se marcan en rojo si faltan al enviar o exportar.</p>
         <ol class="sections-list">
-          <li><strong>Información general:</strong> fecha, equipo, release versión certificada, build / commit de la versión del aplicativo, ambiente de pruebas (lista: QA, PREPRO, PROD o TEST) y responsables: Aprobador, Product Owner / Líder técnico y Responsables QA (uno o varios, separados por coma). Además, de forma opcional, el <strong>responsable de cada etapa de las 4D</strong> (Discovery, Design, Develop y Delivery). Estos campos muestran una lista desplegable: el Aprobador con los nombres del catálogo <strong>Aprobadores</strong> y los usuarios con ese rol; Responsables QA con los Analistas de calidad; y las 4D con todos. También aceptan texto libre. El estado del documento se ve en el encabezado del acta y en la bandeja.</li>
+          <li><strong>Información general:</strong> fecha, equipo, release versión certificada, build / commit de la versión del aplicativo, ambiente de pruebas (lista: QA, PREPRO, PROD o TEST) y responsables: Aprobador QA, Product Owner / Líder técnico y Responsables QA (uno o varios, separados por coma). Además, de forma opcional, el <strong>responsable de cada etapa de las 4D</strong> (Discovery, Design, Develop y Delivery). Estos campos muestran una lista desplegable: el Aprobador QA con los nombres del catálogo <strong>Aprobadores</strong> y los usuarios con ese rol; Responsables QA con los Analistas de calidad; y las 4D con todos. También aceptan texto libre. El estado del documento se ve en el encabezado del acta y en la bandeja.</li>
           <li><strong>Objetivo, alcance y configuración:</strong> qué se probó, qué quedó fuera e insumos usados. Al pegar texto (de Word, un correo o Jira) se quitan las líneas vacías y los espacios de sobra para ahorrar espacio, y el campo crece con su contenido.</li>
           <li><strong>Ciclos de prueba:</strong> la cantidad de ciclos ejecutados y el link donde está su detalle (Jira / Xray).</li>
           <li><strong>Historias, requisitos y trazabilidad:</strong> por cada requisito, la <strong>HU</strong>, el <strong>ID del requisito</strong> y cuántos casos lo cubren según su tipo: manuales, automatizados e híbridos (puedes usar uno, dos o los tres). El total se calcula solo; además puedes agregar la etiqueta Jira y la URL del filtro Jira. Los requisitos se <strong>agrupan por HU</strong>: con el botón <strong>+</strong> de una fila agregas otro requisito a esa misma HU, y en el PDF la HU aparece una sola vez por grupo. Mínimo un requisito con al menos un caso.</li>
-          <li><strong>Tipos de prueba ejecutados:</strong> Funcionales, Regresivas, End to end, UAT y aceptación, OAT (aceptación operativa), Automatización y No funcionales. Funcionales, Regresivas y UAT y aceptación son obligatorios (marcados con *); los demás son opcionales. La columna Detalle es opcional: en End to end puedes indicar las plataformas integradas; en UAT y en OAT, la fecha y el aprobador; en No funcionales, qué pruebas se hicieron (por ejemplo rendimiento o seguridad).</li>
+          <li><strong>Tipos de prueba ejecutados:</strong> Funcionales, Regresivas, End to end, UAT (Producto), OAT (Operaciones), Automatización y No funcionales. Funcionales, Regresivas y UAT (Producto) son obligatorios (marcados con *); los demás son opcionales. La columna Detalle es opcional: en End to end puedes indicar las plataformas integradas; en UAT y en OAT, la fecha y el aprobador; en No funcionales, qué pruebas se hicieron (por ejemplo rendimiento o seguridad).</li>
           <li><strong>Gestión de defectos:</strong> bugs encontrados, cerrados, reabiertos y aceptados por severidad. Los abiertos se calculan solos.</li>
           <li><strong>Defectos aceptados y riesgo residual:</strong> bugs que se liberan abiertos: ID, descripción, impacto, quién lo aceptó, fecha de aceptación y observaciones. Si no hay ninguno, marca <strong>No hay bugs pendientes, aceptados ni en riesgo</strong>: la tabla se oculta y el PDF lo indica.</li>
           <li><strong>Evidencias y subtareas Jira:</strong> enlaces y estado de cada subtarea. Planeación y diseño, Ejecución de pruebas y Certificación y evidencias son obligatorias; Documentación y testware es opcional.</li>
@@ -134,17 +134,16 @@
         <h2>5. Flujo de aprobación</h2>
         <p>El estado del acta lo define el flujo; no se cambia a mano.</p>
         <ol class="flow-steps">
-          <li><strong>Borrador.</strong> El analista diligencia el acta y la va guardando con <strong>Guardar</strong>.</li>
-          <li><strong>En revisión.</strong> Con <strong>Enviar a revisión</strong> (exige los campos obligatorios; si falta alguno, una ventana los lista con un enlace directo a cada campo) el Aprobador y el Administrador reciben una notificación. El analista ya no puede editarla.</li>
-          <li><strong>Revisión.</strong> El Aprobador o el Administrador la abre desde la campana o desde <strong>Actas → Por revisar</strong>. Arriba ve la <strong>ruta del acta</strong> y a la derecha el <strong>panel de decisión</strong> con el concepto recomendado y los criterios. El acta se muestra en lectura: con <strong>Corregir acta</strong> puede editarla, y con <strong>Anotar</strong> deja una nota por sección que se suma al comentario del rechazo. Luego:
+          <li><strong>Borrador.</strong> El analista diligencia el acta y la va guardando con <strong>Guardar</strong>. Al guardarla queda lista para revisión: no hay que enviarla.</li>
+          <li><strong>Revisión.</strong> El Aprobador QA o el Administrador la abre desde <strong>Actas → Por revisar</strong>, donde aparecen los borradores de los analistas. Arriba ve la <strong>ruta del acta</strong> y a la derecha el <strong>panel de decisión</strong> con el concepto recomendado y los criterios. El acta se muestra en lectura: con <strong>Corregir acta</strong> puede editarla, y con <strong>Anotar</strong> deja una nota por sección que se suma al comentario del rechazo. Luego:
             <ul>
-              <li><strong>Aprobar:</strong> exige el concepto emitido y el Aprobador del punto 1; la justificación es opcional.</li>
+              <li><strong>Aprobar:</strong> exige los campos obligatorios y el Aprobador QA del punto 1; el concepto que queda es el recomendado y la justificación es opcional.</li>
               <li><strong>Rechazar:</strong> exige un comentario con lo que se debe ajustar.</li>
             </ul>
           </li>
-          <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la vuelve a enviar. Si fue aprobada, genera el PDF final.</li>
+          <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la guarda: vuelve a quedar lista para revisión. Si fue aprobada, genera el PDF final.</li>
         </ol>
-        <p class="note">Al final del acta está el <strong>Historial</strong> con cada paso (creada, enviada, rechazada, aprobada), y el PDF puede incluirlo. Un acta aprobada queda bloqueada para todos. El Aprobador y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
+        <p class="note">Al final del acta está el <strong>Historial</strong> con cada paso (creada, enviada, rechazada, aprobada), y el PDF puede incluirlo. Un acta aprobada queda bloqueada para todos. El Aprobador QA y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
       </section>
 
       <section id="exportar">
@@ -161,7 +160,7 @@
         <h2>7. Guardar, bandeja y autoguardado</h2>
         <ul>
           <li><strong>Guardar</strong> deja el acta en la bandeja <strong>Actas</strong>, desde donde se vuelve a abrir otro día.</li>
-          <li>La bandeja filtra por estado: Por revisar (Aprobador y Administrador), Borrador, En revisión, Rechazadas y Aprobadas. El analista solo ve sus actas.</li>
+          <li>La bandeja filtra por estado: Por revisar (Aprobador QA y Administrador), Borrador, En revisión, Rechazadas y Aprobadas. El analista solo ve sus actas.</li>
           <li>La <strong>campana</strong> del menú muestra las notificaciones sin leer; al hacer clic se abre el acta.</li>
           <li>Mientras escribes, el acta se <strong>autoguarda</strong> por usuario. Si cierras sin guardar, al volver se te ofrece recuperarla.</li>
           <li><strong>Nueva acta</strong> deja el formulario vacío para empezar otra.</li>
@@ -170,7 +169,7 @@
 
       <section id="estadisticas">
         <h2>8. Estadísticas</h2>
-        <p>Disponible para Administrador y Aprobador desde el menú <strong>Estadísticas</strong>. Muestra certificaciones, aprobadas, casos, historias y bugs por severidad, agrupados por mes, semestre o año.</p>
+        <p>Disponible para Administrador y Aprobador QA desde el menú <strong>Estadísticas</strong>. Muestra certificaciones, aprobadas, casos, historias y bugs por severidad, agrupados por mes, semestre o año.</p>
         <ul>
           <li><strong>Exportar base</strong> descarga un respaldo en JSON.</li>
           <li><strong>Importar base</strong> fusiona un respaldo con la base actual (por ID, conserva la versión más reciente).</li>
@@ -190,7 +189,7 @@
         </details>
         <details>
           <summary>¿Por qué no veo el menú Estadísticas?</summary>
-          <p>Solo aparece para Administrador y Aprobador, después de ingresar.</p>
+          <p>Solo aparece para Administrador y Aprobador QA, después de ingresar.</p>
         </details>
         <details>
           <summary>¿Qué es «Requiere tu atención» en la bandeja?</summary>
@@ -214,7 +213,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.9.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.10.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

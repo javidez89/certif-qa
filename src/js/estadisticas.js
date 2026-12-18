@@ -1,5 +1,5 @@
 "use strict";
-/* Pagina de estadisticas: solo Administrador y Aprobador. Usa la base local (localStorage). */
+/* Pagina de estadisticas: solo Administrador y Aprobador QA. Usa la base local (localStorage). */
 
 
 /** Muestra el contenido segun la sesion: sin sesion -> invita a ingresar; analista -> sin permiso. */
@@ -17,12 +17,12 @@ function guardStatsPage() {
   gate.hidden = false;
   if (user) {
     $("#gateTitle").textContent = "Tu rol no tiene acceso a estadísticas";
-    $("#gateMessage").textContent = `Ingresaste como ${user.label}. Las estadísticas son para Administrador y Aprobador.`;
+    $("#gateMessage").textContent = `Ingresaste como ${user.label}. Las estadísticas son para Administrador y Aprobador QA.`;
     $("#gateAction").textContent = "Volver al acta";
     $("#gateAction").href = PAGES.acta;
   } else {
     $("#gateTitle").textContent = "Ingresa para ver las estadísticas";
-    $("#gateMessage").textContent = "Esta sección está disponible para Administrador y Aprobador.";
+    $("#gateMessage").textContent = "Esta sección está disponible para Administrador y Aprobador QA.";
     $("#gateAction").textContent = "Ingresar";
     $("#gateAction").href = `${PAGES.acta}?next=${PAGES.estadisticas}`;
   }

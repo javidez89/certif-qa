@@ -81,7 +81,7 @@ const collections = {
 const DEFAULT_USERS = [
   { id: "admin", label: "Administrador", role: "administrador", team: "", email: "", active: true },
   { id: "analista", label: "Analista de calidad", role: "analista", team: "", email: "", active: true },
-  { id: "coordinador", label: "Aprobador", role: "coordinador", team: "", email: "", active: true }
+  { id: "coordinador", label: "Aprobador QA", role: "coordinador", team: "", email: "", active: true }
 ];
 const ROLES = ["analista", "coordinador", "administrador"];
 

@@ -1,8 +1,9 @@
 "use strict";
-/* Bandeja de actas: el analista ve las suyas; Aprobador y Administrador, todas (por defecto las pendientes). */
+/* Bandeja de actas: el analista ve las suyas; Aprobador QA y Administrador, todas (por defecto las pendientes). */
 
 const TABS = [
-  { key: "pendientes", label: "Por revisar", reviewerOnly: true, match: (acta) => acta.status === "En revision" },
+  // 2.10.0: sin "Enviar a revision", el Aprobador QA revisa las actas en Borrador de otros usuarios.
+  { key: "pendientes", label: "Por revisar", reviewerOnly: true, match: (acta) => awaitsReview(acta) },
   { key: "todas", label: "Todas", match: () => true },
   { key: "borrador", label: "Borrador", match: (acta) => acta.status === "Borrador" },
   { key: "revision", label: "En revisión", match: (acta) => acta.status === "En revision", analystOnly: true },
@@ -24,17 +25,21 @@ function renderTabs(user) {
   }).join("");
 }
 
+function awaitsReview(acta) {
+  return ["Borrador", "En revision"].includes(acta.status) && acta.owner?.id !== readSession()?.id;
+}
+
 /** Accion de cada fila segun el estado y el rol (diseño UX/UI v2). */
 function rowAction(acta) {
   const reviewer = isReviewer(readSession()?.role);
   if (reviewer) {
-    if (acta.status === "En revision") return ["Revisar", "primary"];
+    if (awaitsReview(acta)) return ["Revisar", "primary"];
     if (["Aprobado", "Cerrado"].includes(acta.status)) return ["Generar PDF", "", "pdf"];
     return ["Abrir", ""];
   }
   return {
     "Borrador": ["Continuar", "primary"],
-    "Rechazado": ["Ajustar y reenviar", "primary"],
+    "Rechazado": ["Ajustar", "primary"],
     "En revision": ["Ver", ""],
     "Aprobado": ["Generar PDF", "primary", "pdf"],
     "Cerrado": ["Generar PDF", "", "pdf"]
@@ -93,7 +98,7 @@ function renderCounters(user) {
     const last = [...(acta.history || [])].reverse().find((entry) => entry.action === "rechazada");
     return `<li>
       <span><strong>${escapeHtml(acta.release || acta.id)}</strong> fue rechazada${last?.by ? ` por ${escapeHtml(last.by)}` : ""}.${last?.comment ? ` <q>${escapeHtml(last.comment)}</q>` : ""}</span>
-      <a class="btn small primary" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}">Ajustar y reenviar</a>
+      <a class="btn small primary" href="${PAGES.acta}?acta=${encodeURIComponent(acta.id)}">Ajustar</a>
     </li>`;
   }).join("");
 }
@@ -121,8 +126,8 @@ async function loadActas() {
   const reviewer = isReviewer(user.role);
   const list = await Store.listActas().catch(() => []);
   allActas = reviewer ? list : list.filter((acta) => acta.owner?.id === user.id);
-  if (!activeTab) activeTab = reviewer && allActas.some((acta) => acta.status === "En revision") ? "pendientes" : "todas";
-  const pending = allActas.filter((acta) => acta.status === "En revision").length;
+  if (!activeTab) activeTab = reviewer && allActas.some(awaitsReview) ? "pendientes" : "todas";
+  const pending = allActas.filter(awaitsReview).length;
   $("#actasEyebrow").textContent = reviewer ? "Bandeja de revisión" : "Mis actas";
   $("#actasSub").textContent = reviewer
     ? `${pending} acta${pending === 1 ? "" : "s"} esperando tu revisión · ${allActas.length} en total`

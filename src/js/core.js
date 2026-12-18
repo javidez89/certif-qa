@@ -5,16 +5,16 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "2.9.0";
+const APP_VERSION = "2.10.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 // Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
 const DEFAULT_USERS = [
   { id: "admin", label: "Administrador", role: "administrador", team: "", email: "", active: true },
   { id: "analista", label: "Analista de calidad", role: "analista", team: "", email: "", active: true },
-  { id: "coordinador", label: "Aprobador", role: "coordinador", team: "", email: "", active: true }
+  { id: "coordinador", label: "Aprobador QA", role: "coordinador", team: "", email: "", active: true }
 ];
-const ROLE_NAMES = { analista: "Analista de calidad", coordinador: "Aprobador", administrador: "Administrador" };
+const ROLE_NAMES = { analista: "Analista de calidad", coordinador: "Aprobador QA", administrador: "Administrador" };
 const USERS_KEY = "certqa-usuarios-v1";
 const PARAMS_KEY = "certqa-parametros-v1";
 const CATALOGS_KEY = "certqa-catalogos-v1";
@@ -35,8 +35,9 @@ function setUsers(list) {
   const clean = (Array.isArray(list) && list.length ? list : DEFAULT_USERS)
     .filter((user) => user && user.id && user.role)
     .map((user) => ({ team: "", email: "", ...user, active: user.active !== false }))
-    // 2.9.0: el usuario de fabrica "Coordinador" pasa a llamarse "Aprobador".
-    .map((user) => (user.id === "coordinador" && user.label === "Coordinador" ? { ...user, label: "Aprobador" } : user));
+    // El usuario de fabrica "Coordinador" (2.4.0) o "Aprobador" (2.10.0) pasa a llamarse "Aprobador QA" (2.10.0).
+    .map((user) => (user.id === "coordinador" && ["Coordinador", "Aprobador"].includes(user.label) ? { ...user, label: "Aprobador QA" } : user));
+
   users.splice(0, users.length, ...clean);
   return users;
 }
@@ -56,11 +57,11 @@ function activeUsers() {
 
 /* Parametros del concepto (pagina Parametros). Los valores de fabrica son las reglas de la 1.9.0. */
 const TEST_TYPE_NAMES = [
-  "Funcionales", "Regresivas", "End to end", "UAT y aceptación", "OAT (aceptación operativa)",
+  "Funcionales", "Regresivas", "End to end", "UAT (Producto)", "OAT (Operaciones)",
   "Automatización", "No funcionales"
 ];
-// Esquema 2 (2.9.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
-// Esquema 3 (2.9.0): mismos indices; los obligatorios de fabrica pasan a Funcionales, Regresivas y UAT.
+// Esquema 2 (2.10.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
+// Esquema 3 (2.10.0): mismos indices; los obligatorios de fabrica pasan a Funcionales, Regresivas y UAT.
 const TYPES_SCHEMA = 3;
 const TYPE_INDEX_V1 = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 5, 5: 6, 6: 6, 7: 6 };
 function migrateRequiredTypes(list, schema) {
@@ -106,7 +107,7 @@ function normalizeParams(params) {
 let conceptParams = normalizeParams(readCache(PARAMS_KEY, DEFAULT_PARAMS));
 
 /* Catalogos (pagina Catalogos): listas sugeridas en el acta. */
-// 2.9.0: ambientes de fabrica QA, PREPRO, PROD y TEST; nuevo catalogo de Aprobadores.
+// 2.10.0: ambientes de fabrica QA, PREPRO, PROD y TEST; nuevo catalogo de Aprobadores.
 const DEFAULT_CATALOGS = {
   equipos: [],
   ambientes: [

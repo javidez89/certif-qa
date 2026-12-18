@@ -17,8 +17,8 @@ const TEST_TYPES = [
   { label: "Funcionales", required: true },
   { label: "Regresivas", required: true },
   { label: "End to end", detail: "platforms" },
-  { label: "UAT y aceptación", required: true, detail: "uat" },
-  { label: "OAT (aceptación operativa)", detail: "oat" },
+  { label: "UAT (Producto)", required: true, detail: "uat" },
+  { label: "OAT (Operaciones)", detail: "oat" },
   { label: "Automatización" },
   { label: "No funcionales", detail: "nonfunctional" }
 ];
@@ -71,7 +71,7 @@ function rebuildStatusOptions() {
 
 function setApprovalControls(enabled) {
   [
-    // Aprobador y Product Owner son datos del punto 1 y cualquier rol los puede diligenciar.
+    // Aprobador QA y Product Owner son datos del punto 1 y cualquier rol los puede diligenciar.
     // La justificacion y observaciones del punto 9 la puede escribir cualquier rol (2.6.1).
     "concepto_emitido"
   ].forEach((name) => {
@@ -86,7 +86,7 @@ function applyRolePermissions() {
   $("#roleBadge").textContent = currentUser.label;
   $("#permissionSummary").textContent = canApprove()
     ? "Revisa, edita, aprueba o rechaza actas y exporta el PDF."
-    : "Diligencia el acta, envíala a revisión y genera el PDF cuando lo necesites.";
+    : "Diligencia y guarda el acta; el Aprobador QA la revisa. Genera el PDF cuando lo necesites.";
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
     control.disabled = false;
   });
@@ -299,12 +299,10 @@ function collectMissingFields() {
   });
   // El detalle de cada tipo (plataformas, fecha/aprobador, cuales no funcionales) es opcional.
 
-  // Un acta Aprobada o Cerrada exige concepto emitido y aprobador. La justificacion es opcional (2.5.0).
+  // Un acta Aprobada exige el Aprobador QA. 2.10.0: el concepto que queda es el recomendado (no se emite aparte).
   const documentStatus = $("[name='estado_documento']")?.value || "";
   if (["Aprobado", "Cerrado"].includes(documentStatus)) {
-    const concept = $("#conceptoEmitido");
-    requireControl(concept, "Concepto emitido obligatorio para aprobar");
-    requireControl($("[name='aprobador_coordinador']"), "El aprobador es obligatorio para aprobar");
+    requireControl($("[name='aprobador_coordinador']"), "El Aprobador QA es obligatorio para aprobar");
   }
 
   return missing;
@@ -484,10 +482,9 @@ function addRequirement() {
     <tr>
       <td class="hu-cell">${input(`req_hu_${id}`, "text", "placeholder=\"HU-120\" aria-label=\"HU\"")}</td>
       <td>${input(`req_id_${id}`, "text", "placeholder=\"REQ-01\" aria-label=\"ID requisito\"")}</td>
-      <td>${input(`req_manual_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos manuales\"")}</td>
-      <td>${input(`req_auto_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos automatizados\"")}</td>
-      <td>${input(`req_hybrid_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos híbridos\"")}</td>
-      <td><input class="readonly" name="req_total_${id}" readonly value="0" aria-label="Total de casos"></td>
+      <td class="case-cell manual">${input(`req_manual_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos manuales\"")}</td>
+      <td class="case-cell auto">${input(`req_auto_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos automatizados\"")}</td>
+      <td class="case-cell total"><input class="readonly" name="req_total_${id}" readonly value="0" aria-label="Total de casos"></td>
       <td>${input(`req_tags_${id}`, "text", "placeholder=\"pagos, regresión\" aria-label=\"Etiqueta Jira\"")}</td>
       <td>${input(`req_url_${id}`, "url", "placeholder=\"https://...\" aria-label=\"URL filtro Jira\"")}</td>
       <td class="row-actions no-print"><button type="button" class="icon-btn add-to-hu" title="Agregar otro requisito a esta HU" data-add-to-hu>+</button><button type="button" class="icon-btn" title="Eliminar requisito" data-remove-row>X</button></td>
@@ -542,7 +539,7 @@ function addRequirementToHu(row) {
 
 /** Total de casos de un requisito: manuales + automatizados + hibridos. */
 function requirementCaseTotal(row) {
-  return ["manual", "auto", "hybrid"].reduce((total, kind) => {
+  return ["manual", "auto"].reduce((total, kind) => {
     const value = Number($(`input[name^='req_${kind}_']`, row)?.value);
     return total + (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
   }, 0);
@@ -615,7 +612,7 @@ const EVIDENCE_ARTIFACTS = [
   { label: "Planeación y diseño", required: true },
   { label: "Ejecución de pruebas", required: true },
   { label: "Certificación y evidencias", required: true },
-  { label: "Documentación y testware (opcional)", optional: true },
+  { label: "Documentación y testware", optional: true },
   { label: "Aprobación UAT" }
 ];
 
@@ -731,6 +728,7 @@ function makeExportClone() {
   if ($("[name='sin_bugs_aceptados']")?.value === "Si") $("#risksTable", clone)?.closest(".table-wrap")?.remove();
   else $(".no-bugs-note", clone)?.remove();
   $(".state-holder", clone)?.remove();
+  $(".concept-emitted", clone)?.remove();
   // cloneNode no copia la opcion elegida de los <select>: se usa el valor estampado (puntos 5, 6 y 8).
   const cloneHasValue = (control) => (control.tagName === "SELECT" ? Boolean(control.getAttribute("data-export-value")) : hasUserValue(control));
   $$("tbody tr", clone).forEach((row) => {
@@ -837,7 +835,7 @@ const CERT_STATEMENTS = {
 function updateCertStatement(recommended) {
   const box = $("#certStatement");
   if (!box) return;
-  const concept = $("#conceptoEmitido")?.value || recommended;
+  const concept = recommended;
   box.dataset.concept = concept === "NO GO" ? "nogo" : concept === "GO CONDICIONADO" ? "conditional" : "go";
   $("#certStatementText").textContent = CERT_STATEMENTS[concept] || CERT_STATEMENTS.GO;
 }
@@ -1000,7 +998,7 @@ function updateSummary() {
   $("#summaryTeam").textContent = value("equipo_producto") || "Sin definir";
   $("#summaryEnv").textContent = value("ambiente") || "Sin definir";
   $("#summaryDate").textContent = date ? date.split("-").reverse().join("/") : "Sin definir";
-  $("#summaryStatus").textContent = status?.options[status.selectedIndex]?.textContent || "Borrador";
+  if ($("#summaryStatus")) $("#summaryStatus").textContent = status?.options[status.selectedIndex]?.textContent || "Borrador";
   $("#summaryId").textContent = currentCertificationId;
 }
 
@@ -1020,7 +1018,7 @@ function serialize() {
     fields[field.name] = field.value;
   });
   return {
-    format: 6,
+    format: 7,
     appVersion: APP_VERSION,
     certificationId: currentCertificationId,
     fields,
@@ -1127,12 +1125,23 @@ function migrateDraftV5(data) {
   return { ...data, format: 6, requirements, fields };
 }
 
+/** Formato 6 (2.9.0) -> 7 (2.10.0): se eliminan los casos hibridos; se suman a los casos manuales. */
+function migrateDraftV6(data) {
+  const requirements = (data.requirements || []).map((values) => {
+    const [hu = "", id = "", manual = "", auto = "", hybrid = "", tags = "", url = ""] = values || [];
+    const sum = (Number(manual) || 0) + (Number(hybrid) || 0);
+    return [hu, id, sum ? String(sum) : (manual || ""), auto, tags, url];
+  });
+  return { ...data, format: 7, requirements };
+}
+
 function applyData(data) {
   if (data?.format === 2) data = migrateDraftV2(data);
   if (data?.format === 3) data = migrateDraftV3(data);
   if (data?.format === 4) data = migrateDraftV4(data);
   if (data?.format === 5) data = migrateDraftV5(data);
-  if (!data || data.format !== 6) {
+  if (data?.format === 6) data = migrateDraftV6(data);
+  if (!data || data.format !== 7) {
     applyLegacyData(data || {});
     return;
   }
@@ -1309,11 +1318,14 @@ function isOwner() {
   return !currentActa?.owner || currentActa.owner.id === currentUser?.id;
 }
 
-/** Bloqueado: el analista no edita mientras esta en revision o aprobada; nadie edita una aprobada. */
+/** Bloqueado: nadie edita un acta aprobada. 2.10.0: sin "Enviar a revision" el analista edita hasta que se aprueba. */
 function isLocked() {
-  const status = actaStatus();
-  if (["Aprobado", "Cerrado"].includes(status)) return true;
-  return status === "En revision" && !canApprove();
+  return ["Aprobado", "Cerrado"].includes(actaStatus());
+}
+
+/** Acta de otro usuario que el Aprobador QA puede revisar (Borrador o En revision). */
+function awaitsMyReview() {
+  return canApprove() && !isOwner() && ["Borrador", "En revision"].includes(actaStatus());
 }
 
 /** 2.6.1: el PDF del acta se puede generar y descargar siempre; el documento muestra su estado. */
@@ -1340,9 +1352,8 @@ function applyWorkflowState() {
   $("[name='estado_documento']").value = status;
 
   $("#btnSave").hidden = locked;
-  $("#btnSubmit").hidden = reviewer || !["Borrador", "Rechazado"].includes(status);
-  $("#btnApprove").hidden = !reviewer || !(status === "En revision" || (status !== "Aprobado" && status !== "Cerrado" && isOwner()));
-  $("#btnReject").hidden = !reviewer || status !== "En revision";
+  $("#btnApprove").hidden = !reviewer || ["Aprobado", "Cerrado"].includes(status);
+  $("#btnReject").hidden = !awaitsMyReview();
   $("#btnPdf").hidden = !canExportPdf();
   // Boton al final del acta: siempre visible; deshabilitado con explicacion si aun no se puede generar.
   const pdfReady = canExportPdf();
@@ -1368,23 +1379,23 @@ function applyWorkflowState() {
   const owner = currentActa.owner?.label || "";
   let html = "";
   let cls = "";
-  if (status === "En revision") {
-    const sent = lastHistory("enviada");
+  if (awaitsMyReview()) {
     cls = "review";
-    html = reviewer
-      ? `<strong>Pendiente de tu revisión.</strong> ${escapeHtml(owner)} la envió el ${escapeHtml(formatWhen(sent?.at))} · Puedes editarla, aprobarla o rechazarla.`
-      : `<strong>En revisión.</strong> Enviada el ${escapeHtml(formatWhen(sent?.at))} · Te avisaremos cuando el aprobador la apruebe o la rechace.`;
+    html = `<strong>Pendiente de tu revisión.</strong> Acta de ${escapeHtml(owner)} · Puedes corregirla, aprobarla o rechazarla.`;
+  } else if (status === "En revision" && !reviewer) {
+    cls = "review";
+    html = "<strong>En revisión.</strong> Te avisaremos cuando el Aprobador QA la apruebe o la rechace.";
   } else if (status === "Rechazado") {
     const rejected = lastHistory("rechazada");
     cls = "rejected";
-    html = `<strong>Rechazada por ${escapeHtml(rejected?.by || "el revisor")}.</strong> ${rejected?.comment ? `“${escapeHtml(rejected.comment)}”` : ""} ${reviewer ? "" : "Ajusta y vuelve a enviarla."}`;
+    html = `<strong>Rechazada por ${escapeHtml(rejected?.by || "el revisor")}.</strong> ${rejected?.comment ? `“${escapeHtml(rejected.comment)}”` : ""} ${reviewer ? "" : "Ajústala y guarda: vuelve a quedar lista para revisión."}`;
   } else if (["Aprobado", "Cerrado"].includes(status)) {
     const approved = lastHistory("aprobada");
     cls = "approved";
     html = `<strong>Aprobada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF está habilitado.`;
   } else if (!reviewer) {
     cls = "draft";
-    html = "<strong>Borrador.</strong> Guarda tus avances y envíala a revisión cuando esté completa.";
+    html = "<strong>Borrador.</strong> Guarda tus avances: el Aprobador QA la revisa desde su bandeja.";
   }
   banner.hidden = !html;
   banner.className = `workflow-banner ${cls}`;
@@ -1394,11 +1405,11 @@ function applyWorkflowState() {
   updateSummary();
 }
 
-/* ---------- Revision (Aprobador / Administrador): ruta, panel de decision y anotaciones ---------- */
+/* ---------- Revision (Aprobador QA / Administrador): ruta, panel de decision y anotaciones ---------- */
 const DECISION_FIELDS = ["concepto_emitido", "aprobador_coordinador", "justificacion"];
 
 function inReviewMode() {
-  return Boolean(currentUser && canApprove() && actaStatus() === "En revision");
+  return Boolean(currentUser && awaitsMyReview());
 }
 
 function applyReviewMode() {
@@ -1416,9 +1427,9 @@ function applyReviewMode() {
       if (DECISION_FIELDS.includes(control.name)) { control.disabled = false; return; }
       if (!control.classList.contains("readonly")) control.disabled = !correcting;
     });
-    $$("#addRequirement, #addRisk").forEach((button) => { button.hidden = !correcting; });
+    $$("#addRequirement, #addHu, #addRisk").forEach((button) => { button.hidden = !correcting; });
   } else {
-    $$("#addRequirement, #addRisk").forEach((button) => { button.hidden = false; });
+    $$("#addRequirement, #addHu, #addRisk").forEach((button) => { button.hidden = false; });
   }
   renderAnnotationButtons(review);
   renderReviewRoute(review);
@@ -1487,7 +1498,6 @@ function syncDecisionPanel() {
     const ok = $("strong", item).textContent.trim() === "Sí";
     return `<li class="${ok ? "ok" : "bad"}"><span>${escapeHtml($("span", item).textContent)}</span><strong>${ok ? "Cumple" : "No cumple"}</strong></li>`;
   }).join("");
-  if (document.activeElement !== $("#dpConcept")) $("#dpConcept").value = $("#conceptoEmitido").value;
   if (document.activeElement !== $("#dpCoord")) $("#dpCoord").value = $("[name='aprobador_coordinador']").value;
   if (document.activeElement !== $("#dpJust")) $("#dpJust").value = $("[name='justificacion']").value;
   const approve = decisionChoice === "approve";
@@ -1568,7 +1578,7 @@ function fillAmbientes() {
 
 /**
  * 2.7.0: listas desplegables de personas a partir de los usuarios activos que crea el Administrador.
- * Aprobador -> usuarios con rol Aprobador o Administrador; Responsable QA y analistas -> Analistas de calidad;
+ * Aprobador QA -> usuarios con rol Aprobador QA o Administrador; Responsable QA y analistas -> Analistas de calidad;
  * responsables de las 4D -> todos. Las cuentas genericas de fabrica (nombre igual al rol) no se listan.
  */
 const PEOPLE_FIELDS = {
@@ -1589,7 +1599,7 @@ function peopleNames(roles) {
     .sort((a, b) => a.localeCompare(b, "es"));
 }
 
-/** Aprobadores: catalogo "Aprobadores" (Catalogos) + usuarios con rol Aprobador o Administrador. */
+/** Aprobadores: catalogo "Aprobadores" (Catalogos) + usuarios con rol Aprobador QA o Administrador. */
 function approverNames() {
   const fromCatalog = (catalogs.aprobadores || []).filter((item) => item.active).map((item) => item.name);
   return [...new Set([...fromCatalog, ...peopleNames(["coordinador", "administrador"])])].sort((a, b) => a.localeCompare(b, "es"));
@@ -1601,9 +1611,130 @@ function fillPeopleLists() {
   $("#dlAnalistas").innerHTML = options(peopleNames(["analista"]));
   $("#dlPersonas").innerHTML = options([...new Set([...peopleNames(), ...approverNames()])].sort((a, b) => a.localeCompare(b, "es")));
   updateAnalystsList();
-  Object.entries(PEOPLE_FIELDS).forEach(([name, list]) => $(`[name="${name}"]`)?.setAttribute("list", list));
-  $("#dpCoord")?.setAttribute("list", "dlAprobadores");
+  // 2.10.0: lista desplegable propia (combo) en lugar del <datalist> del navegador, que solo mostraba
+  // coincidencias con lo escrito y no se veia igual en todos los navegadores.
+  Object.entries(PEOPLE_FIELDS).forEach(([name, list]) => {
+    const control = $(`[name="${name}"]`);
+    if (!control) return;
+    control.removeAttribute("list");
+    control.dataset.combo = list;
+    control.setAttribute("autocomplete", "off");
+  });
+  const dp = $("#dpCoord");
+  if (dp) { dp.removeAttribute("list"); dp.dataset.combo = "dlAprobadores"; dp.setAttribute("autocomplete", "off"); }
 }
+
+/* ---------- Lista desplegable (combo) ---------- */
+const COMBO_MULTI = new Set(["dlAnalistasMulti"]);
+let comboInput = null;
+let comboIndex = -1;
+
+/** Opciones del combo: las del <datalist> de origen (sin el prefijo de la lista multiple). */
+function comboSource(listId) {
+  if (listId === "dlAnalistasMulti") return peopleNames(["analista"]);
+  return $$(`#${listId} option`).map((option) => option.value).filter(Boolean);
+}
+
+function comboToken(input) {
+  if (!COMBO_MULTI.has(input.dataset.combo)) return input.value.trim();
+  const parts = input.value.split(",");
+  return parts[parts.length - 1].trim();
+}
+
+function comboOptions(input) {
+  const all = comboSource(input.dataset.combo);
+  const multi = COMBO_MULTI.has(input.dataset.combo);
+  const chosen = multi ? new Set(input.value.split(",").slice(0, -1).map((item) => item.trim()).filter(Boolean)) : new Set();
+  const token = normalizeText(comboToken(input));
+  const exact = !multi && all.some((name) => normalizeText(name) === token);
+  return all.filter((name) => !chosen.has(name) && (exact || !token || normalizeText(name).includes(token)));
+}
+
+function openCombo(input) {
+  if (input.disabled || input.readOnly) return;
+  comboInput = input;
+  comboIndex = -1;
+  renderCombo();
+}
+
+function closeCombo() {
+  comboInput = null;
+  comboIndex = -1;
+  const panel = $("#comboPanel");
+  if (panel) panel.hidden = true;
+}
+
+function renderCombo() {
+  let panel = $("#comboPanel");
+  if (!panel) {
+    panel = document.createElement("ul");
+    panel.id = "comboPanel";
+    panel.className = "combo-panel no-print";
+    panel.setAttribute("role", "listbox");
+    document.body.appendChild(panel);
+    panel.addEventListener("mousedown", (event) => {
+      const item = event.target.closest("[data-value]");
+      if (!item) return;
+      event.preventDefault();
+      pickCombo(item.dataset.value);
+    });
+  }
+  if (!comboInput) { panel.hidden = true; return; }
+  const options = comboOptions(comboInput);
+  const empty = !comboSource(comboInput.dataset.combo).length;
+  panel.innerHTML = options.length
+    ? options.map((name, index) => `<li role="option" data-value="${escapeHtml(name)}" class="${index === comboIndex ? "active" : ""}" aria-selected="${index === comboIndex}">${escapeHtml(name)}</li>`).join("")
+    : `<li class="combo-empty">${empty ? "Sin nombres configurados: el Administrador los agrega en Usuarios o Catálogos. Puedes escribirlo." : "Sin coincidencias: puedes escribirlo."}</li>`;
+  const rect = comboInput.getBoundingClientRect();
+  panel.style.left = `${rect.left + window.scrollX}px`;
+  panel.style.top = `${rect.bottom + window.scrollY + 4}px`;
+  panel.style.width = `${rect.width}px`;
+  panel.hidden = false;
+}
+
+function pickCombo(name) {
+  if (!comboInput) return;
+  if (COMBO_MULTI.has(comboInput.dataset.combo)) {
+    const parts = comboInput.value.split(",").slice(0, -1).map((item) => item.trim()).filter(Boolean);
+    comboInput.value = [...parts, name].join(", ");
+  } else {
+    comboInput.value = name;
+  }
+  const input = comboInput;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  closeCombo();
+}
+
+document.addEventListener("focusin", (event) => {
+  if (event.target.matches?.("input[data-combo]")) openCombo(event.target);
+});
+document.addEventListener("click", (event) => {
+  if (event.target.matches?.("input[data-combo]")) openCombo(event.target);
+});
+document.addEventListener("input", (event) => {
+  if (event.target === comboInput) { comboIndex = -1; renderCombo(); }
+});
+document.addEventListener("focusout", (event) => {
+  if (event.target === comboInput) setTimeout(() => { if (document.activeElement !== comboInput) closeCombo(); }, 120);
+});
+document.addEventListener("keydown", (event) => {
+  if (!comboInput || event.target !== comboInput) return;
+  const options = comboOptions(comboInput);
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!options.length) return;
+    comboIndex = event.key === "ArrowDown" ? (comboIndex + 1) % options.length : (comboIndex - 1 + options.length) % options.length;
+    renderCombo();
+  } else if (event.key === "Enter" && comboIndex >= 0 && options[comboIndex]) {
+    event.preventDefault();
+    pickCombo(options[comboIndex]);
+  } else if (event.key === "Escape") {
+    closeCombo();
+  }
+});
+window.addEventListener("resize", () => { if (comboInput) renderCombo(); });
+document.addEventListener("scroll", () => { if (comboInput) renderCombo(); }, true);
 
 /** Responsables QA admite varios nombres separados por coma: la lista sugiere el siguiente nombre. */
 function updateAnalystsList() {
@@ -1646,7 +1777,7 @@ async function persistActa({ status, action, comment = "" } = {}) {
   const label = record.release ? `${record.id} · ${record.release}` : record.id;
   const auditText = {
     enviada: ["Envió a revisión", `Concepto recomendado: ${record.recommended}`],
-    aprobada: ["Aprobó", `Concepto emitido: ${record.concept || record.recommended}`],
+    aprobada: ["Aprobó", `Concepto: ${record.concept || record.recommended}`],
     rechazada: ["Rechazó", comment ? `«${comment}»` : ""]
   }[action] || [correcting ? "Corrigió el acta" : "Guardó", ""];
   audit(auditText[0], label, auditText[1], "actas");
@@ -1660,7 +1791,14 @@ async function persistActa({ status, action, comment = "" } = {}) {
 
 async function saveActa() {
   try {
-    await persistActa();
+    // Un acta rechazada que el analista ajusta y guarda vuelve a quedar lista para revision.
+    if (!canApprove() && actaStatus() === "Rechazado") {
+      currentActa.status = "Borrador";
+      $("[name='estado_documento']").value = "Borrador";
+      await persistActa({ status: "Borrador", action: "ajustada" });
+    } else {
+      await persistActa();
+    }
     showPopup({ title: "Acta guardada", message: Store.mode === "servidor" ? "Los cambios quedaron guardados." : "Los cambios quedaron guardados en este navegador (modo demo).", detail: `ID ${currentCertificationId}` });
   } catch (error) {
     console.error(error);
@@ -1695,9 +1833,11 @@ async function approveActa() {
   $("[name='estado_documento']").value = "Aprobado";
   if (!validateRequiredFields({ show: true })) {
     $("[name='estado_documento']").value = previous;
-    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Para aprobar se requieren el concepto emitido y el aprobador.", detail: "El primer campo pendiente quedó resaltado." });
+    showPopup({ type: "error", title: "Faltan campos obligatorios", message: "Completa los campos obligatorios y el Aprobador QA para aprobar.", detail: "El primer campo pendiente quedó resaltado." });
     return;
   }
+  // 2.10.0: el concepto que queda en el acta es el recomendado.
+  $("#conceptoEmitido").value = $("#decision").textContent.trim();
   try {
     const record = await persistActa({ status: "Aprobado", action: "aprobada" });
     if (record.owner && record.owner.id !== currentUser.id) {
@@ -1834,7 +1974,7 @@ async function confirmPdfExport() {
     image: { type: "jpeg", quality: 0.96 },
     html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", width: 1040, windowWidth: 1040 },
     jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer", "#concepto", ".pdf-row", ".section-head", ".cert-statement", ".no-bugs-note", ".criteria-grid"] }
+    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer", ".pdf-row", ".cert-statement", ".no-bugs-note"] }
   };
   let saved = false;
   let exportError = null;
@@ -1905,7 +2045,22 @@ document.addEventListener("click", (event) => {
     recalc();
   }
 });
-$("#addRequirement").addEventListener("click", addRequirement);
+// Punto 4: "+ Requisito" agrega un requisito a la ultima HU; "+ Nueva HU" abre una HU nueva.
+$("#addRequirement").addEventListener("click", () => {
+  const rows = $$("#requirementsTable tbody tr");
+  const last = [...rows].reverse().find((row) => $("input[name^='req_hu_']", row)?.value.trim());
+  if (last) { addRequirementToHu(last); return; }
+  const added = addRequirement();
+  markHuGroups();
+  $("input[name^='req_hu_']", added).focus();
+  recalc();
+});
+$("#addHu").addEventListener("click", () => {
+  const added = addRequirement();
+  markHuGroups();
+  $("input[name^='req_hu_']", added).focus();
+  recalc();
+});
 $("#addRisk").addEventListener("click", addRisk);
 $("#btnPdf").addEventListener("click", openPdfPreview);
 $("#btnPdfCta").addEventListener("click", openPdfPreview);
@@ -1915,7 +2070,6 @@ $("#pdfPreviewModal").addEventListener("click", (event) => {
   if (event.target.id === "pdfPreviewModal") closePdfPreview();
 });
 $("#btnSave").addEventListener("click", saveActa);
-$("#btnSubmit").addEventListener("click", submitForReview);
 $("#btnApprove").addEventListener("click", approveActa);
 $("#btnReject").addEventListener("click", openRejectDialog);
 $("#btnConfirmReject").addEventListener("click", confirmReject);
@@ -1970,7 +2124,6 @@ $(".dp-choice").addEventListener("click", (event) => {
   if (decisionChoice === "reject" && !$("#dpComment").value.trim()) $("#dpComment").value = annotationsText();
   syncDecisionPanel();
 });
-$("#dpConcept").addEventListener("change", (event) => setDecisionField("concepto_emitido", event.target.value));
 $("#dpCoord").addEventListener("input", (event) => setDecisionField("aprobador_coordinador", event.target.value));
 $("#dpJust").addEventListener("input", (event) => setDecisionField("justificacion", event.target.value));
 $("#dpConfirm").addEventListener("click", confirmDecision);

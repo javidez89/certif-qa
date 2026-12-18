@@ -45,7 +45,7 @@
         </div>
         <ol class="auth-steps">
           <li><strong>1. Diligencia</strong>El analista completa el acta por secciones.</li>
-          <li><strong>2. Revisa</strong>Aprobador o administrador aprueba o rechaza.</li>
+          <li><strong>2. Revisa</strong>Aprobador QA o administrador aprueba o rechaza.</li>
           <li><strong>3. Exporta</strong>Con el acta aprobada se genera el PDF.</li>
         </ol>
       </div>
@@ -95,7 +95,6 @@
           <button type="button" class="btn" id="btnCorrect" hidden aria-pressed="false">Corregir acta</button>
           <button type="button" class="btn danger-outline" id="btnReject" hidden>Rechazar</button>
           <button type="button" class="btn success" id="btnApprove" hidden>Aprobar</button>
-          <button type="button" class="btn primary" id="btnSubmit" hidden>Enviar a revisión</button>
           <button type="button" class="btn primary" id="btnPdf" hidden>Generar PDF del acta</button>
         </div>
       </div>
@@ -114,7 +113,6 @@
               <div><dt>Equipo / Producto</dt><dd id="summaryTeam">Sin definir</dd></div>
               <div><dt>Ambiente</dt><dd id="summaryEnv">Sin definir</dd></div>
               <div><dt>Fecha</dt><dd id="summaryDate">Sin definir</dd></div>
-              <div><dt>Estado</dt><dd id="summaryStatus">Borrador</dd></div>
             </dl>
             <p class="hero-id">ID <span id="summaryId"></span></p>
           </div>
@@ -122,7 +120,8 @@
             <p class="decision-label">Concepto recomendado</p>
             <div id="decision" class="decision">GO CONDICIONADO</div>
             <div id="decisionReason" class="decision-reason conditional">Pendiente completar datos para calcular el concepto.</div>
-            <label class="concept-emitted">Concepto emitido
+            <!-- 2.10.0: el concepto emitido ya no se muestra; al aprobar se guarda el recomendado. -->
+            <label class="concept-emitted" hidden>Concepto emitido
               <select id="conceptoEmitido" name="concepto_emitido">
                 <option value="">Sin emitir</option>
                 <option>GO</option>
@@ -160,13 +159,13 @@
             </div>
             <div class="section-body grid">
               <div class="field"><label>Fecha de certificación</label><input type="date" name="fecha_certificacion" data-required="true"></div>
-              <!-- 2.9.0: el estado ya no se muestra en el punto 1 (se ve en el encabezado y en la bandeja); el control guarda el estado del flujo. -->
+              <!-- 2.10.0: el estado ya no se muestra en el punto 1 (se ve en el encabezado y en la bandeja); el control guarda el estado del flujo. -->
               <div class="field state-holder" hidden><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option value="En revision">En revisión</option><option>Aprobado</option><option>Cerrado</option></select></div>
-              <div class="field"><label>Equipo ágil / Producto</label><input name="equipo_producto" data-required="true" list="dlEquipos"></div>
+              <div class="field"><label>Equipo ágil / Producto</label><input name="equipo_producto" data-required="true" data-combo="dlEquipos" autocomplete="off"></div>
               <div class="field"><label>Release versión certificada</label><input name="release" data-required="true"></div>
               <div class="field"><label>Build / Commit versión aplicativo</label><input name="build"></div>
               <div class="field"><label>Ambiente de pruebas</label><select name="ambiente" data-required="true"><option value="">Selecciona…</option><option>QA</option><option>PREPRO</option><option>PROD</option><option>TEST</option></select></div>
-              <div class="field"><label>Aprobador</label><input name="aprobador_coordinador"></div>
+              <div class="field"><label>Aprobador QA</label><input name="aprobador_coordinador"></div>
               <div class="field"><label>Product Owner / Líder técnico</label><input name="aprobador_po_lider"></div>
               <div class="field"><label>Responsables QA <small class="optional-tag no-print">(separa varios con coma)</small></label><input name="especialista_qa" data-required="true"></div>
               <div class="fourd-resp full">
@@ -217,9 +216,12 @@
             <div class="section-head">
               <div>
                 <h3><span class="sec-num">4</span>Historias, requisitos y trazabilidad</h3>
-                <p>Agrupado por HU: cada requisito con la cantidad de casos manuales, automatizados e híbridos que lo cubren.</p>
+                <p>Agrupado por HU: cada requisito con la cantidad de casos manuales y automatizados que lo cubren.</p>
               </div>
-              <button type="button" class="btn no-print" id="addRequirement">Agregar requisito</button>
+              <div class="head-actions no-print">
+                <button type="button" class="btn" id="addRequirement" title="Agrega un requisito a la última HU">+ Requisito</button>
+                <button type="button" class="btn dark" id="addHu" title="Agrega una HU nueva con su primer requisito">+ Nueva HU</button>
+              </div>
             </div>
             <div class="section-body">
               <p class="trace-notice no-print" id="traceNotice" role="status" hidden></p>
@@ -229,10 +231,9 @@
                     <tr>
                       <th>HU</th>
                       <th>ID requisito</th>
-                      <th>Manuales</th>
-                      <th>Automatizados</th>
-                      <th>Híbridos</th>
-                      <th>Total casos</th>
+                      <th class="th-cases manual"><span class="case-dot"></span>Casos manuales</th>
+                      <th class="th-cases auto"><span class="case-dot"></span>Casos automatizados</th>
+                      <th class="th-cases total">Total casos</th>
                       <th>Etiqueta Jira</th>
                       <th>URL filtro Jira</th>
                       <th class="row-actions no-print"></th>
@@ -423,14 +424,7 @@
               <button type="button" role="radio" aria-checked="false" data-decision="reject">Rechazar</button>
             </div>
             <div class="dp-approve">
-              <label for="dpConcept">Concepto emitido *</label>
-              <select id="dpConcept">
-                <option value="">Sin emitir</option>
-                <option>GO</option>
-                <option>GO CONDICIONADO</option>
-                <option>NO GO</option>
-              </select>
-              <label for="dpCoord">Aprobador *</label>
+              <label for="dpCoord">Aprobador QA *</label>
               <input id="dpCoord" type="text">
               <label for="dpJust">Justificación y observaciones <small>(opcional)</small></label>
               <textarea id="dpJust" rows="3"></textarea>
@@ -446,7 +440,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.9.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.10.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -506,7 +500,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.9.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.10.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

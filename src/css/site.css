@@ -718,7 +718,7 @@ details p { margin: 8px 0 0; }
 .workflow-banner.draft { border-left-color: var(--amber); background: #fffaf0; }
 .btn.danger-outline { color: var(--red); border-color: rgba(180,35,24,.35); }
 .btn.danger-solid { background: var(--red); border-color: var(--red); color: white; }
-.acta-locked #addRequirement,
+.acta-locked #addRequirement, .acta-locked #addHu, .acta-locked [data-add-to-hu],
 .acta-locked #addRisk,
 .acta-locked [data-remove-row] { display: none !important; }
 .acta-locked #qaForm input:disabled,

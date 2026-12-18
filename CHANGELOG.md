@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.10.0] - 2026-12-18
+**Flujo**
+- Se quita el botón **Enviar a revisión**. El analista guarda el acta y el **Aprobador QA** la ve en **Actas → Por revisar** (borradores de otros usuarios), donde puede corregirla, aprobarla o rechazarla. Una acta rechazada que el analista ajusta y guarda vuelve a Borrador, lista para revisión. Solo un acta aprobada queda bloqueada.
+- Se quita **Concepto emitido** del encabezado, del panel de aprobación y del PDF: al aprobar queda guardado el concepto recomendado. Se quita **Estado** del encabezado del acta y del PDF (sigue en la bandeja).
+- «Aprobador» pasa a **Aprobador QA** (rol, campo del punto 1 y panel de aprobación).
+
+**Listas desplegables**
+- Aprobador QA, Responsables QA, responsables de las 4D y Equipo / Producto usan una lista desplegable propia: muestra todas las opciones al hacer clic, filtra al escribir, se maneja con el teclado y en Responsables QA permite elegir varios nombres. Si no hay nombres configurados lo indica y deja escribir.
+
+**Punto 4**
+- Botones **+ Nueva HU** y **+ Requisito** (a la última HU), además del **+** de cada fila; los requisitos siguen agrupados por HU.
+- Se eliminan los **casos híbridos**; en actas anteriores se suman a los manuales.
+- Columnas **Casos manuales** (amarillo, icono de persona), **Casos automatizados** (turquesa, icono de robot) y **Total casos** (verde), también en el PDF.
+
+**Otros**
+- **UAT y aceptación** → **UAT (Producto)**; **OAT (aceptación operativa)** → **OAT (Operaciones)**.
+- «Documentación y testware» sin la palabra «(opcional)» (sigue siendo opcional).
+- PDF: sin saltos de página forzados por secciones; el acta de ejemplo queda en 3 páginas sin espacios en blanco intermedios.
+
 ## [2.9.0] - 2026-12-18
 **Tema visual de la propuesta «Flujo UX/UI (paleta Credibanco)».** Solo cambia la apariencia: el flujo, los datos, las reglas del concepto y el PDF siguen igual.
 - Paleta: verde oscuro `#124734` (barra, encabezados y títulos), turquesa `#007F7B` / `#00AFAA` (acentos, enlaces y estados), amarillo `#FFC600` (acción principal, con texto verde oscuro) y grises neutros (`#F6F6F6`, `#E0DEDE`, `#4D4851`).

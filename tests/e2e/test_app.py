@@ -84,18 +84,18 @@ async def main():
         check("concepto GO con datos completos", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
 
         vals = await page.evaluate("""() => ({ n: document.querySelector("[name^='req_total_']").value,
-          st: !document.querySelector("[name^='req_status_'], [name^='req_cases_'], [name^='req_count_']") && !!document.querySelector("[name^='req_tags_']") && !!document.querySelector("[name^='req_hybrid_']") && document.querySelector("[name^='req_url_']").type, cases: document.querySelector('#kpiCases').textContent,
+          st: !document.querySelector("[name^='req_status_'], [name^='req_cases_'], [name^='req_count_']") && !!document.querySelector("[name^='req_tags_']") && !document.querySelector("[name^='req_hybrid_']") && document.querySelector("[name^='req_url_']").type, cases: document.querySelector('#kpiCases').textContent,
           front: !!document.querySelector("[name='version_front']"), label: [...document.querySelectorAll('#general label')].map(l => l.textContent).join('|') })""")
-        check("trazabilidad suma casos manuales, automatizados e híbridos", vals["n"] == "3" and vals["st"] == "url" and vals["cases"] == "3", json.dumps(vals))
+        check("trazabilidad suma casos manuales y automatizados (sin híbridos)", vals["n"] == "3" and vals["st"] == "url" and vals["cases"] == "3", json.dumps(vals))
         fd = await page.evaluate("['discovery','design','develop','delivery'].every(d => document.querySelector(`[name='resp_4d_${d}']`)) + '|' + (window.ROLE_NAMES || ROLE_NAMES).coordinador")
-        check("punto 1 con responsables de las 4D y rol Aprobador", fd == "true|Aprobador", fd)
+        check("punto 1 con responsables de las 4D y rol Aprobador QA", fd == "true|Aprobador QA", fd)
         p1 = await page.evaluate("""() => [
           !document.querySelector('[name=analistas_prueba]'),
           document.querySelector('[name=estado_documento]').closest('.field').hidden,
           document.querySelector('[name=release]').closest('.field').querySelector('label').textContent,
           document.querySelector('[name=ambiente]').tagName,
           [...document.querySelector('[name=ambiente]').options].map(o => o.value).filter(Boolean).join(','),
-          document.querySelector('[name=especialista_qa]').getAttribute('list')].join('|')""")
+          document.querySelector('[name=especialista_qa]').dataset.combo].join('|')""")
         check("punto 1: sin analistas ni estado, release certificada, ambiente en lista, varios responsables QA",
               p1 == "true|true|Release versión certificada|SELECT|QA,PREPRO,PROD,TEST|dlAnalistasMulti", p1)
         check("punto 1 sin version front/back y con responsables",
@@ -116,7 +116,7 @@ async def main():
         tn = await page.evaluate("[document.getElementById('traceNotice').className, document.getElementById('traceNotice').textContent].join('|')")
         check("trazabilidad: aviso del efecto en el concepto", "warn" in tn and "sin casos" in tn, tn)
         await page.evaluate("""() => { const rows = document.querySelectorAll('#requirementsTable tbody tr');
-          rows[1].querySelector("[name^='req_hu_']").value='HU-121'; rows[1].querySelector("[name^='req_hybrid_']").value='1';
+          rows[1].querySelector("[name^='req_hu_']").value='HU-121'; rows[1].querySelector("[name^='req_manual_']").value='1';
           document.dispatchEvent(new Event('input')); }""")
         check("todos los requisitos con casos -> GO", (await page.text_content("#decision")) == "GO", await page.text_content("#decisionReason"))
 
@@ -136,10 +136,10 @@ async def main():
 
         # Punto 5: obligatorios Funcionales, Regresivas y UAT; el detalle es opcional
         req = await page.evaluate("[...document.querySelectorAll('#testTypesTable tbody tr.required-type td:first-child')].map(td => td.textContent).join('|')")
-        check("punto 5: obligatorios Funcionales, Regresivas y UAT", req == "Funcionales|Regresivas|UAT y aceptación", req)
+        check("punto 5: obligatorios Funcionales, Regresivas y UAT", req == "Funcionales|Regresivas|UAT (Producto)", req)
         types = await page.evaluate("[...document.querySelectorAll('#testTypesTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
         check("punto 5: tipos con OAT y un solo No funcionales",
-              types == "Funcionales|Regresivas|End to end|UAT y aceptación|OAT (aceptación operativa)|Automatización|No funcionales", types)
+              types == "Funcionales|Regresivas|End to end|UAT (Producto)|OAT (Operaciones)|Automatización|No funcionales", types)
         await page.evaluate("""() => { ['test_done_2','test_done_4','test_done_6'].forEach(n => document.querySelector(`[name="${n}"]`).value='Si');
           ['test_uat_date','test_uat_approver','test_platforms','test_nf_kind'].forEach(n => document.querySelector(`[name="${n}"]`).value='');
           document.dispatchEvent(new Event('input')); }""")
@@ -166,10 +166,8 @@ async def main():
         # Punto 9: justificacion opcional y declaracion final de Calidad segun el concepto
         st = await page.evaluate("[document.getElementById('certStatement').dataset.concept, document.getElementById('certStatementText').textContent].join('|')")
         check("punto 9: declaración de Calidad con concepto GO", st.startswith("go|Dados los resultados de las pruebas ejecutadas") and "a conformidad" in st, st[:120])
-        await page.evaluate("""() => { document.querySelector('#conceptoEmitido').value='NO GO'; document.dispatchEvent(new Event('change')); }""")
-        st = await page.evaluate("[document.getElementById('certStatement').dataset.concept, document.getElementById('certStatementText').textContent].join('|')")
-        check("punto 9: la declaración se ajusta al concepto emitido", st.startswith("nogo|") and "no certifica" in st, st[:120])
-        await page.evaluate("""() => { document.querySelector('#conceptoEmitido').value=''; document.dispatchEvent(new Event('change')); }""")
+        hid = await page.evaluate("[document.querySelector('.concept-emitted').hidden, !document.getElementById('summaryStatus'), !document.getElementById('btnSubmit'), !document.getElementById('dpConcept')].join('|')")
+        check("sin concepto emitido, sin estado en el encabezado y sin Enviar a revisión", hid == "true|true|true|true", hid)
 
         # Punto 8: sin Reporte de defectos Jira y Documentacion opcional
         ev = await page.evaluate("[...document.querySelectorAll('#evidenceTable tbody tr td:first-child')].map(td => td.textContent).join('|')")
@@ -190,6 +188,18 @@ async def main():
           fields: { especialista_qa: 'Javier', analistas_prueba: 'Bairon, Javier' } }))""")
         check("migra actas 2.7.0: HU primero y analistas a Responsables QA",
               '"requirements":[["HU-1","REQ-1","2","","","pagos","https://x.co"]]' in m5 and '"especialista_qa":"Javier, Bairon"' in m5 and "analistas_prueba" not in m5, m5)
+        m6 = await page.evaluate("JSON.stringify(migrateDraftV6({ format: 6, requirements: [['HU-1', 'REQ-1', '2', '3', '1', 'pagos', 'https://x.co']] }).requirements[0])")
+        check("migra actas 2.9.0: híbridos se suman a manuales", m6 == '["HU-1","REQ-1","3","3","pagos","https://x.co"]', m6)
+        hd = await page.evaluate("[...document.querySelectorAll('#requirementsTable thead th')].map(t => t.textContent.trim()).slice(0, 7).join('|')")
+        check("punto 4: columnas con la palabra casos", hd == "HU|ID requisito|Casos manuales|Casos automatizados|Total casos|Etiqueta Jira|URL filtro Jira", hd)
+        combo = await page.evaluate("""() => { const f = document.querySelector('[name=aprobador_coordinador]'); f.value = ''; openCombo(f);
+          const items = [...document.querySelectorAll('#comboPanel li[data-value]')].map(li => li.dataset.value);
+          pickCombo(items[0]); const v = f.value; f.value = ''; closeCombo(); return [items.length, v].join('|'); }""")
+        check("lista desplegable de Aprobador QA muestra todas las opciones y elige una", combo.startswith("3|Didier"), combo)
+        nhu = await page.evaluate("""() => { showStep('trazabilidad'); const saved = serialize(); const before = document.querySelectorAll('#requirementsTable tbody tr').length;
+          document.getElementById('addHu').click(); const after = document.querySelectorAll('#requirementsTable tbody tr').length;
+          const empty = document.activeElement.name.startsWith('req_hu_') && !document.activeElement.value; applyData(saved); return [after - before, empty].join('|'); }""")
+        check("punto 4: botón Nueva HU agrega una HU vacía", nhu == "1|true", nhu)
         ct = await page.evaluate("compactText('  Linea 1   con  espacios \\r\\n\\r\\n\\r\\n\\t- item\\t\\n\\n')")
         check("punto 2: el texto pegado se compacta", ct == "Linea 1 con espacios\n- item", repr(ct))
         grp = await page.evaluate("""() => {
@@ -216,15 +226,14 @@ async def main():
         absent = await page.evaluate("['btnExcel','btnImportExcel','btnFolder','btnLoadFolderExcels','excelFileInput'].every(id => !document.getElementById(id)) && !window.XLSX")
         check("sin Excel ni carpeta destino: solo exportacion PDF", absent)
         # ---------- Acta propia del administrador: guardar, reabrir, aprobar y exportar ----------
-        vis = await page.evaluate("['btnSave','btnApprove','btnSubmit','btnReject','btnPdf'].map(i => !document.getElementById(i).hidden ? 1 : 0).join('')")
-        check("revisor ve Guardar, Aprobar y PDF (no Enviar ni Rechazar en su propia acta)", vis == "11001", vis)
+        vis = await page.evaluate("['btnSave','btnApprove','btnReject','btnPdf'].map(i => !document.getElementById(i).hidden ? 1 : 0).join('')")
+        check("revisor ve Guardar, Aprobar y PDF (no Rechazar en su propia acta)", vis == "1101", vis)
         await page.click("#btnApprove")
         await page.wait_for_timeout(400)
         t = await page.text_content("#feedbackTitle")
-        check("Aprobar sin concepto emitido ni coordinador queda bloqueado", t == "Faltan campos obligatorios", t)
+        check("Aprobar sin Aprobador QA queda bloqueado", t == "Faltan campos obligatorios", t)
         await page.click("#feedbackClose")
         await page.evaluate("showStep('general')")
-        await page.select_option("#conceptoEmitido", "GO")
         await page.fill("[name='aprobador_coordinador']", "Coord")
         await page.dispatch_event("[name='aprobador_coordinador']", "input")
 
@@ -251,8 +260,6 @@ async def main():
           risk3: document.querySelectorAll('#risksTable tbody tr')[1]?.querySelector("[name^='risk_id_']").value,
           release: document.querySelector("[name='release']").value, id: currentCertificationId })""")
         # Punto 4: orden HU primero y agrupacion por HU
-        heads = await page.evaluate("[...document.querySelectorAll('#requirementsTable thead th')].map(t => t.textContent.trim()).slice(0, 8).join('|')")
-        check("punto 4: columnas en el orden pedido", heads == "HU|ID requisito|Manuales|Automatizados|Híbridos|Total casos|Etiqueta Jira|URL filtro Jira", heads)
         check("al reabrir el acta las filas vuelven en orden", vals["req2"] == "REQ-3" and vals["risk3"] == "R-3" and vals["id"] == cert_id, json.dumps(vals))
 
         await page.click("#btnApprove")
@@ -315,7 +322,7 @@ async def main():
           uatDate: document.querySelector("[name='test_uat_date']").value, plat: document.querySelector("[name='test_platforms']").value,
           ciclos: document.querySelector("[name='ciclos_cantidad']").value, coord: document.querySelector("[name='aprobador_coordinador']").value,
           bugDate: document.querySelectorAll("[name^='risk_date_']")[1]?.value })""")
-        check("reabrir desde la bandeja conserva ID, concepto emitido y release", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
+        check("reabrir desde la bandeja conserva ID, concepto (el recomendado al aprobar) y release", vals["id"] == cert_id and vals["concept"] == "GO" and vals["release"] == "R 2026.12 Pagos", json.dumps(vals))
         check("reabrir trae trazabilidad, UAT, E2E, ciclos, coordinador y bugs aceptados",
               vals["cases"] == "2/1" and vals["uat"] == "Laura PO" and vals["uatDate"] == "2026-11-28" and vals["plat"] == "Web, Switch"
               and vals["ciclos"] == "2" and vals["coord"] == "Coord" and vals["bugDate"] == "2026-11-30" and vals["decision"] == "GO", json.dumps(vals))
@@ -335,7 +342,7 @@ async def main():
                 await page.click("#feedbackClose")
 
         async def buttons():
-            return await page.evaluate("['btnSave','btnSubmit','btnApprove','btnReject','btnPdf'].map(i => document.getElementById(i).hidden ? 0 : 1).join('')")
+            return await page.evaluate("['btnSave','btnApprove','btnReject','btnPdf'].map(i => document.getElementById(i).hidden ? 0 : 1).join('')")
 
         await login_as("analista")
         await fill_valid(page)
@@ -350,31 +357,18 @@ async def main():
         vis = await page.evaluate("[...document.querySelectorAll('.content > section')].filter((x) => x.offsetParent !== null).map((x) => x.id).join(',')")
         check("acta por secciones: Siguiente y el menu cambian de seccion", vis == "evidencias", vis)
         await page.evaluate("showStep('general')")
-        await page.fill("[name='release']", "")
-        await page.dispatch_event("[name='release']", "input")
-        await page.click("#btnSubmit")
-        await page.wait_for_selector("#sendModal:not([hidden])")
-        pend = await page.text_content("#pendingList")
-        warn = await page.evaluate("document.querySelector('.section-link[data-section=general]').classList.contains('warn')")
-        check("enviar con obligatorios vacios abre la ventana de pendientes", "Release" in pend and "Sección 1" in pend and warn, pend.strip()[:80])
-        await page.click("#pendingList .pending-item")
-        focus = await page.evaluate("[document.getElementById('sendModal').hidden, document.activeElement.name].join('|')")
-        check("Ir lleva al campo pendiente", focus == "true|release", focus)
-        await page.evaluate("showStep('general')")
         await page.fill("[name='release']", "R Flujo 1")
         await page.dispatch_event("[name='release']", "input")
         b = await buttons()
-        check("analista: Guardar, Enviar a revision y PDF, sin aprobar", b == "11001", b)
-        await page.click("#btnSubmit")
+        check("analista: Guardar y PDF, sin aprobar ni Enviar a revision", b == "1001", b)
+        await page.click("#btnSave")
         await page.wait_for_timeout(700)
+        if await page.is_visible("#feedbackClose"): await page.click("#feedbackClose")
         flow_id = await page.evaluate("currentCertificationId")
         st = await page.evaluate("[document.querySelector('[name=estado_documento]').value, document.body.classList.contains('acta-locked'), document.querySelector('[name=release]').disabled].join('|')")
-        check("enviar a revision bloquea la edicion del analista", st == "En revision|true|true", st)
-        check("analista puede generar el PDF mientras esta en revision", (await buttons())[4] == "1")
+        check("guardar deja el acta en Borrador y el analista sigue editando", st == "Borrador|false|false", st)
 
         await login_as("coordinador")
-        bell = await page.text_content("#bellCount")
-        check("coordinador recibe la notificacion de revision", await page.is_visible("#bellCount") and int(bell) >= 1, bell)
         await page.goto(page_url("actas.html")); await page.wait_for_timeout(600)
         tab = await page.text_content(".status-tab.active")
         cnt = await page.text_content("#inboxCounters .inbox-counter.review strong")
@@ -384,7 +378,7 @@ async def main():
         await page.click("#actasTable tbody a")
         await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
         b = await buttons()
-        check("coordinador puede editar, rechazar, aprobar y exportar", b == "10111", b)
+        check("Aprobador QA puede guardar, aprobar, rechazar y exportar un borrador ajeno", b == "1111", b)
         rv = await page.evaluate("[!document.getElementById('decisionPanel').hidden, !document.getElementById('reviewRoute').hidden, document.querySelector('[name=release]').disabled, document.querySelector('[name=aprobador_coordinador]').disabled].join('|')")
         check("revision: panel de decision y ruta; acta en lectura salvo la decision", rv == "true|true|true|false", rv)
         await page.click("#btnCorrect")
@@ -413,7 +407,7 @@ async def main():
         att = await page.text_content("#attentionBox") if await page.is_visible("#attentionBox") else ""
         check("bandeja del analista: aviso Requiere tu atencion con el comentario", "R Flujo 1" in att and "Falta la evidencia de regresion" in att, att.strip()[:100])
         act = await page.evaluate("[document.querySelector('#actasTable tbody a').textContent.trim(), document.querySelectorAll('#activityList li').length].join('|')")
-        check("bandeja: accion por fila y panel de notificaciones", act.startswith("Ajustar y reenviar|") and int(act.split("|")[1]) >= 1, act)
+        check("bandeja: accion por fila y panel de notificaciones", act.startswith("Ajustar|") and int(act.split("|")[1]) >= 1, act)
         await page.click("#navBell")
         panel = await page.text_content("#bellList")
         check("analista recibe el rechazo con el comentario", "rechazada" in panel and "Falta la evidencia de regresion" in panel, panel.strip()[:120])
@@ -421,14 +415,14 @@ async def main():
         await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
         banner = await page.text_content("#workflowBanner")
         b = await buttons()
-        check("acta rechazada vuelve editable y se puede reenviar", "Falta la evidencia" in banner and b == "11001"
+        check("acta rechazada vuelve editable y se guarda de nuevo", "Falta la evidencia" in banner and b == "1001"
               and not await page.evaluate("document.querySelector('[name=release]').disabled"), b + " / " + banner[:60])
-        await page.click("#btnSubmit")
+        await page.click("#btnSave")
         await page.wait_for_timeout(700)
+        check("al guardar el acta rechazada vuelve a Borrador", (await page.evaluate("document.querySelector('[name=estado_documento]').value")) == "Borrador")
 
         await login_as("coordinador")
         await page.goto(f"{page_url('app.html')}?acta={flow_id}"); await page.wait_for_timeout(700)
-        await page.select_option("#conceptoEmitido", "GO")
         await page.fill("[name='aprobador_coordinador']", "Carolina Ruiz")
         await page.dispatch_event("[name='aprobador_coordinador']", "input")
         await page.click("#btnApprove")
@@ -442,7 +436,7 @@ async def main():
         await page.click("#bellList .bell-item.aprobada")
         await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
         b = await buttons()
-        check("acta aprobada: el analista ya puede exportar el PDF (y no editar)", b == "00001", b)
+        check("acta aprobada: el analista ya puede exportar el PDF (y no editar)", b == "0001", b)
         await page.click("#btnPdf")
         await page.wait_for_selector("#pdfPreviewModal:not([hidden])")
         check("analista abre la vista previa del PDF de su acta aprobada", "R Flujo 1" in await page.text_content("#pdfPreviewBody"))
@@ -484,7 +478,7 @@ async def main():
         await page.wait_for_load_state("load"); await page.wait_for_timeout(300)
         await page.goto(URL); await page.wait_for_timeout(400)
         perms = await page.evaluate("""() => ({ ok: document.querySelector('#authScreen').hidden,
-          stats: document.querySelector("#siteNav [data-nav='estadisticas']").hidden, concept: document.querySelector('#conceptoEmitido').disabled })""")
+          stats: document.querySelector("#siteNav [data-nav='estadisticas']").hidden, concept: document.getElementById('btnApprove').hidden })""")
         check("analista ingresa con Enter y sin permisos de aprobacion", perms["ok"] and perms["stats"] and perms["concept"], json.dumps(perms))
         await page.click("#navLogout")
 
@@ -569,8 +563,8 @@ async def main():
         check("el acta sugiere los equipos del catalogo", "Pagos digitales" in dl, dl)
         people = await site.evaluate("""() => { const o = (id) => [...document.querySelectorAll(`#${id} option`)].map((x) => x.value).join(',');
           const f = document.querySelector('[name=especialista_qa]'); f.value = 'Diana Perez, '; f.dispatchEvent(new Event('input', { bubbles: true }));
-          return [o('dlAprobadores'), o('dlAnalistas'), o('dlPersonas'), document.querySelector('[name=resp_4d_design]').getAttribute('list'),
-            document.querySelector('[name=especialista_qa]').getAttribute('list'), o('dlAnalistasMulti')].join('|'); }""")
+          return [o('dlAprobadores'), o('dlAnalistas'), o('dlPersonas'), document.querySelector('[name=resp_4d_design]').dataset.combo,
+            document.querySelector('[name=especialista_qa]').dataset.combo, o('dlAnalistasMulti')].join('|'); }""")
         check("listas de personas: aprobadores (catálogo + usuarios), analistas y 4D",
               people == "Didier Jair Gaitán Morales,Moisés Felipe Rodríguez,Pedro Ruiz,Yuliette Liliana Peña|Diana Perez|Diana Perez,Didier Jair Gaitán Morales,Moisés Felipe Rodríguez,Pedro Ruiz,Yuliette Liliana Peña|dlPersonas|dlAnalistasMulti|", people)
 
