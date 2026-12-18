@@ -482,17 +482,62 @@ function addRequirement() {
   const id = rowSeq++;
   $("#requirementsTable tbody").insertAdjacentHTML("beforeend", `
     <tr>
-      <td>${input(`req_id_${id}`, "text", "placeholder=\"REQ-01\"")}</td>
-      <td>${input(`req_hu_${id}`, "text", "placeholder=\"HU-120\"")}</td>
+      <td class="hu-cell">${input(`req_hu_${id}`, "text", "placeholder=\"HU-120\" aria-label=\"HU\"")}</td>
+      <td>${input(`req_id_${id}`, "text", "placeholder=\"REQ-01\" aria-label=\"ID requisito\"")}</td>
       <td>${input(`req_manual_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos manuales\"")}</td>
       <td>${input(`req_auto_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos automatizados\"")}</td>
       <td>${input(`req_hybrid_${id}`, "number", "min=\"0\" placeholder=\"0\" aria-label=\"Casos híbridos\"")}</td>
       <td><input class="readonly" name="req_total_${id}" readonly value="0" aria-label="Total de casos"></td>
-      <td>${input(`req_tags_${id}`, "text", "placeholder=\"pagos, regresión\" aria-label=\"Etiquetas\"")}</td>
-      <td>${input(`req_url_${id}`, "url", "placeholder=\"https://...\" aria-label=\"URL\"")}</td>
-      <td class="row-actions no-print"><button type="button" class="icon-btn" title="Eliminar requisito" data-remove-row>X</button></td>
+      <td>${input(`req_tags_${id}`, "text", "placeholder=\"pagos, regresión\" aria-label=\"Etiqueta Jira\"")}</td>
+      <td>${input(`req_url_${id}`, "url", "placeholder=\"https://...\" aria-label=\"URL filtro Jira\"")}</td>
+      <td class="row-actions no-print"><button type="button" class="icon-btn add-to-hu" title="Agregar otro requisito a esta HU" data-add-to-hu>+</button><button type="button" class="icon-btn" title="Eliminar requisito" data-remove-row>X</button></td>
     </tr>
   `);
+  return $("#requirementsTable tbody tr:last-child");
+}
+
+/**
+ * 2.8.0: agrupa los requisitos por HU. Las filas con la misma HU quedan juntas (en el orden en que
+ * aparece cada HU) y las que siguen a la primera se marcan para no repetir la HU visualmente.
+ */
+function groupRequirementsByHu() {
+  const body = $("#requirementsTable tbody");
+  const rows = $$("tr", body);
+  const huOf = (row) => normalizeText($("input[name^='req_hu_']", row)?.value || "");
+  const order = [];
+  rows.forEach((row) => { const key = huOf(row); if (key && !order.includes(key)) order.push(key); });
+  const sorted = [...rows].sort((a, b) => {
+    const ka = huOf(a); const kb = huOf(b);
+    if (!ka || !kb) return (ka ? 0 : 1) - (kb ? 0 : 1) || rows.indexOf(a) - rows.indexOf(b);
+    return order.indexOf(ka) - order.indexOf(kb) || rows.indexOf(a) - rows.indexOf(b);
+  });
+  if (sorted.some((row, index) => row !== rows[index])) sorted.forEach((row) => body.appendChild(row));
+  markHuGroups();
+}
+
+function markHuGroups() {
+  let previous = "";
+  $$("#requirementsTable tbody tr").forEach((row) => {
+    const key = normalizeText($("input[name^='req_hu_']", row)?.value || "");
+    const continues = Boolean(key) && key === previous;
+    row.classList.toggle("hu-cont", continues);
+    row.classList.toggle("hu-start", Boolean(key) && !continues);
+    previous = key;
+  });
+}
+
+/** Inserta un requisito nuevo al final del grupo de la HU de la fila indicada. */
+function addRequirementToHu(row) {
+  const hu = $("input[name^='req_hu_']", row)?.value.trim() || "";
+  const key = normalizeText(hu);
+  const group = $$("#requirementsTable tbody tr").filter((item) => key && normalizeText($("input[name^='req_hu_']", item).value) === key);
+  const last = group[group.length - 1] || row;
+  const added = addRequirement();
+  last.after(added);
+  $("input[name^='req_hu_']", added).value = hu;
+  markHuGroups();
+  $("input[name^='req_id_']", added).focus();
+  recalc();
 }
 
 /** Total de casos de un requisito: manuales + automatizados + hibridos. */
@@ -618,7 +663,57 @@ function exportValue(field) {
   return field.tagName === "SELECT" ? (field.getAttribute("data-export-value") ?? field.value) : field.value;
 }
 
+/**
+ * PDF: agrupa los campos de cada seccion en filas de 4 columnas (un texto largo ocupa 2 y los bloques
+ * completos 4). Cada fila es un bloque, asi el salto de pagina nunca corta un campo a la mitad.
+ */
+function packPdfRows(clone) {
+  $$(".section-body.grid", clone).forEach((body) => {
+    const items = [...body.children];
+    if (!items.length) return;
+    const rows = [];
+    let row = null;
+    let used = 0;
+    items.forEach((item) => {
+      const span = item.matches(".fourd-resp, .cert-statement, .print-note, .criteria-grid, .table-wrap")
+        || (item.matches(".field.full") && !$(".pdf-value.long", item)) ? 4
+        : $(".pdf-value.long", item) ? 2 : 1;
+      if (!row || used + span > 4) {
+        row = document.createElement("div");
+        row.className = "pdf-row";
+        rows.push(row);
+        used = 0;
+      }
+      item.style.gridColumn = `span ${span}`;
+      row.appendChild(item);
+      used += span;
+    });
+    body.classList.add("pdf-rows");
+    rows.forEach((item) => body.appendChild(item));
+  });
+}
+
+/** PDF: en el punto 4 la HU se muestra una sola vez por grupo (celda combinada). */
+function mergeHuCells(clone) {
+  let head = null;
+  let headKey = "";
+  $$("#requirementsTable tbody tr", clone).forEach((row) => {
+    const cell = row.cells[0];
+    const key = normalizeText(cell?.textContent || "");
+    if (head && key && key === headKey) {
+      head.rowSpan += 1;
+      cell.remove();
+      row.classList.add("hu-cont");
+    } else {
+      head = cell;
+      headKey = key;
+      if (cell) { cell.rowSpan = 1; cell.classList.add("hu-group"); }
+    }
+  });
+}
+
 function makeExportClone() {
+  groupRequirementsByHu();
   recalc();
   preparePrint();
   stampSelectValues();
@@ -635,8 +730,11 @@ function makeExportClone() {
   // Punto 7 sin bugs: el PDF muestra la nota y no la tabla.
   if ($("[name='sin_bugs_aceptados']")?.value === "Si") $("#risksTable", clone)?.closest(".table-wrap")?.remove();
   else $(".no-bugs-note", clone)?.remove();
+  $(".state-holder", clone)?.remove();
+  // cloneNode no copia la opcion elegida de los <select>: se usa el valor estampado (puntos 5, 6 y 8).
+  const cloneHasValue = (control) => (control.tagName === "SELECT" ? Boolean(control.getAttribute("data-export-value")) : hasUserValue(control));
   $$("tbody tr", clone).forEach((row) => {
-    row.dataset.exportKeep = row.closest(".pdf-history") || rowHasUserData(row) ? "true" : "false";
+    row.dataset.exportKeep = row.closest(".pdf-history") || $$("input, textarea, select", row).some(cloneHasValue) ? "true" : "false";
   });
   $$("input, textarea, select", clone).forEach((field) => {
     const rawValue = exportValue(field);
@@ -648,8 +746,8 @@ function makeExportClone() {
       return;
     }
     const replacement = isUrl(value) ? document.createElement("a") : document.createElement("span");
-    replacement.className = `pdf-value ${isUrl(value) ? "url" : ""}`;
-    replacement.textContent = value;
+    replacement.className = `pdf-value ${isUrl(value) ? "url" : ""}${field.tagName === "TEXTAREA" ? " long" : ""}`;
+    replacement.textContent = field.tagName === "TEXTAREA" ? compactText(value) : value;
     if (isUrl(value)) {
       replacement.href = value;
       replacement.target = "_blank";
@@ -665,6 +763,11 @@ function makeExportClone() {
     if (row.dataset.exportKeep !== "true") row.remove();
   });
   $$(".fourd-resp", clone).forEach((block) => { if (!$(".field", block)) block.remove(); });
+  mergeHuCells(clone);
+  packPdfRows(clone);
+  // html2canvas no siempre dibuja un SVG en <img>: el PDF usa la version PNG del logo.
+  const pngLogo = $("#pdfLogoPng")?.getAttribute("src");
+  if (pngLogo) $$(".hero-logo", clone).forEach((img) => img.setAttribute("src", pngLogo));
   $$("section", clone).forEach((section) => {
     const hasField = $$(".field", section).length > 0;
     const hasRows = $$("tbody tr", section).length > 0;
@@ -675,6 +778,26 @@ function makeExportClone() {
   return clone;
 }
 
+
+/**
+ * 2.8.0: compacta texto pegado (Word, correo, Jira): quita lineas vacias, espacios al inicio y al final
+ * de cada linea, tabulaciones y espacios repetidos. Conserva un salto por linea.
+ */
+function compactText(value) {
+  return String(value || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00a0/g, " ")
+    .split("\n")
+    .map((line) => line.replace(/\t+/g, " ").replace(/ {2,}/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+function autoSizeTextarea(area) {
+  if (!area || area.closest(".pdf-document")) return;
+  area.style.height = "auto";
+  area.style.height = `${Math.min(Math.max(area.scrollHeight + 2, 64), 420)}px`;
+}
 
 function normalizeText(value) {
   return String(value || "")
@@ -897,7 +1020,7 @@ function serialize() {
     fields[field.name] = field.value;
   });
   return {
-    format: 5,
+    format: 6,
     appVersion: APP_VERSION,
     certificationId: currentCertificationId,
     fields,
@@ -985,11 +1108,31 @@ function migrateDraftV4(data) {
   return { ...data, format: 5, requirements };
 }
 
+/**
+ * Formato 5 (2.7.0) -> 6 (2.8.0): el punto 4 empieza por la HU (se intercambian HU e ID requisito) y
+ * "Analistas de prueba" se une a "Responsables QA" (sin repetir nombres).
+ */
+function migrateDraftV5(data) {
+  const requirements = (data.requirements || []).map((values) => {
+    const row = [...(values || [])];
+    [row[0], row[1]] = [row[1] ?? "", row[0] ?? ""];
+    return row;
+  });
+  const fields = { ...(data.fields || {}) };
+  if (fields.analistas_prueba) {
+    const names = `${fields.especialista_qa || ""},${fields.analistas_prueba}`.split(",").map((item) => item.trim()).filter(Boolean);
+    fields.especialista_qa = [...new Set(names)].join(", ");
+  }
+  delete fields.analistas_prueba;
+  return { ...data, format: 6, requirements, fields };
+}
+
 function applyData(data) {
   if (data?.format === 2) data = migrateDraftV2(data);
   if (data?.format === 3) data = migrateDraftV3(data);
   if (data?.format === 4) data = migrateDraftV4(data);
-  if (!data || data.format !== 5) {
+  if (data?.format === 5) data = migrateDraftV5(data);
+  if (!data || data.format !== 6) {
     applyLegacyData(data || {});
     return;
   }
@@ -1001,7 +1144,12 @@ function applyData(data) {
   currentCertificationId = data.certificationId || currentCertificationId;
   Object.entries(data.fields || {}).forEach(([name, value]) => {
     const field = $(`[name="${CSS.escape(name)}"]`);
-    if (field) field.value = value;
+    if (field) {
+      if (field.tagName === "SELECT" && value && ![...field.options].some((option) => option.value === value)) {
+        field.insertAdjacentHTML("beforeend", `<option>${escapeHtml(value)}</option>`);
+      }
+      field.value = value;
+    }
   });
   const fillGroup = (containers, groups) => {
     (groups || []).forEach((values, index) => {
@@ -1014,6 +1162,8 @@ function applyData(data) {
   };
   fillGroup($$("#requirementsTable tbody tr"), data.requirements);
   fillGroup($$("#risksTable tbody tr"), data.risks);
+  markHuGroups();
+  $$("#qaForm textarea").forEach(autoSizeTextarea);
   applyRolePermissions();
   recalc();
 }
@@ -1397,7 +1547,23 @@ function fillCatalogLists() {
   const options = (list) => list.filter((item) => item.active).map((item) => `<option value="${escapeHtml(item.name)}"></option>`).join("");
   $("#dlEquipos").innerHTML = options(catalogs.equipos);
   $("#dlAmbientes").innerHTML = options(catalogs.ambientes);
+  fillAmbientes();
   fillPeopleLists();
+}
+
+/** 2.8.0: Ambiente de pruebas es una lista: QA, PREPRO, PROD y TEST, mas los ambientes activos del catalogo. */
+const BASE_AMBIENTES = ["QA", "PREPRO", "PROD", "TEST"];
+function fillAmbientes() {
+  const control = $("[name='ambiente']");
+  if (!control || control.tagName !== "SELECT") return;
+  const current = control.value;
+  const names = [...BASE_AMBIENTES];
+  catalogs.ambientes.filter((item) => item.active).forEach((item) => {
+    if (!names.some((name) => normalizeText(name) === normalizeText(item.name))) names.push(item.name);
+  });
+  if (current && !names.includes(current)) names.push(current);
+  control.innerHTML = `<option value="">Selecciona…</option>${names.map((name) => `<option>${escapeHtml(name)}</option>`).join("")}`;
+  control.value = current;
 }
 
 /**
@@ -1407,8 +1573,7 @@ function fillCatalogLists() {
  */
 const PEOPLE_FIELDS = {
   aprobador_coordinador: "dlAprobadores",
-  especialista_qa: "dlAnalistas",
-  analistas_prueba: "dlAnalistasMulti",
+  especialista_qa: "dlAnalistasMulti",
   resp_4d_discovery: "dlPersonas",
   resp_4d_design: "dlPersonas",
   resp_4d_develop: "dlPersonas",
@@ -1424,19 +1589,25 @@ function peopleNames(roles) {
     .sort((a, b) => a.localeCompare(b, "es"));
 }
 
+/** Aprobadores: catalogo "Aprobadores" (Catalogos) + usuarios con rol Aprobador o Administrador. */
+function approverNames() {
+  const fromCatalog = (catalogs.aprobadores || []).filter((item) => item.active).map((item) => item.name);
+  return [...new Set([...fromCatalog, ...peopleNames(["coordinador", "administrador"])])].sort((a, b) => a.localeCompare(b, "es"));
+}
+
 function fillPeopleLists() {
   const options = (names) => names.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
-  $("#dlAprobadores").innerHTML = options(peopleNames(["coordinador", "administrador"]));
+  $("#dlAprobadores").innerHTML = options(approverNames());
   $("#dlAnalistas").innerHTML = options(peopleNames(["analista"]));
-  $("#dlPersonas").innerHTML = options(peopleNames());
+  $("#dlPersonas").innerHTML = options([...new Set([...peopleNames(), ...approverNames()])].sort((a, b) => a.localeCompare(b, "es")));
   updateAnalystsList();
   Object.entries(PEOPLE_FIELDS).forEach(([name, list]) => $(`[name="${name}"]`)?.setAttribute("list", list));
   $("#dpCoord")?.setAttribute("list", "dlAprobadores");
 }
 
-/** Analistas de prueba admite varios nombres separados por coma: la lista sugiere el siguiente nombre. */
+/** Responsables QA admite varios nombres separados por coma: la lista sugiere el siguiente nombre. */
 function updateAnalystsList() {
-  const field = $("[name='analistas_prueba']");
+  const field = $("[name='especialista_qa']");
   const list = $("#dlAnalistasMulti");
   if (!field || !list) return;
   const value = field.value;
@@ -1663,7 +1834,7 @@ async function confirmPdfExport() {
     image: { type: "jpeg", quality: 0.96 },
     html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", width: 1040, windowWidth: 1040 },
     jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer"] }
+    pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi", ".criterion", ".print-note", ".certificate-footer", "#concepto", ".pdf-row", ".section-head", ".cert-statement", ".no-bugs-note", ".criteria-grid"] }
   };
   let saved = false;
   let exportError = null;
@@ -1720,6 +1891,10 @@ document.addEventListener("change", recalc);
 setInterval(checkSessionTimeout, 60 * 1000);
 window.addEventListener("beforeunload", autosaveNow);
 document.addEventListener("click", (event) => {
+  if (event.target.matches("[data-add-to-hu]")) {
+    addRequirementToHu(event.target.closest("tr"));
+    return;
+  }
   if (event.target.matches("[data-remove-row]")) {
     const requirementRow = event.target.closest("#requirementsTable tbody tr");
     if (requirementRow && $$("#requirementsTable tbody tr").length <= 1) {
@@ -1818,7 +1993,31 @@ window.addEventListener("beforeprint", preparePrint);
 rebuildDynamicAreas({ requirements: 1, risks: 1 });
 buildSectionNav();
 fillCatalogLists();
-$("[name='analistas_prueba']").addEventListener("input", updateAnalystsList);
+$("[name='especialista_qa']").addEventListener("input", updateAnalystsList);
+// Punto 4: al salir del campo HU se reagrupan los requisitos.
+$("#requirementsTable").addEventListener("change", (event) => {
+  if (event.target.matches("input[name^='req_hu_']")) groupRequirementsByHu();
+});
+$("#requirementsTable").addEventListener("input", (event) => {
+  if (event.target.matches("input[name^='req_hu_']")) markHuGroups();
+});
+// Punto 2 y demas textos largos: al pegar se compacta el texto y el campo crece con su contenido.
+$("#qaForm").addEventListener("paste", (event) => {
+  const area = event.target.closest?.("textarea");
+  if (!area || area.readOnly || area.disabled) return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (!text) return;
+  event.preventDefault();
+  const compact = compactText(text);
+  const start = area.selectionStart ?? area.value.length;
+  const end = area.selectionEnd ?? area.value.length;
+  area.value = `${area.value.slice(0, start)}${compact}${area.value.slice(end)}`;
+  area.selectionStart = area.selectionEnd = start + compact.length;
+  area.dispatchEvent(new Event("input", { bubbles: true }));
+});
+$("#qaForm").addEventListener("input", (event) => {
+  if (event.target.matches?.("textarea")) autoSizeTextarea(event.target);
+});
 recalc();
 restoreSession();
 initSiteNav({ page: "actas", onLogout: logout });

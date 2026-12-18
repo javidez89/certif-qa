@@ -1062,10 +1062,6 @@ td textarea { min-height: 42px; }
   page-break-inside: auto;
 }
 
-.pdf-export #concepto {
-  break-before: page;
-  page-break-before: always;
-}
 
 .pdf-export .section-head {
   padding: 7px 9px;

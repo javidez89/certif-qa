@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.8.0] - 2026-12-18
+**Punto 1 · Información general**
+- Se quita **Analistas de prueba**. **Responsables QA** acepta varios nombres separados por coma, con lista desplegable de Analistas de calidad que sugiere los que faltan. Las actas anteriores unen los analistas a Responsables QA sin repetir nombres.
+- **Release / Versión producción** pasa a **Release versión certificada**.
+- **Ambiente de pruebas** es una lista desplegable con **QA, PREPRO, PROD y TEST** (más los ambientes activos del catálogo). Un valor anterior que no esté en la lista se conserva al abrir el acta.
+- **Aprobador**: lista con el nuevo catálogo **Aprobadores** (Catálogos), que trae de fábrica a Didier Jair Gaitán Morales, Moisés Felipe Rodríguez y Yuliette Liliana Peña, más los usuarios con rol Aprobador o Administrador.
+- Se quita **Estado del documento** del punto 1; el estado sigue visible en el encabezado del acta, en la bandeja y en el PDF.
+
+**Punto 2 · Objetivo y alcance**
+- Al pegar texto se compacta: sin líneas vacías, espacios al inicio o al final ni tabulaciones. Los campos de texto crecen con su contenido y el PDF muestra el texto compacto.
+
+**Punto 4 · Trazabilidad**
+- Columnas en este orden: **HU, ID requisito, Manuales, Automatizados, Híbridos, Total casos, Etiqueta Jira, URL filtro Jira**.
+- Los requisitos se **agrupan por HU**: al escribir la HU las filas se reordenan, las filas siguientes del grupo no repiten la HU y el botón **+** agrega otro requisito a la misma HU. En el PDF la HU es una celda combinada por grupo.
+
+**PDF**
+- Diseño compacto: campos en cuatro columnas (los textos largos en media fila), encabezados y tablas más pequeños, sin forzar el punto 9 a una página nueva y sin cortar un campo entre dos páginas. El acta de ejemplo pasó de 5 a 3 páginas.
+- Corrección: el punto 5 (tipos de prueba) y los demás valores de listas desplegables no salían en el PDF.
+- El logo del encabezado se dibuja en el PDF (versión PNG).
+
 ## [2.7.0] - 2026-12-17
 - **Listas desplegables de personas en el acta:** los usuarios activos que el Administrador crea en **Usuarios** aparecen como opciones:
   - **Aprobador** (punto 1 y panel de decisión): usuarios con rol Aprobador o Administrador.
