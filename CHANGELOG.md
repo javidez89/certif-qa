@@ -6,6 +6,9 @@
 - Las actas anteriores no tienen plataforma: hay que diligenciarla antes de emitir la certificación.
 - **Manual de uso** reescrito para el **Analista de calidad** y la fase actual: crear el acta, guardarla como borrador, emitir la certificación y generar el PDF oficial (sin revisión ni aprobación). Incluye las 9 secciones al día, la bandeja con Borradores y Certificadas y preguntas frecuentes.
 - **PDF:** el pie del acta ya no queda solo en una página extra. La paginación usa el alto exacto de página de A4 (antes restaba 2 px por página y desde la tercera página los bloques quedaban corridos) y, si el pie no cabe, pasa a la página siguiente junto con la última sección cuando es corta (por ejemplo el historial).
+- **Fase 1 en producción: solo ingresa el Analista de calidad.** El ingreso muestra solo su tarjeta (sin lista de usuarios) y la portada, el ingreso y el manual describen su flujo: crear, borrador, emitir la certificación y PDF oficial. Los roles Aprobador QA y Administrador y el flujo de aprobación quedan guardados para una fase posterior (se reactivan con `certqa-flujo-aprobacion = on`).
+- **Logo de Credibanco** en la barra de todas las páginas, la portada, el ingreso, el encabezado del acta y el PDF, junto a «Dirección de QA y Automatización».
+- Sin textos de «modo demo»: si la plataforma no tiene servidor, solo se indica que las actas se guardan en el navegador.
 - Integra la 2.13.1 (validación end to end, suite de PDF con OCR, ajustes de pantallas); la suite de flujo y PDF diligencia la plataforma o aplicativo y la versión de artefactos.
 
 ## [2.13.1] - 2026-12-18

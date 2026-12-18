@@ -126,7 +126,7 @@ npm test
 | Suite | Comando | Qué garantiza |
 |---|---|---|
 | Contrato de la API | `npm run test:api` | 66 pruebas: códigos de estado, validaciones, permisos, entradas hostiles, cabeceras de seguridad, concurrencia, persistencia y recuperación de datos. |
-| Funcional e2e | `npm run test:e2e` | 119 pruebas en `dist/` y `src/`: ingreso por rol, concepto GO / NO GO, flujo Analista → Aprobador QA, PDF, bandeja, estadísticas y administración. |
+| Funcional e2e | `npm run test:e2e` | 120 pruebas en `dist/` y `src/`: ingreso por rol, concepto GO / NO GO, flujo Analista → Aprobador QA, PDF, bandeja, estadísticas y administración. |
 | UX | `npm run test:ux` | 73 pruebas en `dist/` y `src/`: WCAG 2.1 AA con axe-core en todas las páginas y en las 9 secciones del acta, sin scroll horizontal y con textos ajustados de 320 a 1400 px (incluido 1024), ingreso a Mis actas sin parpadeos, teclado, foco en ventanas y Escape, menú en celular. |
 | Flujo y PDF | `npm run test:pdf` | 90 pruebas en `dist/` y `src/` (45 por flujo): emisión por el analista y flujo de aprobación con rechazo; descarga el certificado PDF y lo lee con OCR (páginas, A4, filas partidas, datos del acta, historial). |
 | Servidor | `npm run test:server` | Las suites funcional, UX y de flujo/PDF contra el servidor real con API. |

@@ -438,6 +438,12 @@ function approvalFlowEnabled() {
   try { return localStorage.getItem(APPROVAL_FLOW_KEY) === "on"; } catch (error) { return false; }
 }
 
+/** 2.14.0: en esta fase solo ingresa el Analista de calidad; con el flujo de aprobacion activo ingresan todos los roles. */
+function loginUsers() {
+  const list = activeUsers();
+  return approvalFlowEnabled() ? list : list.filter((user) => user.role === "analista");
+}
+
 // 2.14.0: un acta aprobada es un acta "Certificada" (estado oficial del PDF).
 const STATUS_LABELS = { "En revision": "En revisión", "Aprobado": "Certificado", "Cerrado": "Certificado" };
 

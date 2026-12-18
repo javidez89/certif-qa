@@ -345,6 +345,8 @@ async def main(flow):
 
             # ---------- 6. Estadisticas ----------
             async with guard("6. estadisticas"):
+                # 2.14.0: el ingreso solo ofrece al Analista; las estadisticas se consultan con el flujo completo activo.
+                await page.evaluate("localStorage.setItem('certqa-flujo-aprobacion', 'on')")
                 await login("admin", "Administrador")
                 await page.goto(page_url("estadisticas.html")); await page.wait_for_timeout(700)
                 summary = norm(await page.text_content("#statsContent"))

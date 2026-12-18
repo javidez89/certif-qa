@@ -161,6 +161,8 @@ async def main():
         async def new_context(user=None, viewport=(1400, 900), **extra):
             ctx = await browser.new_context(viewport={"width": viewport[0], "height": viewport[1]}, **extra)
             ctx.set_default_timeout(10000)
+            # 2.14.0: en esta fase solo ingresa el Analista; la suite UX recorre todos los roles con el flujo completo.
+            await ctx.add_init_script("try { localStorage.setItem('certqa-flujo-aprobacion', 'on'); } catch (e) {}")
             if user:
                 await ctx.add_init_script(session_script(user))
             return ctx

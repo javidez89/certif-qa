@@ -105,9 +105,11 @@ const ROLE_CARDS = {
 
 function fillLoginUsers() {
   const current = $("#loginUser").value;
-  const list = activeUsers();
+  const list = loginUsers();
   $("#loginUser").innerHTML = list.map((user) => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.label)}</option>`).join("");
   if (list.some((user) => user.id === current)) $("#loginUser").value = current;
+  // 2.14.0: con un solo usuario (fase 1: Analista de calidad) basta la tarjeta; la lista no se muestra.
+  $("#loginUser").closest(".field")?.classList.toggle("visually-hidden-field", list.length <= 1);
   const cards = $("#roleCards");
   if (!cards) return;
   cards.innerHTML = list.map((user) => {
@@ -159,7 +161,7 @@ function checkSessionTimeout() {
 let loggingIn = false;
 async function login() {
   if (loggingIn) return;
-  const selectedUser = activeUsers().find((user) => user.id === $("#loginUser").value);
+  const selectedUser = loginUsers().find((user) => user.id === $("#loginUser").value);
   if (!selectedUser) {
     $("#loginError").textContent = "Selecciona un usuario.";
     return;
@@ -1947,7 +1949,7 @@ async function saveActa() {
     } else {
       await persistActa();
     }
-    showPopup({ title: "Acta guardada", message: Store.mode === "servidor" ? "Los cambios quedaron guardados." : "Los cambios quedaron guardados en este navegador (modo demo).", detail: `ID ${currentCertificationId}` });
+    showPopup({ title: "Acta guardada", message: Store.mode === "servidor" ? "Los cambios quedaron guardados." : "Los cambios quedaron guardados en este navegador.", detail: `ID ${currentCertificationId}` });
   } catch (error) {
     console.error(error);
     showPopup({ type: "error", title: "No se pudo guardar", message: "Revisa la conexión e intenta de nuevo." });

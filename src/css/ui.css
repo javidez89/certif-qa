@@ -912,3 +912,19 @@ input[data-combo] {
 .certificate.pdf-document .hero h2.hero-title { font-size: 20px; }
 .certificate.pdf-document .hero-title .hero-version small { font-size: 9px; }
 @media (max-width: 760px) { .hero-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+
+/* 2.14.0 · Logo de Credibanco en la barra, el ingreso, el encabezado del acta y el PDF (sobre fondo blanco) */
+.org-chip { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 5px 10px; background: #fff; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); }
+.site-brand img.org-logo, .org-logo { width: 84px !important; height: 22px !important; object-fit: contain; border-radius: 0 !important; display: block; }
+.hero-org .org-logo, .auth-brand .org-logo { width: 99px !important; height: 26px !important; }
+.auth-brand .org-chip { display: flex; width: max-content; margin: 0 0 10px; }
+.hero-brand { flex-wrap: wrap; }
+.hero-brand-text small { display: block; font-size: max(11px, .82em); font-weight: 600; opacity: .8; letter-spacing: .02em; text-transform: none; }
+.certificate.pdf-document .hero-org .org-logo { width: 84px !important; height: 22px !important; }
+@media (max-width: 520px) { .site-brand .org-chip { display: none; } }
+.hero-org-pill { display: inline-flex; align-items: center; gap: 10px; }
+.hero-org-pill { padding-left: 6px !important; }
+.visually-hidden-field { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* 2.14.0: con el logo de Credibanco la barra del Administrador se ajusta antes: en «tight» se oculta el escudo. */
+.site-nav.nav-tight .site-brand > img, .site-nav.nav-compact .site-brand > img { display: none; }
+.site-nav.nav-tight .site-brand, .site-nav.nav-compact .site-brand { gap: 10px; }

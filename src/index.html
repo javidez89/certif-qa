@@ -16,6 +16,7 @@
   <header class="site-nav no-print" id="siteNav">
     <div class="site-nav-inner">
       <a class="site-brand" href="index.html">
+        <span class="org-chip"><img class="org-logo" src="assets/img/credibanco.png" alt="Credibanco" width="92" height="24"></span>
         <img src="assets/img/logo.svg" alt="Certificación QA">
         <span><strong>Certificación QA</strong><small>Dirección de QA y Automatización</small></span>
       </a>
@@ -39,9 +40,9 @@
   <main id="contenido">
     <section class="landing-hero">
       <div class="landing-hero-inner">
-        <p class="eyebrow brand-pill">Credibanco · Dirección de QA y Automatización</p>
+        <p class="eyebrow brand-pill hero-org-pill"><span class="org-chip"><img class="org-logo" src="assets/img/credibanco.png" alt="Credibanco" width="92" height="24"></span>Dirección de QA y Automatización</p>
         <h1>Certificación de software QA</h1>
-        <p class="lead">Un acta única para cerrar las pruebas de cada release: trazabilidad, defectos y responsables, con el concepto <strong>GO / GO CONDICIONADO / NO GO</strong> calculado al instante.</p>
+        <p class="lead">Un acta única para cerrar las pruebas de cada release: trazabilidad, defectos y responsables, con el concepto <strong>GO / GO CONDICIONADO / NO GO</strong> calculado al instante. El analista de calidad crea el acta, la guarda como borrador, emite la certificación y genera el PDF oficial.</p>
         <div class="hero-actions">
           <a class="btn primary big" id="ctaIngresar" href="app.html">Ingresar al acta</a>
           <a class="btn ghost big" href="manual.html">Ver manual de uso</a>
@@ -78,17 +79,17 @@
         <article class="feature-card">
           <span class="feature-num">02</span>
           <h3>Concepto automático</h3>
-          <p>Revisa cobertura, bugs abiertos, pruebas obligatorias y aprobaciones, y explica por qué recomienda GO o NO GO.</p>
+          <p>Revisa cobertura, bugs abiertos, pruebas obligatorias y evidencias, y explica por qué recomienda GO o NO GO.</p>
         </article>
         <article class="feature-card">
           <span class="feature-num">03</span>
-          <h3>PDF listo para firmar</h3>
-          <p>Vista previa y descarga en A4 horizontal con nombre único. El borrador se guarda solo mientras trabajas.</p>
+          <h3>PDF oficial</h3>
+          <p>Vista previa y descarga en A4 horizontal con nombre único. El borrador sale con marca de agua; el certificado, sin ella.</p>
         </article>
         <article class="feature-card">
           <span class="feature-num">04</span>
-          <h3>Estadísticas</h3>
-          <p>Tablero con tasa de aprobación, concepto, casos y bugs por severidad, por mes, semestre o año.</p>
+          <h3>Borrador y certificado</h3>
+          <p>Guarda el acta como borrador las veces que necesites; al emitir la certificación queda Certificada y bloqueada.</p>
         </article>
       </div>
     </section>
@@ -99,10 +100,10 @@
         <h2 id="comoFunciona">Cuatro pasos para certificar un release</h2>
       </div>
       <ol class="steps">
-        <li><strong>Ingresa con tu rol</strong><span>Administrador, Aprobador QA o Analista de calidad.</span></li>
-        <li><strong>Diligencia y guarda</strong><span>El concepto se calcula con cada dato; al guardar, el acta queda lista para revisión.</span></li>
-        <li><strong>El aprobador revisa</strong><span>Recibe la notificación, corrige si hace falta y aprueba o rechaza con comentario.</span></li>
-        <li><strong>Exporta el PDF</strong><span>Genera y descarga el PDF del acta en cualquier momento; queda registrada en estadísticas.</span></li>
+        <li><strong>Crea el acta</strong><span>Ingresa como Analista de calidad y pulsa Nueva acta.</span></li>
+        <li><strong>Diligencia y guarda el borrador</strong><span>Completas las 9 secciones; el concepto se calcula con cada dato y el borrador se guarda las veces que necesites.</span></li>
+        <li><strong>Emite la certificación</strong><span>Con los obligatorios completos, el acta queda Certificada, con quién la emitió y cuándo.</span></li>
+        <li><strong>Genera el PDF oficial</strong><span>Descarga el acta certificada en A4 horizontal, sin marca de borrador.</span></li>
       </ol>
     </section>
 
@@ -149,7 +150,7 @@
             <ul class="fourd-stages">
               <li>Planeación</li><li>Desarrollo técnico</li><li class="qa">Pruebas y aseguramiento de calidad</li><li>Preparación operacional</li>
             </ul>
-            <p class="fourd-out"><strong>Sale con:</strong> release probado y <em>acta de certificación QA</em> aprobada.</p>
+            <p class="fourd-out"><strong>Sale con:</strong> release probado y <em>acta de certificación QA</em> emitida.</p>
           </li>
           <li class="fourd-card d-delivery">
             <div class="fourd-top">
@@ -169,7 +170,7 @@
           <span class="fourd-gate-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v6c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
           <div>
             <strong>Aquí entra la certificación QA</strong>
-            <p>Entre <b>Develop</b> y <b>Delivery</b>: el acta reúne la trazabilidad, las pruebas, los defectos y las evidencias, recomienda GO / GO CONDICIONADO / NO GO y el Aprobador QA decide. En el acta se registra el responsable de cada D.</p>
+            <p>Entre <b>Develop</b> y <b>Delivery</b>: el acta reúne la trazabilidad, las pruebas, los defectos y las evidencias, recomienda GO / GO CONDICIONADO / NO GO y el analista de calidad emite la certificación. En el acta se registra el responsable de cada D.</p>
           </div>
           <a class="btn primary" href="app.html">Certificar un release</a>
         </div>
@@ -183,18 +184,16 @@
 
     <section class="landing-section" aria-labelledby="roles">
       <div class="section-intro">
-        <p class="eyebrow">Roles</p>
-        <h2 id="roles">Quién puede hacer qué</h2>
+        <p class="eyebrow">Tu rol</p>
+        <h2 id="roles">Analista de calidad</h2>
       </div>
       <div class="table-wrap roles-table">
         <table>
           <thead>
-            <tr><th>Rol</th><th>Diligenciar y guardar</th><th>Aprobar o rechazar</th><th>Generar PDF</th><th>Estadísticas</th></tr>
+            <tr><th>Rol</th><th>Crear y diligenciar</th><th>Guardar borrador</th><th>Emitir certificación</th><th>Generar PDF</th></tr>
           </thead>
           <tbody>
-            <tr><td>Administrador</td><td>Sí</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-            <tr><td>Aprobador QA</td><td>Sí</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-            <tr><td>Analista de calidad</td><td>Sí</td><td>No</td><td>Sí</td><td>No</td></tr>
+            <tr><td>Analista de calidad</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí (borrador con marca de agua; certificado oficial)</td></tr>
           </tbody>
         </table>
       </div>
