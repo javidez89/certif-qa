@@ -443,7 +443,7 @@ tr.inactive .role-chip { filter: grayscale(1); }
 .content > section.step-hidden { display: none; }
 .step-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .step-nav[hidden] { display: none; }
-.step-nav span { color: #66606B; font-size: 13px; }
+.step-nav > span { color: #66606B; font-size: 13px; }
 .step-nav #stepPrev[hidden] + span { margin-right: auto; }
 .section-link { cursor: pointer; }
 
@@ -754,7 +754,7 @@ body { background: #F6F6F6; }
 .fourd-gate-badge, .fourd-stages li.qa { background: var(--cb-teal); }
 .fourd-stages li.qa { box-shadow: 0 0 0 3px rgba(0, 127, 123, .2); }
 /* Títulos en verde oscuro y acentos turquesa */
-.section-head h3, .dash-head h1, .landing-section h2, .page-header h1 { color: var(--cb-green); }
+.section-head h3, .dash-head h1, .landing-section h2 { color: var(--cb-green); }
 .sec-num { background: var(--cb-teal); }
 :focus-visible { outline-color: var(--cb-teal); }
 /* Encabezados de tabla en verde */
@@ -874,6 +874,31 @@ input[data-combo] {
 .certificate.pdf-document .pdf-row.long > .field { display: block; }
 .certificate.pdf-document .pdf-spacer { display: block; margin: 0; padding: 0; border: 0; }
 .certificate.pdf-document .pdf-row > .field { grid-row: auto; }
+
+/* 2.13.1 · PDF: encabezados de casos en una línea y requisitos con el mismo peso */
+.certificate.pdf-document #requirementsTable .th-cases { white-space: nowrap; }
+.certificate.pdf-document #requirementsTable th:nth-child(3),
+.certificate.pdf-document #requirementsTable th:nth-child(4) { width: 14%; }
+.certificate.pdf-document #requirementsTable th:nth-child(7) { width: 24%; }
+.certificate.pdf-document #requirementsTable td:first-child:not(.hu-group) .pdf-value { font-weight: 500; }
+
+/* 2.11.1 · Textos ajustados en pantallas angostas */
+.content { grid-template-columns: minmax(0, 1fr); }          /* a 320 px el acta se cortaba a la derecha */
+.content > section, .section-body > * { min-width: 0; }
+.manual-content code, .manual-content pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+.step-nav .step-short { display: none; }
+@media (max-width: 900px) {
+  .step-nav .step-full { display: none; }
+  .step-nav .step-short { display: inline; }
+}
+.head-actions .btn { white-space: nowrap; }
+@media (max-width: 620px) {
+  .step-nav { flex-wrap: wrap; }
+  .step-nav .btn { flex: 1 1 0; justify-content: center; text-align: center; }
+  .step-nav > span { order: -1; flex: 1 1 100%; text-align: center; }
+}
+.inbox-counter { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .inbox-counters { grid-template-columns: minmax(0, 1fr); } }
 
 /* 2.14.0 · Encabezado: HU y versión certificada; cuatro datos (equipo, plataforma, ambiente, fecha) */
 .hero-meta { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }

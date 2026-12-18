@@ -52,7 +52,9 @@ try:
     code = subprocess.call([sys.executable, str(ROOT / "tests" / "e2e" / "test_app.py"), f"http://localhost:{port}"])
     # La suite UX corre despues de la funcional: el servidor ya tiene actas, usuarios y auditoria con datos.
     ux_code = subprocess.call([sys.executable, str(ROOT / "tests" / "e2e" / "test_ux.py"), f"http://localhost:{port}"])
-    code = code or ux_code
+    # Flujo completo con el PDF descargado y leido por OCR, contra el servidor real.
+    pdf_code = subprocess.call([sys.executable, str(ROOT / "tests" / "e2e" / "test_flujo_pdf.py"), f"http://localhost:{port}"])
+    code = code or ux_code or pdf_code
     if not all(api_checks.values()):
         code = 1
     stored = sorted(os.listdir(data_dir))

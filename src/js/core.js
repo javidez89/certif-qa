@@ -340,6 +340,8 @@ function renderSiteNav() {
   }
   if (loginLink) loginLink.hidden = Boolean(user) || document.body.dataset.page === "acta";
   if (logoutButton) logoutButton.hidden = !user;
+  fitSiteNav(nav);
+  nav.classList.add("nav-ready"); // ver site.css: el menú se pinta ya con la sesión resuelta
   renderBell(user);
 }
 
@@ -358,6 +360,26 @@ function ensureAdminLinks(nav) {
     links.insertBefore(link, manual);
   });
 }
+
+// 2.11.1: si los enlaces del rol no caben a lo ancho (el Administrador tiene 8), la barra primero se compacta
+// y, si aun así no caben, pasa al botón «Menú» como en celular. Se decide antes de mostrar la barra, así no hay salto visual.
+function fitSiteNav(nav = $("#siteNav")) {
+  const inner = nav && $(".site-nav-inner", nav);
+  if (!inner) return;
+  nav.classList.remove("nav-compact", "nav-tight");
+  if (window.matchMedia("(max-width: 820px)").matches) return; // en celular ya es «Menú»
+  const menu = $(".site-menu", nav);
+  const overflows = () => inner.scrollWidth > inner.clientWidth + 1 || (menu && menu.scrollWidth > menu.clientWidth + 1);
+  if (!overflows()) return;
+  nav.classList.add("nav-tight"); // primero: sin subtítulo de la marca y con menos espacio entre enlaces
+  if (!overflows()) return;
+  nav.classList.replace("nav-tight", "nav-compact"); // si aun asi no cabe: botón «Menú»
+}
+let fitSiteNavFrame = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(fitSiteNavFrame);
+  fitSiteNavFrame = requestAnimationFrame(() => fitSiteNav());
+});
 
 function initSiteNav(options = {}) {
   siteNavOptions = options;

@@ -41,6 +41,8 @@ jobs:
         run: |
           pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
+          # Para leer el PDF generado: poppler (pdftoppm) y OCR en espanol (tesseract)
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-spa
 
       - name: Pruebas de contrato de la API (sin navegador)
         run: python tests/api/test_api.py
@@ -56,6 +58,11 @@ jobs:
 
       - name: Pruebas de UX en src/
         run: python tests/e2e/test_ux.py src
+
+      - name: Flujo completo y lectura del PDF (dist/ y src/)
+        run: |
+          python tests/e2e/test_flujo_pdf.py dist
+          python tests/e2e/test_flujo_pdf.py src
 
       - name: Pruebas e2e y UX (servidor con API, modo compartido)
         run: python tests/e2e/server_mode.py

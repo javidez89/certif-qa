@@ -769,3 +769,25 @@ details p { margin: 8px 0 0; }
 .status-chip.rejected { background: var(--bad-bg); color: var(--red); }
 .status-chip.approved { background: var(--ok-bg); color: var(--green); }
 .mode-note { margin: 0; color: var(--muted); font-size: 13px; }
+
+/* 2.11.1 · Sin parpadeos al cargar: el menú y la zona de sesión se pintan cuando el JavaScript ya sabe
+   quién ingresó (si no, se alcanza a ver «Ingresar» antes del nombre del usuario). */
+.site-nav:not(.nav-ready) .site-links,
+.site-nav:not(.nav-ready) .site-session { visibility: hidden; }
+.sesion-previa #authScreen { visibility: hidden; }
+
+/* 2.11.1 · Barra ajustada: la activa fitSiteNav() cuando los enlaces no caben con el espaciado normal */
+.site-nav.nav-tight .site-brand small { display: none; }
+.site-nav.nav-tight .site-nav-inner { gap: 14px; }
+.site-nav.nav-tight .site-menu { gap: 10px; }
+.site-nav.nav-tight .site-links { gap: 2px; }
+.site-nav.nav-tight .site-links a { padding-left: 9px; padding-right: 9px; }
+/* 2.11.1 · Barra compacta: la activa fitSiteNav() cuando los enlaces no caben (p. ej. Administrador a 1024 px) */
+.site-nav.nav-compact .nav-toggle { display: inline-block; margin-left: auto; }
+.site-nav.nav-compact .site-menu {
+  position: absolute; top: var(--nav-h); left: 0; right: 0; display: none; flex-direction: column; align-items: stretch;
+  padding: 12px 22px 18px; background: #212529; box-shadow: 0 14px 30px rgba(33, 37, 41, .3);
+}
+.site-nav.nav-compact.open .site-menu { display: flex; }
+.site-nav.nav-compact .site-links { flex-direction: column; }
+.site-nav.nav-compact .site-session { justify-content: space-between; }

@@ -352,7 +352,7 @@ async def main():
             check("editor: panel de avance con las 9 secciones", n_links == 9, str(n_links))
             vis = await page.evaluate("[...document.querySelectorAll('.content > section')].filter((x) => x.offsetParent !== null).map((x) => x.id).join(',')")
             check("acta por secciones: se ve una sola seccion a la vez", vis == "general", vis)
-            cta = await page.evaluate("[document.getElementById('btnPdfCta').disabled, document.getElementById('pdfCtaHint').textContent.includes('Borrador'), document.querySelector('[name=justificacion]').disabled].join('|')")
+            cta = await page.evaluate("[document.getElementById('btnPdfCta').disabled, document.getElementById('pdfCtaHint').textContent.toLowerCase().includes('borrador'), document.querySelector('[name=justificacion]').disabled].join('|')")
             check("analista: Generar PDF habilitado desde el borrador y puede escribir observaciones", cta == "false|true|false", cta)
             await page.click("#stepNext")
             await page.click(".section-link[data-section='evidencias']")
@@ -513,8 +513,11 @@ async def main():
             check("estadisticas sin sesion pide ingresar", gate and href == "app.html?next=estadisticas.html", href)
             await site.click("#gateAction"); await site.wait_for_load_state("load")
             await site.select_option("#loginUser", "coordinador")
-            await site.click("#btnLogin"); await site.wait_for_load_state("load"); await site.wait_for_timeout(300)
-            check("login con next vuelve a estadisticas", site.url.endswith("estadisticas.html") and await site.is_visible("#statsContent"), site.url)
+            await site.click("#btnLogin"); await site.wait_for_url("**/actas.html"); await site.wait_for_timeout(300)
+            # 2.11.1: todo ingreso termina en Mis actas, también el que viene desde Estadísticas.
+            check("ingreso desde estadisticas tambien lleva a Mis actas", site.url.endswith("actas.html") and await site.is_visible("#inboxCounters"), site.url)
+            await site.click("#siteNav [data-nav='estadisticas']"); await site.wait_for_load_state("load"); await site.wait_for_timeout(300)
+            check("despues del ingreso el menu lleva a estadisticas", site.url.endswith("estadisticas.html") and await site.is_visible("#statsContent"), site.url)
             rejected = await site.evaluate("[safeNextPage('https://ejemplo.com'), safeNextPage('javascript:alert(1)'), safeNextPage('manual.html')].join('|')")
             check("next solo acepta paginas propias", rejected == "||manual.html", rejected)
 
@@ -577,8 +580,14 @@ async def main():
             await site.goto(page_url("auditoria.html")); await site.wait_for_timeout(700)
             log = await site.text_content("#auditTable tbody")
             check("auditoria registra ingresos, flujo y administracion", all(k in log for k in ["Publicó parámetros", "Creó usuario", "Agregó valor de catálogo"]), log.strip()[:120])
-            await site.fill("#auditSearch", "Rechazó"); await site.wait_for_timeout(200)
-            check("auditoria: el filtro encuentra el rechazo", "Rechazó" in await site.text_content("#auditTable tbody"))
+            await site.fill("#auditSearch", "Rechazó")
+            try:  # espera activa (en CI la tabla puede tardar en refiltrar); antes eran 200 ms fijos
+                await site.wait_for_function("document.querySelector('#auditTable tbody').textContent.includes('Rechazó')", timeout=5000)
+            except Exception:
+                pass
+            found = "Rechazó" in await site.text_content("#auditTable tbody")
+            actions = await site.evaluate("(() => { try { return [...new Set(JSON.parse(localStorage.getItem('certqa-auditoria-v1') || '[]').map((a) => a.action))].join(', ') } catch (e) { return String(e) } })()")
+            check("auditoria: el filtro encuentra el rechazo", found, "" if found else f"acciones registradas: {actions}")
 
             # 2.13.0: sin flujo de aprobacion, el analista emite la certificacion y genera el PDF oficial.
             solo = await browser.new_context(accept_downloads=True, viewport={"width": 1400, "height": 900})

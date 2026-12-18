@@ -9,6 +9,13 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/ui.css">
+  <script>
+    // Evita que la pantalla de ingreso parpadee cuando ya hay sesión (misma clave y vigencia que core.js).
+    try {
+      const s = JSON.parse(sessionStorage.getItem("gerencia-tecnologia-certificacion-sesion-v12") || "null");
+      if (s && Date.now() - Number(s.lastActivity || 0) < 30 * 60 * 1000) document.documentElement.classList.add("sesion-previa");
+    } catch (error) { /* sin sesión: se muestra el ingreso */ }
+  </script>
 </head>
 <body class="has-site-nav" data-page="acta">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>

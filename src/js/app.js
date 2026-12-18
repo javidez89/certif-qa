@@ -43,7 +43,7 @@ function paramsSnapshot(params = conceptParams) {
 function applyParamsToTestTypes() {
   const required = activeParams().requiredTypes;
   TEST_TYPES.forEach((type, index) => { type.required = required.includes(index); });
-  $$("#testTypesTable tbody tr").forEach((row, index) => row.classList.toggle("required-type", Boolean(TEST_TYPES[index]?.required)));
+  $$("tbody tr", $("#testTypesTable")).forEach((row, index) => row.classList.toggle("required-type", Boolean(TEST_TYPES[index]?.required)));
 }
 
 function requiredTypeNames() {
@@ -98,9 +98,9 @@ function applyRolePermissions() {
 }
 
 const ROLE_CARDS = {
-  analista: { icon: "AN", text: "Diligencia sus actas, las envía a revisión y exporta el PDF cuando se aprueban." },
+  analista: { icon: "AN", text: "Diligencia y guarda sus actas, emite la certificación y genera el PDF." },
   coordinador: { icon: "AP", text: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas." },
-  administrador: { icon: "AD", text: "Igual que el coordinador: revisa, aprueba o rechaza y ve estadísticas." }
+  administrador: { icon: "AD", text: "Igual que el Aprobador QA y, además, administra usuarios, parámetros, catálogos y auditoría." }
 };
 
 function fillLoginUsers() {
@@ -156,30 +156,26 @@ function checkSessionTimeout() {
   }
 }
 
-function login() {
+let loggingIn = false;
+async function login() {
+  if (loggingIn) return;
   const selectedUser = activeUsers().find((user) => user.id === $("#loginUser").value);
   if (!selectedUser) {
     $("#loginError").textContent = "Selecciona un usuario.";
     return;
   }
+  loggingIn = true;
   currentUser = { id: selectedUser.id, label: selectedUser.label, role: selectedUser.role };
   writeSession();
-  audit("Ingresó", "", ROLE_NAMES[selectedUser.role] || selectedUser.role, "sesion");
-  $("#authScreen").hidden = true;
   $("#loginError").textContent = "";
-  applyRolePermissions();
-  renderSiteNav();
-  const next = safeNextPage(new URLSearchParams(window.location.search).get("next"));
-  if (next && next !== PAGES.acta) {
-    window.location.href = next;
-    return;
-  }
-  // Diseño UX/UI v2: Ingreso -> Inicio (bandeja con contadores y avisos). Si se pidió un acta, se abre directo.
-  if (!next && !new URLSearchParams(window.location.search).get("acta")) {
-    window.location.href = PAGES.actas;
-    return;
-  }
-  openInitialActa();
+  const button = $("#btnLogin");
+  button.disabled = true;
+  button.textContent = "Ingresando…";
+  // 2.11.1: todo ingreso termina en Mis actas (bandeja), sin importar desde dónde se llegó.
+  // La pantalla de ingreso se queda visible hasta salir de la página: así no se alcanza a ver el acta en blanco.
+  // Se espera el registro de auditoría (máx. 1,5 s) para que la navegación no lo cancele en modo servidor.
+  await Promise.race([audit("Ingresó", "", ROLE_NAMES[selectedUser.role] || selectedUser.role, "sesion"), new Promise((done) => setTimeout(done, 1500))]);
+  window.location.replace(PAGES.actas);
 }
 
 function logout() {
@@ -198,6 +194,8 @@ function logout() {
 
 function restoreSession() {
   fillLoginUsers();
+  // La clase la pone el script del <head> si hay una sesión vigente; desde aquí decide el JavaScript.
+  document.documentElement.classList.remove("sesion-previa");
   const raw = sessionStorage.getItem(sessionStorageKey);
   if (!raw) {
     $("#authScreen").hidden = false;
@@ -408,8 +406,18 @@ function showStep(id, { scroll = false } = {}) {
     const next = sections[index + 1];
     $("#stepPrev").hidden = !prev;
     $("#stepNext").hidden = !next;
-    if (prev) { $("#stepPrev").dataset.step = prev.id; $("#stepPrev").textContent = `← ${sectionTitle(prev).num}. ${sectionTitle(prev).text}`; }
-    if (next) { $("#stepNext").dataset.step = next.id; $("#stepNext").textContent = `${sectionTitle(next).num}. ${sectionTitle(next).text} →`; }
+    // 2.11.1: la flecha va pegada al texto (sin quedar sola en otra línea) y en celular se muestra
+    // «Anterior» / «Siguiente»; el nombre completo de la sección queda en aria-label.
+    const stepLabel = (button, section, direction) => {
+      const name = `${sectionTitle(section).num}. ${sectionTitle(section).text}`;
+      button.dataset.step = section.id;
+      button.setAttribute("aria-label", `${direction}: ${name}`);
+      button.innerHTML = direction === "Anterior"
+        ? `<span class="step-full">←\u00a0${escapeHtml(name)}</span><span class="step-short">←\u00a0Anterior</span>`
+        : `<span class="step-full">${escapeHtml(name)}\u00a0→</span><span class="step-short">Siguiente\u00a0→</span>`;
+    };
+    if (prev) stepLabel($("#stepPrev"), prev, "Anterior");
+    if (next) stepLabel($("#stepNext"), next, "Siguiente");
     $("#stepCount").textContent = `Sección ${index + 1} de ${sections.length}`;
   }
   if (scroll && steps) {
@@ -543,7 +551,7 @@ function groupRequirementsByHu() {
 
 function markHuGroups() {
   let previous = "";
-  $$("#requirementsTable tbody tr").forEach((row) => {
+  $$("tbody tr", $("#requirementsTable")).forEach((row) => {
     const key = normalizeText($("input[name^='req_hu_']", row)?.value || "");
     const continues = Boolean(key) && key === previous;
     row.classList.toggle("hu-cont", continues);
@@ -556,7 +564,7 @@ function markHuGroups() {
 function addRequirementToHu(row) {
   const hu = $("input[name^='req_hu_']", row)?.value.trim() || "";
   const key = normalizeText(hu);
-  const group = $$("#requirementsTable tbody tr").filter((item) => key && normalizeText($("input[name^='req_hu_']", item).value) === key);
+  const group = $$("tbody tr", $("#requirementsTable")).filter((item) => key && normalizeText($("input[name^='req_hu_']", item).value) === key);
   const last = group[group.length - 1] || row;
   const added = addRequirement();
   last.after(added);
@@ -744,7 +752,11 @@ function splitPdfLines(clone) {
  * partido entre dos paginas, lo pasa completo a la siguiente con un espacio justo del tamaño necesario.
  * Los textos largos se paginan linea por linea, asi no quedan paginas casi vacias.
  */
-const PDF_PAGE_HEIGHT_PX = Math.floor(1040 * (210 - 16) / (297 - 24)) - 2;
+// 2.14.0: alto exacto con el que html2pdf corta el lienzo (scale 2): floor(2080 * 194 / 273) / 2 = 739 px.
+// Antes se restaban 2 px por pagina y el error se acumulaba: desde la tercera pagina un bloque podia quedar
+// corrido unos pixeles y el pie del acta pasaba solo a una pagina extra. La holgura va en PDF_PAGE_SAFE_PX.
+const PDF_PAGE_HEIGHT_PX = Math.floor(1040 * 2 * (210 - 16) / (297 - 24)) / 2;
+const PDF_PAGE_SAFE_PX = 3;
 function paginatePdf(clone, pageHeight = PDF_PAGE_HEIGHT_PX) {
   const selector = [
     ".hero", ".kpis", ".section-head", ".pdf-row:not(.long)", ".pdf-row.long .field > label", ".pdf-line",
@@ -753,20 +765,30 @@ function paginatePdf(clone, pageHeight = PDF_PAGE_HEIGHT_PX) {
   ].join(", ");
   const units = $$(selector, clone).filter((unit, index, all) => !all.some((other) => other !== unit && other.contains(unit)));
   const origin = () => clone.getBoundingClientRect().top;
-  units.forEach((unit) => {
+  units.forEach((item, index) => {
     const base = origin();
+    // 2.14.0: el pie del documento nunca queda solo en una pagina: si no cabe, viaja con la ultima seccion
+    // completa cuando es corta (por ejemplo el historial) o, si es larga, con su ultimo bloque.
+    const footer = item.matches(".certificate-footer") && index > 0 ? item : null;
+    let unit = footer ? units[index - 1] : item;
+    if (footer) {
+      const sections = $$(".content > section", clone).filter((section) => section.offsetHeight > 0);
+      const last = sections[sections.length - 1];
+      if (last && footer.getBoundingClientRect().bottom - last.getBoundingClientRect().top < pageHeight / 3) unit = last;
+    }
     const rect = unit.getBoundingClientRect();
     const top = rect.top - base;
     // Un titulo de seccion o el rotulo de un campo no se quedan solos al final de la pagina: viajan
     // con lo que sigue (la primera linea del texto o el primer bloque de la seccion).
-    let height = rect.height + (unit.matches(".section-head, thead tr") ? 48 : 0);
-    if (unit.matches(".field > label")) {
+    let height = footer ? footer.getBoundingClientRect().bottom - rect.top
+      : rect.height + (unit.matches(".section-head, thead tr") ? 48 : 0);
+    if (!footer && unit.matches(".field > label")) {
       const first = unit.parentElement.querySelector(".pdf-line, .pdf-value");
       if (first) height = Math.max(height, first.getBoundingClientRect().bottom - rect.top);
     }
     if (height >= pageHeight || height <= 0) return;
     const page = Math.floor(top / pageHeight);
-    if (Math.floor((top + height - 1) / pageHeight) === page) return;
+    if (Math.floor((top + height - 1 + PDF_PAGE_SAFE_PX) / pageHeight) === page) return;
     const gap = Math.ceil((page + 1) * pageHeight - top);
     if (unit.tagName === "TR") {
       const spacer = document.createElement("tr");
@@ -802,6 +824,8 @@ function mergeHuCells(clone) {
   });
 }
 
+// Nota 2.11.1: mientras se genera el PDF, la copia del acta (con los mismos id) vive al final del <body>.
+// Por eso las filas se buscan dentro de $("#...Table"), que devuelve la tabla real del formulario.
 function makeExportClone() {
   groupRequirementsByHu();
   recalc();
@@ -950,7 +974,7 @@ function recalc() {
   let filledRequirements = 0;
   let coveredRequirements = 0;
   let totalCases = 0;
-  $$("#requirementsTable tbody tr").forEach((row) => {
+  $$("tbody tr", $("#requirementsTable")).forEach((row) => {
     const reqId = $("input[name^='req_id_']", row).value.trim();
     const hu = $("input[name^='req_hu_']", row).value.trim();
     const cases = requirementCaseTotal(row);
@@ -980,7 +1004,7 @@ function recalc() {
   // Punto 6: abiertos = encontrados + reabiertos - cerrados.
   let criticalOpen = 0;
   let highOpen = 0;
-  $$("#defectsTable tbody tr").forEach((row, index) => {
+  $$("tbody tr", $("#defectsTable")).forEach((row, index) => {
     const found = numberValue(`def_found_${index}`);
     const closed = numberValue(`def_closed_${index}`);
     const reopened = numberValue(`def_reopened_${index}`);
@@ -1024,7 +1048,7 @@ function recalc() {
   const noBugsNote = $("#noBugsNote");
   if (noBugsNote) noBugsNote.hidden = !noAcceptedBugs;
   // Cada bug aceptado necesita quien lo acepto y la fecha.
-  const acceptedWithoutApproval = noAcceptedBugs ? 0 : $$("#risksTable tbody tr").filter((row) => {
+  const acceptedWithoutApproval = noAcceptedBugs ? 0 : $$("tbody tr", $("#risksTable")).filter((row) => {
     const hasBug = $("input[name^='risk_id_']", row).value.trim() || $("textarea[name^='risk_desc_']", row).value.trim();
     const approver = $("input[name^='risk_approver_']", row).value.trim();
     const date = $("input[name^='risk_date_']", row).value;
@@ -1137,8 +1161,8 @@ function serialize() {
     appVersion: APP_VERSION,
     certificationId: currentCertificationId,
     fields,
-    requirements: $$("#requirementsTable tbody tr").map((row) => editableControls(row).map((control) => control.value)),
-    risks: $$("#risksTable tbody tr").map((row) => editableControls(row).map((control) => control.value))
+    requirements: $$("tbody tr", $("#requirementsTable")).map((row) => editableControls(row).map((control) => control.value)),
+    risks: $$("tbody tr", $("#risksTable")).map((row) => editableControls(row).map((control) => control.value))
   };
 }
 
@@ -1284,8 +1308,8 @@ function applyData(data) {
       });
     });
   };
-  fillGroup($$("#requirementsTable tbody tr"), data.requirements);
-  fillGroup($$("#risksTable tbody tr"), data.risks);
+  fillGroup($$("tbody tr", $("#requirementsTable")), data.requirements);
+  fillGroup($$("tbody tr", $("#risksTable")), data.risks);
   markHuGroups();
   $$("#qaForm textarea").forEach(autoSizeTextarea);
   applyRolePermissions();
@@ -1294,8 +1318,8 @@ function applyData(data) {
 
 function applyLegacyData(data) {
   // Formato 1 (versiones muy antiguas): campos sueltos por nombre; se restauran los que aun existen.
-  while ($$("#requirementsTable tbody tr").length < (data.requirements || 1)) addRequirement();
-  while ($$("#risksTable tbody tr").length < (data.risks || 1)) addRisk();
+  while ($$("tbody tr", $("#requirementsTable")).length < (data.requirements || 1)) addRequirement();
+  while ($$("tbody tr", $("#risksTable")).length < (data.risks || 1)) addRisk();
   currentCertificationId = data.certificationId || currentCertificationId;
   Object.entries(data).forEach(([name, value]) => {
     const field = $(`[name="${CSS.escape(name)}"]`);
@@ -1482,7 +1506,7 @@ function applyWorkflowState() {
   $("#pdfCta").classList.toggle("ready", pdfReady);
   $("#pdfCtaHint").textContent = ["Aprobado", "Cerrado"].includes(status)
     ? "Genera el documento final en A4 horizontal, con las 9 secciones y la declaración de Calidad, listo para firmar y archivar."
-    : `Puedes generarlo y descargarlo en cualquier momento. El PDF indica el estado del documento (${optionLabel(status)}).`;
+    : "Puedes generarlo y descargarlo en cualquier momento, también mientras el acta está en borrador.";
 
   document.body.classList.toggle("acta-locked", locked);
   $$("#qaForm input, #qaForm textarea, #qaForm select").forEach((control) => {
@@ -2188,7 +2212,7 @@ document.addEventListener("click", (event) => {
   }
   if (event.target.matches("[data-remove-row]")) {
     const requirementRow = event.target.closest("#requirementsTable tbody tr");
-    if (requirementRow && $$("#requirementsTable tbody tr").length <= 1) {
+    if (requirementRow && $$("tbody tr", $("#requirementsTable")).length <= 1) {
       showPopup({ type: "error", title: "No se puede eliminar", message: "El acta requiere mínimo un requisito." });
       return;
     }
@@ -2198,7 +2222,7 @@ document.addEventListener("click", (event) => {
 });
 // Punto 4: "+ Requisito" agrega un requisito a la ultima HU; "+ Nueva HU" abre una HU nueva.
 $("#addRequirement").addEventListener("click", () => {
-  const rows = $$("#requirementsTable tbody tr");
+  const rows = $$("tbody tr", $("#requirementsTable"));
   const last = [...rows].reverse().find((row) => $("input[name^='req_hu_']", row)?.value.trim());
   if (last) { addRequirementToHu(last); return; }
   const added = addRequirement();
