@@ -34,7 +34,7 @@
       </div>
     </div>
   </header>
-  <div class="auth-screen" id="authScreen">
+  <section class="auth-screen" id="authScreen" aria-label="Ingreso a la plataforma">
     <div class="auth-card v2">
       <div class="auth-intro">
         <img src="assets/img/logo.svg" alt="Certificación QA">
@@ -64,7 +64,7 @@
         <p class="auth-links"><a href="index.html">&larr; Volver al inicio</a> <a href="manual.html">Ver manual de uso</a></p>
       </div>
     </div>
-  </div>
+  </section>
 
   <div class="feedback-backdrop no-print" id="feedbackPopup" hidden role="status" aria-live="polite">
     <div class="feedback-card success" id="feedbackCard">
@@ -81,6 +81,7 @@
 
   <div class="app-shell">
     <main class="main" id="contenido">
+      <h1 class="sr-only">Acta de certificación de software</h1>
       <div class="toolbar">
         <div class="toolbar-title">
           <strong>Acta de certificación</strong>
@@ -159,26 +160,26 @@
               </div>
             </div>
             <div class="section-body grid">
-              <div class="field"><label>Fecha de certificación</label><input type="date" name="fecha_certificacion" data-required="true"></div>
-              <!-- 2.9.0: el estado ya no se muestra en el punto 1 (se ve en el encabezado y en la bandeja); el control guarda el estado del flujo. -->
-              <div class="field state-holder" hidden><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option value="En revision">En revisión</option><option>Aprobado</option><option>Cerrado</option></select></div>
-              <div class="field"><label>Equipo ágil / Producto</label><input name="equipo_producto" data-required="true" list="dlEquipos"></div>
-              <div class="field"><label>Release versión certificada</label><input name="release" data-required="true"></div>
-              <div class="field"><label>Build / Commit versión aplicativo</label><input name="build"></div>
-              <div class="field"><label>Ambiente de pruebas</label><select name="ambiente" data-required="true"><option value="">Selecciona…</option><option>QA</option><option>PREPRO</option><option>PROD</option><option>TEST</option></select></div>
-              <div class="field"><label>Aprobador</label><input name="aprobador_coordinador"></div>
-              <div class="field"><label>Product Owner / Líder técnico</label><input name="aprobador_po_lider"></div>
-              <div class="field"><label>Responsables QA <small class="optional-tag no-print">(separa varios con coma)</small></label><input name="especialista_qa" data-required="true"></div>
+              <div class="field"><label for="f_fecha_certificacion">Fecha de certificación</label><input id="f_fecha_certificacion" type="date" name="fecha_certificacion" data-required="true"></div>
+              <!-- 2.8.0: el estado ya no se muestra en el punto 1 (se ve en el encabezado y en la bandeja); el control guarda el estado del flujo. -->
+              <div class="field state-holder" hidden><label for="f_estado_documento">Estado del documento</label><select id="f_estado_documento" name="estado_documento"><option>Borrador</option><option value="En revision">En revisión</option><option>Aprobado</option><option>Cerrado</option></select></div>
+              <div class="field"><label for="f_equipo_producto">Equipo ágil / Producto</label><input id="f_equipo_producto" name="equipo_producto" data-required="true" list="dlEquipos"></div>
+              <div class="field"><label for="f_release">Release versión certificada</label><input id="f_release" name="release" data-required="true"></div>
+              <div class="field"><label for="f_build">Build / Commit versión aplicativo</label><input id="f_build" name="build"></div>
+              <div class="field"><label for="f_ambiente">Ambiente de pruebas</label><select id="f_ambiente" name="ambiente" data-required="true"><option value="">Selecciona…</option><option>QA</option><option>PREPRO</option><option>PROD</option><option>TEST</option></select></div>
+              <div class="field"><label for="f_aprobador_coordinador">Aprobador</label><input id="f_aprobador_coordinador" name="aprobador_coordinador"></div>
+              <div class="field"><label for="f_aprobador_po_lider">Product Owner / Líder técnico</label><input id="f_aprobador_po_lider" name="aprobador_po_lider"></div>
+              <div class="field"><label for="f_especialista_qa">Responsables QA <small class="optional-tag no-print">(separa varios con coma)</small></label><input id="f_especialista_qa" name="especialista_qa" data-required="true"></div>
               <div class="fourd-resp full">
                 <div class="fourd-resp-head">
                   <strong>Responsables de las 4D</strong>
                   <span class="no-print">Quién lideró cada etapa del ciclo de este release (opcional).</span>
                 </div>
                 <div class="fourd-resp-grid">
-                  <div class="field d-discovery"><label><span class="d-dot"></span>Discovery</label><input name="resp_4d_discovery" placeholder="Nombre"></div>
-                  <div class="field d-design"><label><span class="d-dot"></span>Design</label><input name="resp_4d_design" placeholder="Nombre"></div>
-                  <div class="field d-develop"><label><span class="d-dot"></span>Develop</label><input name="resp_4d_develop" placeholder="Nombre"></div>
-                  <div class="field d-delivery"><label><span class="d-dot"></span>Delivery</label><input name="resp_4d_delivery" placeholder="Nombre"></div>
+                  <div class="field d-discovery"><label for="f_resp_4d_discovery"><span class="d-dot"></span>Discovery</label><input id="f_resp_4d_discovery" name="resp_4d_discovery" placeholder="Nombre"></div>
+                  <div class="field d-design"><label for="f_resp_4d_design"><span class="d-dot"></span>Design</label><input id="f_resp_4d_design" name="resp_4d_design" placeholder="Nombre"></div>
+                  <div class="field d-develop"><label for="f_resp_4d_develop"><span class="d-dot"></span>Develop</label><input id="f_resp_4d_develop" name="resp_4d_develop" placeholder="Nombre"></div>
+                  <div class="field d-delivery"><label for="f_resp_4d_delivery"><span class="d-dot"></span>Delivery</label><input id="f_resp_4d_delivery" name="resp_4d_delivery" placeholder="Nombre"></div>
                 </div>
               </div>
             </div>
@@ -192,11 +193,11 @@
               </div>
             </div>
             <div class="section-body grid">
-              <div class="field full"><label>Objetivo de las pruebas</label><textarea name="objetivo" data-required="true"></textarea></div>
-              <div class="field full"><label>Alcance funcional y escenarios</label><textarea name="alcance" data-required="true"></textarea></div>
-              <div class="field"><label>Canales / componentes</label><textarea name="componentes" placeholder="Web, app, API, backend"></textarea></div>
-              <div class="field"><label>Dispositivos / navegadores / terminales</label><textarea name="dispositivos"></textarea></div>
-              <div class="field full"><label>Insumos y datos de prueba</label><textarea name="insumos" data-required="true"></textarea></div>
+              <div class="field full"><label for="f_objetivo">Objetivo de las pruebas</label><textarea id="f_objetivo" name="objetivo" data-required="true"></textarea></div>
+              <div class="field full"><label for="f_alcance">Alcance funcional y escenarios</label><textarea id="f_alcance" name="alcance" data-required="true"></textarea></div>
+              <div class="field"><label for="f_componentes">Canales / componentes</label><textarea id="f_componentes" name="componentes" placeholder="Web, app, API, backend"></textarea></div>
+              <div class="field"><label for="f_dispositivos">Dispositivos / navegadores / terminales</label><textarea id="f_dispositivos" name="dispositivos"></textarea></div>
+              <div class="field full"><label for="f_insumos">Insumos y datos de prueba</label><textarea id="f_insumos" name="insumos" data-required="true"></textarea></div>
             </div>
           </section>
 
@@ -208,8 +209,8 @@
               </div>
             </div>
             <div class="section-body grid">
-              <div class="field"><label>Cantidad de ciclos</label><input name="ciclos_cantidad" type="number" min="1" step="1" data-required="true"></div>
-              <div class="field"><label>Link de los ciclos (Jira / Xray)</label><input name="ciclos_link" type="url" placeholder="https://..." data-required="true"></div>
+              <div class="field"><label for="f_ciclos_cantidad">Cantidad de ciclos</label><input id="f_ciclos_cantidad" name="ciclos_cantidad" type="number" min="1" step="1" data-required="true"></div>
+              <div class="field"><label for="f_ciclos_link">Link de los ciclos (Jira / Xray)</label><input id="f_ciclos_link" name="ciclos_link" type="url" placeholder="https://..." data-required="true"></div>
             </div>
           </section>
 
@@ -311,7 +312,7 @@
               </label>
               <p class="no-bugs-note" id="noBugsNote" hidden>Sin bugs pendientes, aceptados ni en riesgo residual para este release.</p>
               <div class="grid" style="margin-bottom:12px">
-                <div class="field full"><label>Link filtro de bugs Jira</label><input name="bugs_filter_url" type="url" placeholder="https://..."></div>
+                <div class="field full"><label for="f_bugs_filter_url">Link filtro de bugs Jira</label><input id="f_bugs_filter_url" name="bugs_filter_url" type="url" placeholder="https://..."></div>
               </div>
               <div class="table-wrap">
                 <table id="risksTable">
@@ -376,7 +377,7 @@
                 <div class="criterion"><span>Bugs aceptados aprobados</span><strong id="critAccepted">No</strong></div>
               </div>
               <div class="grid" style="margin-top:16px">
-                <div class="field full"><label>Justificación y observaciones <small class="optional-tag">(opcional)</small></label><textarea name="justificacion" placeholder="Contexto del concepto, condiciones, riesgos asumidos u observaciones adicionales."></textarea></div>
+                <div class="field full"><label for="f_justificacion">Justificación y observaciones <small class="optional-tag">(opcional)</small></label><textarea id="f_justificacion" name="justificacion" placeholder="Contexto del concepto, condiciones, riesgos asumidos u observaciones adicionales."></textarea></div>
               </div>
               <p class="print-note">El concepto informa el riesgo de calidad. La autorización final de despliegue corresponde a los roles de gobierno definidos por la organización.</p>
               <div class="cert-statement" id="certStatement" data-concept="go">
@@ -446,7 +447,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.9.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.10.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -506,7 +507,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.9.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.10.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

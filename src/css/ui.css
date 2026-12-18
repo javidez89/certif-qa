@@ -356,6 +356,7 @@ input, select, textarea { border-radius: var(--radius-sm); border-color: #CCCCCC
 
 /* ---------- Administración ---------- */
 .admin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+.admin-grid.cat-layout { grid-template-columns: 260px minmax(0, 1fr); }
 .admin-panel { display: grid; gap: 12px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .admin-panel h2 { margin: 0; font-size: 18px; color: var(--navy); }
 .admin-panel label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #333333; }
@@ -373,7 +374,9 @@ input, select, textarea { border-radius: var(--radius-sm); border-color: #CCCCCC
 .role-chip.analista { background: #D5EFEC; color: #0A5C58; }
 .role-chip.coordinador { background: var(--amber-soft); color: var(--amber-ink); }
 .role-chip.administrador { background: var(--gray-soft); color: var(--gray-ink); }
-tr.inactive td { opacity: .55; }
+/* Usuarios desactivados: atenuados con color (no con opacidad) para mantener el contraste 4.5:1 */
+tr.inactive td, tr.inactive td strong, tr.inactive td .block { color: #6B7280; }
+tr.inactive .role-chip { filter: grayscale(1); }
 .stepper { display: inline-flex; align-items: center; gap: 6px; }
 .stepper button { width: 40px; height: 40px; border: 1px solid #CCCCCC; border-radius: 10px; background: #fff; font-size: 18px; color: var(--navy); }
 .stepper output { min-width: 76px; height: 40px; display: grid; place-items: center; border: 1px solid #CCCCCC; border-radius: 10px; font-weight: 700; }
@@ -416,6 +419,8 @@ tr.inactive td { opacity: .55; }
   .certificate:not(.pdf-document) #risksTable tr { grid-template-columns: minmax(0, 1fr); }
   .certificate:not(.pdf-document) #risksTable td:nth-child(2) { grid-column: auto; }
   .hero-visual .hero-preview { position: static; width: auto; margin-top: 12px; }
+  .landing-hero { grid-template-columns: minmax(0, 1fr); }
+  .admin-grid.cat-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media print {
   .review-route, .decision-panel, .history-card, .annotation, .annotate-btn, .activity { display: none !important; }
@@ -562,6 +567,7 @@ small.block { display: block; color: #66606B; }
 .fourd-resp-grid .d-develop { --c: var(--d-develop); }
 .fourd-resp-grid .d-delivery { --c: var(--d-delivery); }
 .fourd-resp-grid label { display: flex; align-items: center; gap: 6px; color: var(--c); font-weight: 700; }
+.fourd-resp-grid .d-design label { color: #B45309; } /* el ámbar de marca no llega a 4.5:1 sobre el fondo claro */
 .d-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 @media (max-width: 900px) { .fourd-resp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pdf-document .fourd-resp { background: none; border: 0; padding: 0; }
@@ -604,7 +610,7 @@ input[list]:hover::-webkit-calendar-picker-indicator,
 input[list]:focus::-webkit-calendar-picker-indicator { opacity: 1; }
 
 /* =====================================================================
-   2.8.0 · Punto 4 agrupado por HU (pantalla)
+   2.9.0 · Punto 4 agrupado por HU (pantalla)
    ===================================================================== */
 #requirementsTable tbody tr.hu-start td { border-top: 2px solid #A9CBBE; }
 #requirementsTable tbody tr:first-child.hu-start td { border-top: 0; }
@@ -623,7 +629,7 @@ input[list]:focus::-webkit-calendar-picker-indicator { opacity: 1; }
 #qaForm:not(.pdf-document) textarea { overflow-y: auto; resize: vertical; }
 
 /* =====================================================================
-   2.8.0 · PDF compacto (vista previa y archivo)
+   2.9.0 · PDF compacto (vista previa y archivo)
    Mismo diseño en la vista previa y en el PDF; sin depender del ancho de la ventana.
    ===================================================================== */
 .certificate.pdf-document { width: 1040px; font-size: 10.5px; color: #212529; background: #fff; }
@@ -757,3 +763,14 @@ table thead th { background: var(--cb-green); }
 .eyebrow.brand-pill { width: fit-content; }
 .cta-band h2, .fourd-section h2, .landing-hero h1 { color: #fff; }
 .filter-chips button[aria-pressed="true"], .chip.active, .inbox-filters button[aria-pressed="true"] { background: var(--cb-green); border-color: var(--cb-green); color: #fff; }
+
+/* ==========================================================================
+   2.10.0 · Contraste AA del tema Credibanco (lo verifica tests/e2e/test_ux.py)
+   El turquesa de marca #007F7B queda en 4.49:1 sobre #F6F6F6: para texto se usa
+   un tono apenas más oscuro. Los fondos y acentos conservan los colores de marca.
+   ========================================================================== */
+:root { --cb-teal-text: #007570; }                 /* 5.1:1 sobre #F6F6F6, 4.9:1 sobre #E0F5F4 */
+.eyebrow { color: var(--cb-teal-text); }            /* los rótulos sobre fondo oscuro tienen su propia regla */
+.role-icon { color: var(--cb-teal-text); }
+.nav-avatar.analista { background: #7FD6D3; }       /* texto verde #124734: 6.3:1 (antes 3.9:1) */
+.sim-card span { color: #CCCCCC; }                  /* sobre verde #124734: 6.6:1 (antes 3.6:1) */

@@ -68,7 +68,7 @@ const SECURITY_HEADERS = {
 
 /* ---------- Almacenamiento en archivos JSON ---------- */
 const collections = {
-  actas: { file: "actas.json", data: {} },
+  actas: { file: "actas.json", data: Object.create(null) },
   notificaciones: { file: "notificaciones.json", data: [] },
   estadisticas: { file: "estadisticas.json", data: [] },
   usuarios: { file: "usuarios.json", data: [] },
@@ -102,7 +102,8 @@ async function loadCollections() {
     const path = join(DATA_DIR, collection.file);
     if (!existsSync(path)) continue;
     try {
-      collection.data = JSON.parse(await readFile(path, "utf8"));
+      const parsed = JSON.parse(await readFile(path, "utf8"));
+      collection.data = collection === collections.actas ? Object.assign(Object.create(null), parsed) : parsed;
     } catch (error) {
       console.error(`No se pudo leer ${path}; se conserva y se inicia vacío.`, error.message);
       await rename(path, `${path}.corrupto-${Date.now()}`);
@@ -159,10 +160,19 @@ function readBody(req) {
 }
 
 const text = (value, max = 500) => String(value ?? "").slice(0, max);
+const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+// IDs que chocan con propiedades internas de los objetos de JavaScript: nunca son actas válidas.
+const RESERVED_IDS = new Set(["__proto__", "constructor", "prototype"]);
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
 
 /* ---------- API ---------- */
 async function handleApi(req, res, path) {
-  const parts = path.split("/").filter(Boolean).slice(1).map(decodeURIComponent); // sin "api"
+  let parts;
+  try {
+    parts = path.split("/").filter(Boolean).slice(1).map(decodeURIComponent); // sin "api"
+  } catch {
+    throw badRequest("Ruta mal codificada");
+  }
   const [resource, id, extra] = parts;
 
   if (resource === "health" && req.method === "GET") return send(res, 200, { ok: true, version: VERSION });
@@ -174,11 +184,12 @@ async function handleApi(req, res, path) {
       return send(res, 200, summaries);
     }
     if (id && req.method === "GET") {
-      return actas[id] ? send(res, 200, actas[id]) : send(res, 404, { error: "Acta no encontrada" });
+      return Object.hasOwn(actas, id) ? send(res, 200, actas[id]) : send(res, 404, { error: "Acta no encontrada" });
     }
     if (id && req.method === "PUT") {
+      if (RESERVED_IDS.has(id)) return send(res, 400, { error: "ID de acta no permitido" });
       const body = await readBody(req);
-      if (!body || typeof body !== "object" || body.id !== id) return send(res, 400, { error: "El ID del acta no coincide" });
+      if (!isPlainObject(body) || body.id !== id) return send(res, 400, { error: "El ID del acta no coincide" });
       actas[id] = { ...body, serverUpdatedAt: new Date().toISOString() };
       await persist("actas");
       return send(res, 200, actas[id]);
@@ -209,6 +220,7 @@ async function handleApi(req, res, path) {
     }
     if (id === "leidas" && req.method === "POST") {
       const body = await readBody(req);
+      if (!isPlainObject(body)) return send(res, 400, { error: "Formato inválido" });
       const ids = Array.isArray(body.ids) ? body.ids : [];
       const user = text(body.user, 80);
       list.forEach((item) => {
@@ -327,7 +339,12 @@ async function handleStatic(req, res, path) {
 
 const server = createServer(async (req, res) => {
   try {
-    const path = decodeURI(new URL(req.url, "http://localhost").pathname);
+    let path;
+    try {
+      path = decodeURI(new URL(req.url, "http://localhost").pathname);
+    } catch {
+      return send(res, 400, { error: "Ruta mal codificada" });
+    }
     if (path === "/api" || path.startsWith("/api/")) await handleApi(req, res, path);
     else await handleStatic(req, res, path);
   } catch (error) {
