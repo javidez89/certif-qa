@@ -808,6 +808,7 @@ textarea {
 }
 
 .table-wrap {
+  position: relative; /* contiene los textos .sr-only de la tabla: sin esto ensanchan la página en celular */
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;

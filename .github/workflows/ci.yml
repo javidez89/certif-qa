@@ -10,10 +10,16 @@ on:
 permissions:
   contents: write
 
+# Un push nuevo a la misma rama o PR cancela la corrida anterior que siga en curso.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-test:
-    name: Build y pruebas e2e
+    name: Build y pruebas (API, e2e y UX)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -36,14 +42,32 @@ jobs:
           pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
 
+      - name: Pruebas de contrato de la API (sin navegador)
+        run: python tests/api/test_api.py
+
       - name: Pruebas e2e (sitio autocontenido en dist/)
         run: python tests/e2e/test_app.py dist
 
       - name: Pruebas e2e (version web en src/)
         run: python tests/e2e/test_app.py src
 
-      - name: Pruebas e2e (servidor con API, modo compartido)
+      - name: Pruebas de UX (accesibilidad, celular, teclado) en dist/
+        run: python tests/e2e/test_ux.py dist
+
+      - name: Pruebas de UX en src/
+        run: python tests/e2e/test_ux.py src
+
+      - name: Pruebas e2e y UX (servidor con API, modo compartido)
         run: python tests/e2e/server_mode.py
+
+      - name: Guardar capturas de UX y trazas de fallas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruebas-capturas-y-trazas
+          path: tests/artifacts/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Empaquetar sitio
         run: cd dist && zip -r ../certificacion-qa-web.zip .

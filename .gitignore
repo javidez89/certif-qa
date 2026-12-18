@@ -25,3 +25,6 @@ base_estadisticas_certificacion_*.json
 
 # Datos del servidor en desarrollo (npm start)
 data/
+
+# Capturas, trazas y reportes de las pruebas
+tests/artifacts/

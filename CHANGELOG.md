@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.10.0] - 2026-12-18
+## [2.11.0] - 2026-12-18
 **Flujo**
 - Se quita el botón **Enviar a revisión**. El analista guarda el acta y el **Aprobador QA** la ve en **Actas → Por revisar** (borradores de otros usuarios), donde puede corregirla, aprobarla o rechazarla. Una acta rechazada que el analista ajusta y guarda vuelve a Borrador, lista para revisión. Solo un acta aprobada queda bloqueada.
 - Se quita **Concepto emitido** del encabezado, del panel de aprobación y del PDF: al aprobar queda guardado el concepto recomendado. Se quita **Estado** del encabezado del acta y del PDF (sigue en la bandeja).
@@ -18,6 +18,31 @@
 - **UAT y aceptación** → **UAT (Producto)**; **OAT (aceptación operativa)** → **OAT (Operaciones)**.
 - «Documentación y testware» sin la palabra «(opcional)» (sigue siendo opcional).
 - PDF: sin saltos de página forzados por secciones; el acta de ejemplo queda en 3 páginas sin espacios en blanco intermedios.
+
+## [2.10.0] - 2026-12-18
+Pruebas de UX, de API y de estabilidad. Las nuevas pruebas encontraron fallas reales, que quedan corregidas.
+
+**Pruebas**
+- Nueva suite **UX** (`tests/e2e/test_ux.py`, 60 pruebas): accesibilidad WCAG 2.1 AA con axe-core en todas las páginas y en las 9 secciones del acta, diseño adaptable de 320 a 1400 px, ingreso solo con teclado, foco y Escape en las ventanas, menú y controles táctiles en celular, títulos, enlaces, imágenes y tiempo de carga.
+- Nueva suite de **contrato de la API** (`tests/api/test_api.py`, 66 pruebas): validaciones, permisos, entradas hostiles, cabeceras, concurrencia, persistencia, cierre ordenado y recuperación de datos corruptos.
+- La suite funcional y la UX ya no se detienen ante un error: lo registran como FALLA y dejan capturas y una traza de Playwright en `tests/artifacts/`.
+- El modo servidor corre también la suite UX, con datos cargados.
+- CI: corre las cuatro suites, publica capturas y trazas como artefacto y cancela corridas viejas del mismo PR. Nuevo flujo **Estabilidad**: repite la suite completa tres veces cada noche para detectar pruebas inestables.
+- Scripts: `npm run test:api`, `test:e2e`, `test:ux`, `test:server`.
+
+**Accesibilidad y diseño adaptable**
+- Todos los campos del acta tienen etiqueta para lectores de pantalla: punto 1, alcance, ciclos y las tablas de tipos de prueba, defectos, bugs aceptados y evidencias.
+- Contraste AA: el texto «Design» de las 4D, el estado de cada sección en el panel de avance y las filas de usuarios desactivados.
+- Contraste AA del tema Credibanco (2.9.0): los rótulos e íconos turquesa usan `#007570` para texto (el `#007F7B` de marca quedaba en 4.49:1), el avatar del Analista pasa a un turquesa claro y los rótulos del simulador de Parámetros a gris claro. Fondos y acentos de marca no cambian.
+- Ventanas de pendientes, rechazo y vista previa del PDF: el foco entra al abrirlas, **Escape** las cierra y el foco vuelve al botón que las abrió (antes Escape solo cerraba la de pendientes).
+- La campana anuncia cuántas notificaciones hay sin leer.
+- Celular: la tabla de Usuarios ensanchaba la página; la portada y Catálogos se salían de la pantalla a 320 px.
+- Manual con un solo encabezado de sitio y contenido principal marcado; la bandeja nombra la columna de acciones; el acta y el ingreso tienen su título y región.
+
+**Servidor**
+- Un acta con ID `__proto__`, `constructor` o `prototype` alteraba el almacén de actas o respondía 200: ahora se rechaza (400) o responde 404.
+- Una ruta mal codificada (por ejemplo `%E0%A4%A`) respondía 500: ahora 400.
+- Marcar notificaciones leídas con un cuerpo `null`, lista o texto respondía 500 o se aceptaba: ahora 400.
 
 ## [2.9.0] - 2026-12-18
 **Tema visual de la propuesta «Flujo UX/UI (paleta Credibanco)».** Solo cambia la apariencia: el flujo, los datos, las reglas del concepto y el PDF siguen igual.

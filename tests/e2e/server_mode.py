@@ -1,7 +1,8 @@
 """Ejecuta las pruebas e2e contra el servidor real (modo compartido con API).
 
 Levanta server/server.mjs en un puerto libre con una carpeta de datos temporal,
-corre tests/e2e/test_app.py contra http://localhost:<puerto> y detiene el servidor.
+corre tests/e2e/test_app.py (funcional) y tests/e2e/test_ux.py (UX) contra
+http://localhost:<puerto> y detiene el servidor.
 
 Uso: python3 tests/e2e/server_mode.py
 """
@@ -49,6 +50,9 @@ try:
     for name, ok in api_checks.items():
         print(("OK " if ok else "FALLA ") + "API: " + name)
     code = subprocess.call([sys.executable, str(ROOT / "tests" / "e2e" / "test_app.py"), f"http://localhost:{port}"])
+    # La suite UX corre despues de la funcional: el servidor ya tiene actas, usuarios y auditoria con datos.
+    ux_code = subprocess.call([sys.executable, str(ROOT / "tests" / "e2e" / "test_ux.py"), f"http://localhost:{port}"])
+    code = code or ux_code
     if not all(api_checks.values()):
         code = 1
     stored = sorted(os.listdir(data_dir))
