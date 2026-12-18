@@ -12,7 +12,7 @@ function adminError(selector, message) {
 
 /* =========================== Usuarios =========================== */
 const ROLE_HELP = {
-  analista: "Diligencia sus actas, las envía a revisión y exporta el PDF cuando se aprueban. No ve estadísticas.",
+  analista: "Diligencia y guarda sus actas, emite la certificación y genera el PDF. No ve estadísticas.",
   coordinador: "Revisa las actas, puede corregirlas y las aprueba o rechaza con comentario. Ve estadísticas.",
   administrador: "Lo mismo que el Aprobador QA, más usuarios, parámetros, catálogos y auditoría."
 };

@@ -47,7 +47,7 @@ LOAD_BUDGET_MS = int(os.environ.get("LOAD_BUDGET_MS", "4000"))
 
 PAGES = ["index.html", "app.html", "actas.html", "estadisticas.html", "manual.html",
          "usuarios.html", "parametros.html", "catalogos.html", "auditoria.html"]
-VIEWPORTS = {"320": (320, 640), "movil": (390, 844), "tablet": (768, 1024), "escritorio": (1400, 900)}
+VIEWPORTS = {"320": (320, 640), "movil": (390, 844), "tablet": (768, 1024), "portatil": (1024, 768), "escritorio": (1400, 900)}
 # Impactos de axe que hacen fallar la prueba; los "minor" se reportan sin fallar.
 BLOCKING = {"critical", "serious", "moderate"}
 
@@ -103,6 +103,49 @@ async def overflow(page):
       });
       return [extra, culprit ? culprit.tagName + '#' + culprit.id + '.' + [...culprit.classList].join('.') : '(elemento posicionado)'];
     }""")
+
+TEXT_FIT = """() => {
+  // Textos ajustados: nada recortado, fuera de la pantalla, saliendose de su caja ni con letra menor a 10.5 px.
+  const out = [];
+  const label = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + [...e.classList].slice(0, 2).join('.')) + ' "' + (e.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 28) + '"';
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.offsetParent === null || e.closest('.sr-only, [aria-hidden=true], .combo-panel, .table-wrap, .pdf-preview-body, .modal-backdrop[hidden]')) continue;
+    const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!hasText) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const s = getComputedStyle(e);
+    const clipped = (e.scrollWidth > e.clientWidth + 2 && (['hidden', 'clip'].includes(s.overflowX) || s.textOverflow === 'ellipsis'))
+      || (e.scrollHeight > e.clientHeight + 2 && ['hidden', 'clip'].includes(s.overflowY));
+    if (clipped && !['INPUT', 'TEXTAREA'].includes(e.tagName)) out.push('recortado ' + label(e));
+    if (r.right > innerWidth + 1 || r.left < -1) out.push('fuera de pantalla ' + label(e));
+    const p = e.parentElement, pr = p.getBoundingClientRect();
+    if (getComputedStyle(p).overflowX === 'visible' && pr.width && (r.right > pr.right + 2 || r.left < pr.left - 2)) out.push('se sale de su caja ' + label(e));
+    if (parseFloat(s.fontSize) < 10.5) out.push('letra de ' + s.fontSize + ' ' + label(e));
+  }
+  return [...new Set(out)];
+}"""
+
+FLICKER = """(() => {
+  // Registra, cuadro a cuadro, que bloques se ven mientras carga la pagina (para detectar parpadeos).
+  const SEL = { ingreso: '#authScreen', bandeja: '#inboxCounters', avisoAdmin: '#adminGate', avisoStats: '#statsGate', botonIngresar: '#navLogin', usuario: '#navUser' };
+  const log = []; const t0 = performance.now();
+  const vis = (el) => { if (!el || el.closest('[hidden]')) return el ? false : null; const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && parseFloat(s.opacity) > 0.05; };
+  const tick = () => { const row = {}; for (const k in SEL) row[k] = vis(document.querySelector(SEL[k])); log.push(row); if (performance.now() - t0 < 2000) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  addEventListener('pagehide', () => { try { const all = JSON.parse(sessionStorage.getItem('__flk') || '[]'); all.push({ url: location.pathname.split('/').pop(), log }); sessionStorage.setItem('__flk', JSON.stringify(all)); } catch (e) {} });
+  window.__frames = log;
+})();"""
+
+def flashes(log):
+    """Bloques que se vieron y luego desaparecieron, o que cambiaron mas de una vez (parpadeo)."""
+    out = []
+    for key in (log[0].keys() if log else []):
+        seq = [row[key] for row in log if row[key] is not None]
+        changes = sum(1 for i in range(1, len(seq)) if seq[i] != seq[i - 1])
+        if (True in seq and seq[-1] is False) or changes >= 2:
+            out.append(key)
+    return out
 
 async def visible_section(page):
     return await page.evaluate("[...document.querySelectorAll('.content > section')].filter(s => s.offsetParent !== null).map(s => s.id).join(',')")
@@ -251,15 +294,22 @@ async def main():
                 for label, size in VIEWPORTS.items():
                     ctx = await new_context("admin", size, is_mobile=size[0] < 800, has_touch=size[0] < 800)
                     pg = await ctx.new_page(); watch(pg, label)
-                    wide = []
+                    wide, unfit = [], []
                     for name in PAGES:
                         await pg.goto(page_url(name)); await settle(pg, 300)
                         extra, culprit = await overflow(pg)
                         if extra:
                             wide.append(f"{name}+{extra}px {culprit}")
+                        if name == "app.html":
+                            for section in await pg.evaluate("[...document.querySelectorAll('#sectionLinks .section-link')].map(a => a.dataset.section)"):
+                                await pg.evaluate(f"showStep('{section}')"); await pg.wait_for_timeout(60)
+                                unfit += [f"{name}#{section}: {x}" for x in await pg.evaluate(TEXT_FIT)]
+                        else:
+                            unfit += [f"{name}: {x}" for x in await pg.evaluate(TEXT_FIT)]
                         if name in ("index.html", "app.html", "actas.html", "estadisticas.html"):
                             await pg.screenshot(path=str(ART / f"{label}-{name.replace('.html', '')}.png"))
                     check(f"adaptable {label} ({size[0]} px): ninguna pagina con scroll horizontal", not wide, "; ".join(wide))
+                    check(f"textos ajustados {label} ({size[0]} px): nada recortado ni fuera de su caja (9 paginas y 9 secciones)", not unfit, "; ".join(unfit[:4]))
 
                     if label == "movil":
                         await pg.goto(page_url("index.html")); await settle(pg, 300)
@@ -294,6 +344,36 @@ async def main():
                         check("celular: Siguiente recorre las 9 secciones del acta", len(set(seen)) == 9, ",".join(seen))
                         check("celular: ninguna seccion del acta con scroll horizontal", not wide_sections, "; ".join(wide_sections))
                     await ctx.close()
+            # ---------- 6. Ingreso a Mis actas y sin parpadeos ----------
+            async with guard("bloque 6: ingreso y parpadeos"):
+                for user, extra in [("analista", ""), ("coordinador", ""), ("admin", ""), ("coordinador", "?next=estadisticas.html")]:
+                    ctx = await new_context()
+                    await ctx.add_init_script(FLICKER)
+                    pg = await ctx.new_page(); watch(pg, f"ingreso {user}")
+                    await pg.goto(page_url("app.html") + extra); await settle(pg, 300)
+                    await pg.evaluate("sessionStorage.removeItem('__flk')")
+                    await pg.select_option("#loginUser", user)
+                    await pg.click("#btnLogin")
+                    await pg.wait_for_url("**/actas.html")
+                    await pg.wait_for_timeout(2100)
+                    docs = await pg.evaluate("JSON.parse(sessionStorage.getItem('__flk') || '[]')") + [{"url": "actas.html", "log": await pg.evaluate("window.__frames")}]
+                    blinks = [f"{d['url']}: {', '.join(flashes(d['log']))}" for d in docs if flashes(d["log"])]
+                    where = f" desde {extra[6:]}" if extra else ""
+                    check(f"ingreso {user}{where}: llega a Mis actas sin parpadeos", pg.url.endswith("actas.html") and await pg.is_visible("#inboxCounters") and not blinks, f"{pg.url.split('/')[-1]} {'; '.join(blinks)}")
+                    await ctx.close()
+                for user, pages in [("analista", ["app.html", "actas.html", "manual.html", "index.html"]), ("admin", PAGES), (None, ["app.html", "actas.html", "estadisticas.html", "usuarios.html"])]:
+                    ctx = await new_context(user)
+                    await ctx.add_init_script(FLICKER)
+                    pg = await ctx.new_page(); watch(pg, f"carga {user}")
+                    blinks = []
+                    for name in pages:
+                        await pg.goto(page_url(name)); await pg.wait_for_timeout(2100)
+                        found = flashes(await pg.evaluate("window.__frames"))
+                        if found:
+                            blinks.append(f"{name}: {', '.join(found)}")
+                    check(f"carga sin parpadeos ({user or 'sin sesion'}, {len(pages)} paginas)", not blinks, "; ".join(blinks))
+                    await ctx.close()
+
             # ---------- 5. Preferencias del usuario ----------
             async with guard("bloque 5: preferencias del usuario"):
                 ctx = await new_context("admin", reduced_motion="reduce")

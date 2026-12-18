@@ -1,6 +1,6 @@
 {
   "name": "certificacion-qa",
-  "version": "2.13.0",
+  "version": "2.13.1",
   "private": true,
   "description": "Plataforma estandar de QA: acta de certificacion de software, concepto GO / NO GO, flujo de aprobacion, exportacion a PDF y estadisticas.",
   "type": "module",
@@ -8,11 +8,12 @@
     "start": "node server/server.mjs",
     "build": "node scripts/build.mjs",
     "check": "node --check src/js/core.js && node --check src/js/app.js && node --check src/js/estadisticas.js && node --check src/js/actas.js && node --check src/js/site.js && node --check src/js/admin.js && node --check server/server.mjs",
-    "test": "npm run build && npm run test:api && npm run test:e2e && npm run test:ux && npm run test:server",
+    "test": "npm run build && npm run test:api && npm run test:e2e && npm run test:ux && npm run test:pdf && npm run test:server",
     "test:api": "python3 tests/api/test_api.py",
     "test:e2e": "python3 tests/e2e/test_app.py dist && python3 tests/e2e/test_app.py src",
     "test:ux": "python3 tests/e2e/test_ux.py dist && python3 tests/e2e/test_ux.py src",
-    "test:server": "python3 tests/e2e/server_mode.py"
+    "test:server": "python3 tests/e2e/server_mode.py",
+    "test:pdf": "python3 tests/e2e/test_flujo_pdf.py dist && python3 tests/e2e/test_flujo_pdf.py src"
   },
   "engines": {
     "node": ">=18"

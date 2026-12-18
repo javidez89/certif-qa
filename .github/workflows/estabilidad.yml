@@ -35,6 +35,8 @@ jobs:
         run: |
           pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
+          # Para leer el PDF generado: poppler (pdftoppm) y OCR en espanol (tesseract)
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-spa
 
       - name: Suite completa (build, API, e2e, UX y servidor)
         env:

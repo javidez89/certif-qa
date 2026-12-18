@@ -9,6 +9,13 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/ui.css">
+  <script>
+    // Evita que la pantalla de ingreso parpadee cuando ya hay sesión (misma clave y vigencia que core.js).
+    try {
+      const s = JSON.parse(sessionStorage.getItem("gerencia-tecnologia-certificacion-sesion-v12") || "null");
+      if (s && Date.now() - Number(s.lastActivity || 0) < 30 * 60 * 1000) document.documentElement.classList.add("sesion-previa");
+    } catch (error) { /* sin sesión: se muestra el ingreso */ }
+  </script>
 </head>
 <body class="has-site-nav" data-page="acta">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -447,7 +454,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.13.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.13.1</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -507,7 +514,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.13.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.13.1</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

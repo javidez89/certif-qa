@@ -350,7 +350,7 @@ async def main():
             check("editor: panel de avance con las 9 secciones", n_links == 9, str(n_links))
             vis = await page.evaluate("[...document.querySelectorAll('.content > section')].filter((x) => x.offsetParent !== null).map((x) => x.id).join(',')")
             check("acta por secciones: se ve una sola seccion a la vez", vis == "general", vis)
-            cta = await page.evaluate("[document.getElementById('btnPdfCta').disabled, document.getElementById('pdfCtaHint').textContent.includes('Borrador'), document.querySelector('[name=justificacion]').disabled].join('|')")
+            cta = await page.evaluate("[document.getElementById('btnPdfCta').disabled, document.getElementById('pdfCtaHint').textContent.toLowerCase().includes('borrador'), document.querySelector('[name=justificacion]').disabled].join('|')")
             check("analista: Generar PDF habilitado desde el borrador y puede escribir observaciones", cta == "false|true|false", cta)
             await page.click("#stepNext")
             await page.click(".section-link[data-section='evidencias']")
@@ -511,8 +511,11 @@ async def main():
             check("estadisticas sin sesion pide ingresar", gate and href == "app.html?next=estadisticas.html", href)
             await site.click("#gateAction"); await site.wait_for_load_state("load")
             await site.select_option("#loginUser", "coordinador")
-            await site.click("#btnLogin"); await site.wait_for_load_state("load"); await site.wait_for_timeout(300)
-            check("login con next vuelve a estadisticas", site.url.endswith("estadisticas.html") and await site.is_visible("#statsContent"), site.url)
+            await site.click("#btnLogin"); await site.wait_for_url("**/actas.html"); await site.wait_for_timeout(300)
+            # 2.11.1: todo ingreso termina en Mis actas, también el que viene desde Estadísticas.
+            check("ingreso desde estadisticas tambien lleva a Mis actas", site.url.endswith("actas.html") and await site.is_visible("#inboxCounters"), site.url)
+            await site.click("#siteNav [data-nav='estadisticas']"); await site.wait_for_load_state("load"); await site.wait_for_timeout(300)
+            check("despues del ingreso el menu lleva a estadisticas", site.url.endswith("estadisticas.html") and await site.is_visible("#statsContent"), site.url)
             rejected = await site.evaluate("[safeNextPage('https://ejemplo.com'), safeNextPage('javascript:alert(1)'), safeNextPage('manual.html')].join('|')")
             check("next solo acepta paginas propias", rejected == "||manual.html", rejected)
 
