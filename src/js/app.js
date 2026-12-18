@@ -1091,13 +1091,26 @@ function recalc() {
   if (typeof syncDecisionPanel === "function" && currentUser) syncDecisionPanel();
 }
 
+/** HU del punto 4 para el encabezado: hasta tres, y "+N" si hay mas. */
+function summaryHuText() {
+  const hus = [];
+  $$("#requirementsTable input[name^='req_hu_']").forEach((input) => {
+    const hu = input.value.trim();
+    if (hu && !hus.some((item) => normalizeText(item) === normalizeText(hu))) hus.push(hu);
+  });
+  if (!hus.length) return "Sin HU";
+  return hus.length > 3 ? `${hus.slice(0, 3).join(", ")} +${hus.length - 3}` : hus.join(", ");
+}
+
 /** Encabezado del acta: resumen gerencial con los datos clave del punto 1. */
 function updateSummary() {
   const value = (name) => String($(`[name="${name}"]`)?.value || "").trim();
   const date = value("fecha_certificacion");
   const status = $("[name='estado_documento']");
   $("#summaryRelease").textContent = value("release") || "Nuevo release";
+  $("#summaryHu").textContent = summaryHuText();
   $("#summaryTeam").textContent = value("equipo_producto") || "Sin definir";
+  $("#summaryPlatform").textContent = value("plataforma_aplicativo") || "Sin definir";
   $("#summaryEnv").textContent = value("ambiente") || "Sin definir";
   $("#summaryDate").textContent = date ? date.split("-").reverse().join("/") : "Sin definir";
   if ($("#summaryStatus")) $("#summaryStatus").textContent = status?.options[status.selectedIndex]?.textContent || "Borrador";

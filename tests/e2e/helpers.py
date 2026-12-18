@@ -6,7 +6,7 @@ async def fill_valid(page):
     await page.evaluate("""() => {
       const set = (n, v) => { const el = document.querySelector(`[name="${n}"]`); el.value = v; };
       set('fecha_certificacion','2026-12-01'); set('especialista_qa','Javier');
-      set('equipo_producto','Pagos'); set('release','R 2026.12 Pagos'); set('ambiente','QA'); set('build','a1b2c3');
+      set('equipo_producto','Pagos'); set('release','R 2026.12 Pagos'); set('ambiente','QA'); set('build','a1b2c3'); set('plataforma_aplicativo','Portal Pagos');
       set('objetivo','Validar'); set('alcance','Todo'); set('insumos','Datos QA');
       set('ciclos_cantidad','2'); set('ciclos_link','https://jira.example.com/ciclos/R2026');
       const r = document.querySelector('#requirementsTable tbody tr');

@@ -874,3 +874,16 @@ input[data-combo] {
 .certificate.pdf-document .pdf-row.long > .field { display: block; }
 .certificate.pdf-document .pdf-spacer { display: block; margin: 0; padding: 0; border: 0; }
 .certificate.pdf-document .pdf-row > .field { grid-row: auto; }
+
+/* 2.14.0 · Encabezado: HU y versión certificada; cuatro datos (equipo, plataforma, ambiente, fecha) */
+.hero-meta { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.hero h2.hero-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.hero-title .hero-hu { color: #fff; }
+.hero-title .hero-version {
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 2px 12px; border-radius: 10px;
+  background: rgba(255, 198, 0, .14); border: 1px solid rgba(255, 198, 0, .45); color: #FFD84D; font-size: .72em;
+}
+.hero-title .hero-version small { color: rgba(255, 255, 255, .75); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.certificate.pdf-document .hero h2.hero-title { font-size: 20px; }
+.certificate.pdf-document .hero-title .hero-version small { font-size: 9px; }
+@media (max-width: 760px) { .hero-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }

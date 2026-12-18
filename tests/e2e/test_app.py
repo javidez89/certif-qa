@@ -95,8 +95,10 @@ async def main():
             check("punto 1 sin version front/back y con responsables",
                   not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Aprobador", "Product Owner / Líder técnico", "Responsables QA"]), vals["label"])
 
-            head = await page.evaluate("""() => [ '#summaryRelease', '#summaryTeam', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
-            check("encabezado resume release, equipo, ambiente y fecha", head == "R 2026.12 Pagos|Pagos|QA|01/12/2026", head)
+            head = await page.evaluate("""() => [ '#summaryHu', '#summaryRelease', '#summaryTeam', '#summaryPlatform', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
+            check("encabezado: HU con la versión certificada al lado, equipo, plataforma, ambiente y fecha", head.split("|")[1:] == ["R 2026.12 Pagos", "Pagos", "Portal Pagos", "QA", "01/12/2026"] and head.split("|")[0] not in ("", "Sin HU"), head)
+            p1b = await page.evaluate("""() => [document.querySelector('[name=plataforma_aplicativo]').dataset.required, document.querySelector('[name=version_artefactos]').dataset.required || 'no'].join('|')""")
+            check("punto 1: plataforma o aplicativo obligatoria y versión de artefactos opcional", p1b == "true|no", p1b)
             sel = await page.evaluate("document.querySelector('[name=\"test_done_0\"]').selectedOptions[0].textContent")
             check("listas muestran Sí con tilde (valor interno sin tilde)", sel == "Sí", sel)
 

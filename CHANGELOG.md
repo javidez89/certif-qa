@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.14.0] - 2026-12-18
+- **Encabezado del acta y del PDF:** el título muestra la **HU** del punto 4 (hasta tres, con «+N» si hay más) y, al lado, la **versión certificada** (Release). Junto a Equipo / Producto aparece **Plataforma / Aplicativo**.
+- **Punto 1:** nuevo campo **Plataforma o aplicativo** (obligatorio) y **Versión de artefactos** (opcional).
+- Las actas anteriores no tienen plataforma: hay que diligenciarla antes de emitir la certificación.
+
 ## [2.13.0] - 2026-12-18
 **El analista emite la certificación (sin aprobación en esta fase)**
 - Nuevo botón **Emitir certificación**: valida los campos obligatorios, deja el acta en estado **Certificado** («Emitido por … el …») y el PDF sale como documento oficial, sin marca de borrador. Un acta certificada ya no se edita.
