@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.13.1] - 2026-12-18
+Validación end to end de la 2.11.0 a la 2.13.0: flujo completo, certificado PDF leído con OCR y revisión pantalla por pantalla. Lo que encontraron las pruebas queda corregido.
+
+**Ingreso y parpadeos**
+- Todo ingreso termina en **Mis actas**, también el que llega desde Estadísticas u otra página (antes volvía a esa página).
+- Sin parpadeos al cargar: el menú ya no muestra «Ingresar» un instante antes del usuario; el acta con sesión abierta ya no muestra la pantalla de ingreso; al pulsar Ingresar ya no se alcanza a ver el acta en blanco.
+
+**Certificado PDF**
+- Encabezado «Casos automatizados» en una sola línea; los requisitos de una misma HU con el mismo peso de letra; el historial muestra «Ajustada» con mayúscula.
+- Al generar el PDF se lanzaba un error de JavaScript (la copia del acta repite los id y el recálculo recorría sus filas). Las filas se buscan solo en el formulario.
+- Las filas partidas entre páginas y los títulos solos al pie que se encontraron en la 2.11.0 quedan resueltos por la paginación propia de la 2.13.0; la suite de PDF lo verifica en cada corrida.
+
+**Pantallas y textos**
+- El menú del Administrador (8 enlaces) nunca cabía en la barra: se salía 67 px de su contenedor y, a 1024 px (portátil o tablet horizontal), de la pantalla. Ahora la barra se ajusta sola: primero se compacta (sin subtítulo de la marca) y, si aun así no cabe, pasa a «Menú». El Administrador ve todos sus enlaces desde 1180 px; el Analista, en cualquier escritorio.
+- A 320 px el acta se cortaba a la derecha; en Usuarios «Administradores» se salía de su tarjeta; en el Manual la ruta del PDF se salía de la pantalla.
+- El título del Manual era verde sobre la franja verde (casi ilegible): vuelve a blanco.
+- Botones Anterior / Siguiente: en pantallas de hasta 900 px dicen «Anterior» / «Siguiente» (el nombre de la sección queda para lectores de pantalla) y la flecha no queda sola en otra línea.
+- Textos que contradecían la 2.11.0: el rol Analista ya no «envía a revisión» (ahora emite la certificación); el recuadro del PDF ya no dice que el PDF indica el estado; la descripción del Administrador ya no habla de «coordinador»; el buscador del Manual ya no corta su ejemplo.
+
+**Pruebas**
+- Nueva suite `tests/e2e/test_flujo_pdf.py` (45 pruebas por flujo): emisión por el analista (2.13.0) y flujo de aprobación (Analista → Aprobador QA rechaza → Analista corrige → aprueba), con 2 HU, tipos de prueba, defectos, bug aceptado y evidencias; descarga el PDF desde el acta y desde la bandeja y lo **lee**: A4 horizontal, páginas, sin páginas en blanco, sin filas partidas, datos del acta por OCR, coincidencia con la vista previa e historial según la opción; en el borrador, marca de agua BORRADOR en cada página, leyenda de no oficial y sufijo `_BORRADOR`; en el certificado, estado Certificado, «Aprobado por», ciclo de Zephyr y ninguna marca de borrador.
+- Suite UX (73): ingreso a Mis actas y ausencia de parpadeos medidos cuadro a cuadro; textos ajustados en las 9 páginas y las 9 secciones del acta a 320, 390, 768, **1024** y 1400 px.
+- CI y flujo de estabilidad instalan poppler y tesseract (español) para leer el PDF.
+- La prueba «auditoría: el filtro encuentra el rechazo», que fallaba en el CI de main desde la 2.13.0, espera activamente el filtro (antes 200 ms fijos) y, si falla, reporta las acciones registradas.
+
 ## [2.13.0] - 2026-12-18
 **El analista emite la certificación (sin aprobación en esta fase)**
 - Nuevo botón **Emitir certificación**: valida los campos obligatorios, deja el acta en estado **Certificado** («Emitido por … el …») y el PDF sale como documento oficial, sin marca de borrador. Un acta certificada ya no se edita.

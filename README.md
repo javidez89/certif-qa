@@ -11,7 +11,7 @@ Funciona en dos modos, que se detectan solos:
 | **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones, estadísticas, usuarios, parámetros, catálogos y auditoría en el servidor, para todo el equipo. |
 | **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
 
-> Versión actual: **2.13.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **2.13.1** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -79,8 +79,9 @@ certificacion-qa/
 │   └── vendor/                Librería de terceros para el PDF (html2pdf)
 ├── scripts/
 │   └── build.mjs              Genera dist/ con cada página autocontenida
-├── tests/e2e/test_app.py      111 pruebas funcionales end-to-end con Playwright
-├── tests/e2e/test_ux.py       60 pruebas de UX: accesibilidad (axe-core), celular, teclado y foco
+├── tests/e2e/test_app.py      118 pruebas funcionales end-to-end con Playwright
+├── tests/e2e/test_ux.py       73 pruebas de UX: accesibilidad, celular, teclado, textos ajustados y parpadeos
+├── tests/e2e/test_flujo_pdf.py 90 pruebas: flujos de emisión y aprobación y lectura del certificado PDF con OCR
 ├── tests/api/test_api.py      66 pruebas de contrato de la API y del servidor (sin navegador)
 ├── tests/e2e/server_mode.py   Corre las suites funcional y UX contra el servidor real
 ├── tests/README.md            Guía de las pruebas: qué cubre cada suite y cómo leer una falla
@@ -120,14 +121,15 @@ python -m playwright install chromium
 npm test
 ```
 
-`npm test` genera el build y ejecuta **cuatro suites** (583 verificaciones en total):
+`npm test` genera el build y ejecuta **cinco suites** (913 verificaciones en total):
 
 | Suite | Comando | Qué garantiza |
 |---|---|---|
 | Contrato de la API | `npm run test:api` | 66 pruebas: códigos de estado, validaciones, permisos, entradas hostiles, cabeceras de seguridad, concurrencia, persistencia y recuperación de datos. |
-| Funcional e2e | `npm run test:e2e` | 117 pruebas en `dist/` y `src/`: ingreso por rol, concepto GO / NO GO, flujo Analista → Aprobador QA, PDF, bandeja, estadísticas y administración. |
-| UX | `npm run test:ux` | 60 pruebas en `dist/` y `src/`: WCAG 2.1 AA con axe-core en todas las páginas y en las 9 secciones del acta, sin scroll horizontal de 320 a 1400 px, ingreso solo con teclado, foco en ventanas y Escape, menú en celular. |
-| Servidor | `npm run test:server` | Las suites funcional y UX contra el servidor real con API (la UX corre con datos cargados). |
+| Funcional e2e | `npm run test:e2e` | 118 pruebas en `dist/` y `src/`: ingreso por rol, concepto GO / NO GO, flujo Analista → Aprobador QA, PDF, bandeja, estadísticas y administración. |
+| UX | `npm run test:ux` | 73 pruebas en `dist/` y `src/`: WCAG 2.1 AA con axe-core en todas las páginas y en las 9 secciones del acta, sin scroll horizontal y con textos ajustados de 320 a 1400 px (incluido 1024), ingreso a Mis actas sin parpadeos, teclado, foco en ventanas y Escape, menú en celular. |
+| Flujo y PDF | `npm run test:pdf` | 90 pruebas en `dist/` y `src/` (45 por flujo): emisión por el analista y flujo de aprobación con rechazo; descarga el certificado PDF y lo lee con OCR (páginas, A4, filas partidas, datos del acta, historial). |
+| Servidor | `npm run test:server` | Las suites funcional, UX y de flujo/PDF contra el servidor real con API. |
 
 Si algo falla, la suite sigue y deja capturas y una traza de Playwright en `tests/artifacts/`; en GitHub se descargan desde el resumen de la corrida. Detalle en [tests/README.md](tests/README.md).
 
