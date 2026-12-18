@@ -763,3 +763,14 @@ table thead th { background: var(--cb-green); }
 .eyebrow.brand-pill { width: fit-content; }
 .cta-band h2, .fourd-section h2, .landing-hero h1 { color: #fff; }
 .filter-chips button[aria-pressed="true"], .chip.active, .inbox-filters button[aria-pressed="true"] { background: var(--cb-green); border-color: var(--cb-green); color: #fff; }
+
+/* ==========================================================================
+   2.10.0 · Contraste AA del tema Credibanco (lo verifica tests/e2e/test_ux.py)
+   El turquesa de marca #007F7B queda en 4.49:1 sobre #F6F6F6: para texto se usa
+   un tono apenas más oscuro. Los fondos y acentos conservan los colores de marca.
+   ========================================================================== */
+:root { --cb-teal-text: #007570; }                 /* 5.1:1 sobre #F6F6F6, 4.9:1 sobre #E0F5F4 */
+.eyebrow { color: var(--cb-teal-text); }            /* los rótulos sobre fondo oscuro tienen su propia regla */
+.role-icon { color: var(--cb-teal-text); }
+.nav-avatar.analista { background: #7FD6D3; }       /* texto verde #124734: 6.3:1 (antes 3.9:1) */
+.sim-card span { color: #CCCCCC; }                  /* sobre verde #124734: 6.6:1 (antes 3.6:1) */

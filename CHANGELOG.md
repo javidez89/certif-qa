@@ -14,6 +14,7 @@ Pruebas de UX, de API y de estabilidad. Las nuevas pruebas encontraron fallas re
 **Accesibilidad y diseño adaptable**
 - Todos los campos del acta tienen etiqueta para lectores de pantalla: punto 1, alcance, ciclos y las tablas de tipos de prueba, defectos, bugs aceptados y evidencias.
 - Contraste AA: el texto «Design» de las 4D, el estado de cada sección en el panel de avance y las filas de usuarios desactivados.
+- Contraste AA del tema Credibanco (2.9.0): los rótulos e íconos turquesa usan `#007570` para texto (el `#007F7B` de marca quedaba en 4.49:1), el avatar del Analista pasa a un turquesa claro y los rótulos del simulador de Parámetros a gris claro. Fondos y acentos de marca no cambian.
 - Ventanas de pendientes, rechazo y vista previa del PDF: el foco entra al abrirlas, **Escape** las cierra y el foco vuelve al botón que las abrió (antes Escape solo cerraba la de pendientes).
 - La campana anuncia cuántas notificaciones hay sin leer.
 - Celular: la tabla de Usuarios ensanchaba la página; la portada y Catálogos se salían de la pantalla a 320 px.
