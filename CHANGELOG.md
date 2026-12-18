@@ -20,9 +20,10 @@ Validación end to end de la 2.11.0 a la 2.13.0: flujo completo, certificado PDF
 - Textos que contradecían la 2.11.0: el rol Analista ya no «envía a revisión» (ahora emite la certificación); el recuadro del PDF ya no dice que el PDF indica el estado; la descripción del Administrador ya no habla de «coordinador»; el buscador del Manual ya no corta su ejemplo.
 
 **Pruebas**
-- Nueva suite `tests/e2e/test_flujo_pdf.py` (43 pruebas por flujo): emisión por el analista (2.13.0) y flujo de aprobación (Analista → Aprobador QA rechaza → Analista corrige → aprueba), con 2 HU, tipos de prueba, defectos, bug aceptado y evidencias; descarga el PDF desde el acta y desde la bandeja y lo **lee**: A4 horizontal, páginas, sin páginas en blanco, sin filas partidas, datos del acta por OCR, coincidencia con la vista previa e historial según la opción; en el borrador, marca de agua BORRADOR en cada página, leyenda de no oficial y sufijo `_BORRADOR`; en el certificado, estado Certificado, «Aprobado por», ciclo de Zephyr y ninguna marca de borrador.
+- Nueva suite `tests/e2e/test_flujo_pdf.py` (45 pruebas por flujo): emisión por el analista (2.13.0) y flujo de aprobación (Analista → Aprobador QA rechaza → Analista corrige → aprueba), con 2 HU, tipos de prueba, defectos, bug aceptado y evidencias; descarga el PDF desde el acta y desde la bandeja y lo **lee**: A4 horizontal, páginas, sin páginas en blanco, sin filas partidas, datos del acta por OCR, coincidencia con la vista previa e historial según la opción; en el borrador, marca de agua BORRADOR en cada página, leyenda de no oficial y sufijo `_BORRADOR`; en el certificado, estado Certificado, «Aprobado por», ciclo de Zephyr y ninguna marca de borrador.
 - Suite UX (73): ingreso a Mis actas y ausencia de parpadeos medidos cuadro a cuadro; textos ajustados en las 9 páginas y las 9 secciones del acta a 320, 390, 768, **1024** y 1400 px.
 - CI y flujo de estabilidad instalan poppler y tesseract (español) para leer el PDF.
+- La prueba «auditoría: el filtro encuentra el rechazo», que fallaba en el CI de main desde la 2.13.0, espera activamente el filtro (antes 200 ms fijos) y, si falla, reporta las acciones registradas.
 
 ## [2.13.0] - 2026-12-18
 **El analista emite la certificación (sin aprobación en esta fase)**

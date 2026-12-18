@@ -166,7 +166,6 @@ async def main(flow):
                 "Aprobador QA": "carolina ruiz",
                 "Responsables QA": "javier chilatra",
                 "HU 1": "hu-101", "HU 2": "hu-102", "requisito 1": "req-1", "requisito 2": "req-2", "requisito 3": "req-3",
-                "columna casos manuales": "manuales", "columna casos automatizados": "automatizados", "columna total": "total",
                 "UAT (Producto)": "uat (producto)", "OAT (Operaciones)": "oat (operaciones)",
                 "bug aceptado": "bug-77",
                 "evidencias": "planeacion y diseno",
@@ -184,6 +183,10 @@ async def main(flow):
             missing = [k for k, v in must.items() if v not in text]
             # El estado oficial va en letra clara sobre el encabezado oscuro: el OCR no lo lee bien, asi que se
             # verifica en el texto de la vista previa, que es lo mismo que se pinta en el PDF.
+            # Los encabezados de columna (texto blanco sobre verde) tambien se leen mal segun la version de
+            # tesseract: se verifican en la vista previa; el OCR se queda con los datos del acta.
+            headers = [h for h in ("casos manuales", "casos automatizados", "total casos") if h not in preview]
+            check(f"{label}: columnas Casos manuales, Casos automatizados y Total casos", not headers, ", ".join(headers))
             issuer = "aprobado por" if approval else "emitido por"
             check(f"{label}: estado oficial Certificado y '{issuer}' en el encabezado", "certificado" in preview and issuer in preview and "no valido como" not in preview)
             check(f"{label}: el OCR encuentra los datos del acta", not missing, ", ".join(missing))
