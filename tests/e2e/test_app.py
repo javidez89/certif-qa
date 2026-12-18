@@ -502,8 +502,8 @@ async def main():
             check("portada: boton Ingresar abre el acta", site.url.endswith("app.html") and await site.is_visible("#authScreen"), site.url)
             await site.goto(page_url("manual.html"))
             n = await site.evaluate("document.querySelectorAll('.manual-content section').length")
-            check("manual carga sus 10 secciones", n == 10, str(n))
-            await site.fill("#manualSearch", "rechaz")
+            check("manual del analista carga sus 10 secciones", n == 10, str(n))
+            await site.fill("#manualSearch", "borrador")
             ms = await site.evaluate("[document.querySelectorAll('.manual-content section.search-hidden').length, document.querySelectorAll('.manual-content mark').length].join('|')")
             check("manual: el buscador filtra y resalta", int(ms.split("|")[0]) > 0 and int(ms.split("|")[1]) > 0, ms)
 

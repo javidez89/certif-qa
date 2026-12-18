@@ -4,6 +4,7 @@
 - **Encabezado del acta y del PDF:** el título muestra la **HU** del punto 4 (hasta tres, con «+N» si hay más) y, al lado, la **versión certificada** (Release). Junto a Equipo / Producto aparece **Plataforma / Aplicativo**.
 - **Punto 1:** nuevo campo **Plataforma o aplicativo** (obligatorio) y **Versión de artefactos** (opcional).
 - Las actas anteriores no tienen plataforma: hay que diligenciarla antes de emitir la certificación.
+- **Manual de uso** reescrito para el **Analista de calidad** y la fase actual: crear el acta, guardarla como borrador, emitir la certificación y generar el PDF oficial (sin revisión ni aprobación). Incluye las 9 secciones al día, la bandeja con Borradores y Certificadas y preguntas frecuentes.
 
 ## [2.13.0] - 2026-12-18
 **El analista emite la certificación (sin aprobación en esta fase)**
