@@ -38,7 +38,7 @@
   <main id="contenido">
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.11.0</span></p>
+      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.12.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
       <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
     </div>
@@ -151,7 +151,7 @@
         <h2>6. Exportar el PDF</h2>
         <ul>
           <li><strong>Generar PDF del acta</strong> (arriba, en la barra del acta, o con el botón <strong>Generar PDF del acta de certificación</strong> al final del punto 9) muestra una vista previa; desde la bandeja, <strong>Generar PDF</strong> abre el acta aprobada directo en la vista previa; con <strong>Descargar PDF</strong> se descarga el archivo en A4 horizontal.</li>
-          <li>Todos los roles pueden generar y descargar el PDF en cualquier momento; el documento muestra su estado (Borrador, En revisión, Aprobado…).</li>
+          <li>Todos los roles pueden generar y descargar el PDF en cualquier momento; el documento muestra su estado oficial: <strong>Certificado</strong> si el Aprobador QA ya lo aprobó o <strong>Borrador</strong> en cualquier otro caso (con marca de agua y «_BORRADOR» en el nombre del archivo).</li>
           <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code>.</li>
           <li>Cada exportación queda registrada en estadísticas (sin duplicar la misma acta).</li>
         </ul>
@@ -161,7 +161,7 @@
         <h2>7. Guardar, bandeja y autoguardado</h2>
         <ul>
           <li><strong>Guardar</strong> deja el acta en la bandeja <strong>Actas</strong>, desde donde se vuelve a abrir otro día.</li>
-          <li>La bandeja filtra por estado: Por revisar (Aprobador QA y Administrador), Borrador, En revisión, Rechazadas y Aprobadas. El analista solo ve sus actas.</li>
+          <li>La bandeja filtra por estado: Por revisar (Aprobador QA y Administrador), Borrador, En revisión, Rechazadas y Certificadas. El analista solo ve sus actas.</li>
           <li>La <strong>campana</strong> del menú muestra las notificaciones sin leer; al hacer clic se abre el acta.</li>
           <li>Mientras escribes, el acta se <strong>autoguarda</strong> por usuario. Si cierras sin guardar, al volver se te ofrece recuperarla.</li>
           <li><strong>Nueva acta</strong> deja el formulario vacío para empezar otra.</li>
@@ -215,7 +215,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.11.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.12.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

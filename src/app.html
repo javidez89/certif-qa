@@ -110,6 +110,10 @@
               <span>Acta de certificación de software QA</span>
             </div>
             <h2 id="summaryRelease">Nuevo release</h2>
+            <div class="doc-state" id="docState" data-state="draft" role="status">
+              <strong id="docStateTitle">Borrador</strong>
+              <span id="docStateDetail">No válido como certificación oficial hasta que el Aprobador QA lo apruebe</span>
+            </div>
             <dl class="hero-meta">
               <div><dt>Equipo / Producto</dt><dd id="summaryTeam">Sin definir</dd></div>
               <div><dt>Ambiente</dt><dd id="summaryEnv">Sin definir</dd></div>
@@ -121,7 +125,7 @@
             <p class="decision-label">Concepto recomendado</p>
             <div id="decision" class="decision">GO CONDICIONADO</div>
             <div id="decisionReason" class="decision-reason conditional">Pendiente completar datos para calcular el concepto.</div>
-            <!-- 2.11.0: el concepto emitido ya no se muestra; al aprobar se guarda el recomendado. -->
+            <!-- 2.12.0: el concepto emitido ya no se muestra; al aprobar se guarda el recomendado. -->
             <label class="concept-emitted" hidden>Concepto emitido
               <select id="conceptoEmitido" name="concepto_emitido">
                 <option value="">Sin emitir</option>
@@ -204,10 +208,11 @@
             <div class="section-head">
               <div>
                 <h3><span class="sec-num">3</span>Ciclos de prueba</h3>
-                <p>Cantidad de ciclos ejecutados y enlace al detalle en Jira / Xray.</p>
+                <p>Nombre del ciclo en Zephyr, cantidad de ciclos ejecutados y enlace al detalle en Jira / Xray.</p>
               </div>
             </div>
             <div class="section-body grid">
+              <div class="field"><label for="f_ciclo_zephyr">Nombre del ciclo en Zephyr</label><input id="f_ciclo_zephyr" name="ciclo_zephyr" placeholder="Ej. R2026.12 - Regresión Pagos"></div>
               <div class="field"><label for="f_ciclos_cantidad">Cantidad de ciclos</label><input id="f_ciclos_cantidad" name="ciclos_cantidad" type="number" min="1" step="1" data-required="true"></div>
               <div class="field"><label for="f_ciclos_link">Link de los ciclos (Jira / Xray)</label><input id="f_ciclos_link" name="ciclos_link" type="url" placeholder="https://..." data-required="true"></div>
             </div>
@@ -441,7 +446,7 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.11.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.12.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
@@ -501,7 +506,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.11.0</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.12.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

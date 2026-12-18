@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.12.0] - 2026-12-18
+**Estado oficial del acta: Borrador o Certificado**
+- El encabezado del acta y el PDF muestran un solo estado oficial: **Certificado** cuando el Aprobador QA aprobó el acta («Aprobado por … el …») o **Borrador** en cualquier otro caso («No válido como certificación oficial hasta que el Aprobador QA lo apruebe»).
+- El PDF de un borrador lleva marca de agua **BORRADOR** y el sufijo `_BORRADOR` en el nombre del archivo; el PDF certificado sale limpio y es el documento oficial.
+- En la bandeja, el historial y las estadísticas, «Aprobado» se muestra como **Certificado** (filtro **Certificadas**). Los estados internos no cambian, así que las actas existentes siguen igual.
+
+**Punto 3 · Ciclos de prueba**
+- Nuevo campo **Nombre del ciclo en Zephyr**, antes de la cantidad de ciclos (opcional). Sale en el PDF cuando se diligencia.
+
 ## [2.11.0] - 2026-12-18
 **Flujo**
 - Se quita el botón **Enviar a revisión**. El analista guarda el acta y el **Aprobador QA** la ve en **Actas → Por revisar** (borradores de otros usuarios), donde puede corregirla, aprobarla o rechazarla. Una acta rechazada que el analista ajusta y guarda vuelve a Borrador, lista para revisión. Solo un acta aprobada queda bloqueada.

@@ -233,7 +233,28 @@ const OPTION_LABELS = {
 };
 
 function optionLabel(value) {
+  if (value === "Aprobado" || value === "Cerrado") return "Certificado";
   return OPTION_LABELS[value] || value;
+}
+
+/**
+ * 2.12.0: estado oficial del documento. Solo hay dos: "Certificado" (acta aprobada por el Aprobador QA)
+ * y "Borrador" (cualquier otro estado). Se ve en el encabezado del acta y en el PDF.
+ */
+function isCertified() {
+  return ["Aprobado", "Cerrado"].includes(actaStatus());
+}
+
+function updateDocState() {
+  const box = $("#docState");
+  if (!box) return;
+  const certified = isCertified();
+  const approved = certified ? lastHistory("aprobada") : null;
+  box.dataset.state = certified ? "certified" : "draft";
+  $("#docStateTitle").textContent = certified ? "Certificado" : "Borrador";
+  $("#docStateDetail").textContent = certified
+    ? `Aprobado por ${approved?.by || $("[name='aprobador_coordinador']")?.value || "el Aprobador QA"}${approved?.at ? ` el ${formatWhen(approved.at)}` : ""}`
+    : "No válido como certificación oficial hasta que el Aprobador QA lo apruebe";
 }
 
 function select(name, values, attrs = "") {
@@ -731,6 +752,13 @@ function makeExportClone() {
   else $(".no-bugs-note", clone)?.remove();
   $(".state-holder", clone)?.remove();
   $(".concept-emitted", clone)?.remove();
+  // Un borrador lleva marca de agua: solo el acta certificada es el documento oficial.
+  if (!isCertified()) {
+    const mark = document.createElement("div");
+    mark.className = "pdf-watermark";
+    mark.textContent = "BORRADOR";
+    clone.prepend(mark);
+  }
   // cloneNode no copia la opcion elegida de los <select>: se usa el valor estampado (puntos 5, 6 y 8).
   const cloneHasValue = (control) => (control.tagName === "SELECT" ? Boolean(control.getAttribute("data-export-value")) : hasUserValue(control));
   $$("tbody tr", clone).forEach((row) => {
@@ -979,6 +1007,7 @@ function recalc() {
   const decision = $("#decision");
   decision.textContent = concept;
   updateCertStatement(concept);
+  updateDocState();
   decision.className = `decision ${concept === "GO" ? "go" : concept === "NO GO" ? "nogo" : ""}`;
   const reason = $("#decisionReason");
   reason.textContent = concept === "GO"
@@ -1255,7 +1284,9 @@ function outputFileName(extension) {
   const slug = (value) => normalizeText(value).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
   const release = slug($("[name='release']")?.value) || "sin_release";
   const date = $("[name='fecha_certificacion']")?.value || new Date().toISOString().slice(0, 10);
-  return `certificacion_${release}_${date}_${slug(currentCertificationId)}.${extension}`;
+  // El PDF oficial es el certificado; un borrador lleva la marca en el nombre del archivo.
+  const state = extension === "pdf" && !isCertified() ? "_BORRADOR" : "";
+  return `certificacion_${release}_${date}_${slug(currentCertificationId)}${state}.${extension}`;
 }
 
 
@@ -1394,7 +1425,7 @@ function applyWorkflowState() {
   } else if (["Aprobado", "Cerrado"].includes(status)) {
     const approved = lastHistory("aprobada");
     cls = "approved";
-    html = `<strong>Aprobada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF está habilitado.`;
+    html = `<strong>Certificada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF está habilitado.`;
   } else if (!reviewer) {
     cls = "draft";
     html = "<strong>Borrador.</strong> Guarda tus avances: el Aprobador QA la revisa desde su bandeja.";
@@ -1533,7 +1564,7 @@ async function confirmDecision() {
 }
 
 /* ---------- Historial del acta ---------- */
-const HISTORY_LABELS = { enviada: "Enviada a revisión", aprobada: "Aprobada", rechazada: "Rechazada", creada: "Creada" };
+const HISTORY_LABELS = { enviada: "Enviada a revisión", aprobada: "Certificada", rechazada: "Rechazada", creada: "Creada", ajustada: "Ajustada" };
 
 function historyEntries() {
   const items = [...(currentActa?.history || [])];
