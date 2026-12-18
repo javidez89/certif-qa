@@ -6,16 +6,16 @@ const TABS = [
   { key: "pendientes", label: "Por revisar", reviewerOnly: true, match: (acta) => awaitsReview(acta) },
   { key: "todas", label: "Todas", match: () => true },
   { key: "borrador", label: "Borrador", match: (acta) => acta.status === "Borrador" },
-  { key: "revision", label: "En revisión", match: (acta) => acta.status === "En revision", analystOnly: true },
-  { key: "rechazado", label: "Rechazadas", match: (acta) => acta.status === "Rechazado" },
-  { key: "aprobado", label: "Aprobadas", match: (acta) => ["Aprobado", "Cerrado"].includes(acta.status) }
+  { key: "revision", label: "En revisión", match: (acta) => acta.status === "En revision", analystOnly: true, flowOnly: true },
+  { key: "rechazado", label: "Rechazadas", match: (acta) => acta.status === "Rechazado", flowOnly: true },
+  { key: "aprobado", label: "Certificadas", match: (acta) => ["Aprobado", "Cerrado"].includes(acta.status) }
 ];
 const STATUS_CLASS = { "Borrador": "draft", "En revision": "review", "Rechazado": "rejected", "Aprobado": "approved", "Cerrado": "approved" };
 let allActas = [];
 let activeTab = "";
 
 function visibleTabs(user) {
-  return TABS.filter((tab) => (tab.reviewerOnly ? isReviewer(user.role) : true) && (tab.analystOnly ? !isReviewer(user.role) : true));
+  return TABS.filter((tab) => (!tab.flowOnly || approvalFlowEnabled()) && (tab.reviewerOnly ? isReviewer(user.role) && approvalFlowEnabled() : true) && (tab.analystOnly ? !isReviewer(user.role) : true));
 }
 
 function renderTabs(user) {
@@ -26,6 +26,7 @@ function renderTabs(user) {
 }
 
 function awaitsReview(acta) {
+  if (!approvalFlowEnabled()) return false;
   return ["Borrador", "En revision"].includes(acta.status) && acta.owner?.id !== readSession()?.id;
 }
 
@@ -85,7 +86,7 @@ function renderCounters(user) {
     reviewer ? { key: "pendientes", label: "Por revisar", cls: "review" } : { key: "revision", label: "En revisión", cls: "review" },
     { key: "rechazado", label: "Rechazadas", cls: "rejected" },
     { key: "aprobado", label: "Certificadas", cls: "approved" }
-  ];
+  ].filter((item) => approvalFlowEnabled() || ["borrador", "aprobado"].includes(item.key));
   $("#inboxCounters").innerHTML = counters.map((item) => {
     const tab = TABS.find((entry) => entry.key === item.key);
     const count = allActas.filter(tab.match).length;

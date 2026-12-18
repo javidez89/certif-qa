@@ -11,7 +11,7 @@ Funciona en dos modos, que se detectan solos:
 | **Compartido** | OpenShift (servidor `server/server.mjs` + API) | Actas, notificaciones, estadísticas, usuarios, parámetros, catálogos y auditoría en el servidor, para todo el equipo. |
 | **Demo** | GitHub Pages o archivos HTML | En el navegador: el flujo se prueba entre usuarios del mismo navegador (por ejemplo, con dos pestañas). |
 
-> Versión actual: **2.12.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
+> Versión actual: **2.13.0** · Desarrollado por Javier Chilatra, especialista en control de calidad.
 >
 > **Ver en línea:** https://javidez89.github.io/certif-qa/ (se actualiza con cada push a `main`).
 > **Repositorio:** https://github.com/javidez89/certif-qa
@@ -125,7 +125,7 @@ npm test
 | Suite | Comando | Qué garantiza |
 |---|---|---|
 | Contrato de la API | `npm run test:api` | 66 pruebas: códigos de estado, validaciones, permisos, entradas hostiles, cabeceras de seguridad, concurrencia, persistencia y recuperación de datos. |
-| Funcional e2e | `npm run test:e2e` | 113 pruebas en `dist/` y `src/`: ingreso por rol, concepto GO / NO GO, flujo Analista → Aprobador QA, PDF, bandeja, estadísticas y administración. |
+| Funcional e2e | `npm run test:e2e` | 117 pruebas en `dist/` y `src/`: ingreso por rol, concepto GO / NO GO, flujo Analista → Aprobador QA, PDF, bandeja, estadísticas y administración. |
 | UX | `npm run test:ux` | 60 pruebas en `dist/` y `src/`: WCAG 2.1 AA con axe-core en todas las páginas y en las 9 secciones del acta, sin scroll horizontal de 320 a 1400 px, ingreso solo con teclado, foco en ventanas y Escape, menú en celular. |
 | Servidor | `npm run test:server` | Las suites funcional y UX contra el servidor real con API (la UX corre con datos cargados). |
 

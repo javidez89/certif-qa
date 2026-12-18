@@ -44,6 +44,8 @@ async def main():
             launch["executable_path"] = os.environ["CHROME_PATH"]
         browser = await p.chromium.launch(**launch)
         ctx = await browser.new_context(accept_downloads=True, viewport={"width": 1400, "height": 900})
+        # La suite principal prueba el flujo de aprobacion (apagado por defecto desde la 2.13.0).
+        await ctx.add_init_script("try { localStorage.setItem('certqa-flujo-aprobacion', 'on'); } catch (e) {}")
         page = await ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -575,6 +577,33 @@ async def main():
             check("auditoria registra ingresos, flujo y administracion", all(k in log for k in ["Publicó parámetros", "Creó usuario", "Agregó valor de catálogo"]), log.strip()[:120])
             await site.fill("#auditSearch", "Rechazó"); await site.wait_for_timeout(200)
             check("auditoria: el filtro encuentra el rechazo", "Rechazó" in await site.text_content("#auditTable tbody"))
+
+            # 2.13.0: sin flujo de aprobacion, el analista emite la certificacion y genera el PDF oficial.
+            solo = await browser.new_context(accept_downloads=True, viewport={"width": 1400, "height": 900})
+            an = await solo.new_page()
+            an.on("pageerror", lambda e: errors.append(str(e)))
+            await an.goto(URL); await an.wait_for_timeout(400)
+            await an.select_option("#loginUser", "analista"); await an.click("#btnLogin")
+            await an.wait_for_load_state("load"); await an.wait_for_timeout(400)
+            tabs = await an.evaluate("[...document.querySelectorAll('#inboxCounters [data-tab], #inboxCounters button')].map(b => b.textContent.replace(/\\d+/g, '').trim()).join('|')")
+            check("sin aprobación: la bandeja solo cuenta Borradores y Certificadas", "Rechazadas" not in tabs and "revisión" not in tabs, tabs)
+            await an.goto(URL); await an.wait_for_timeout(600)
+            if await an.is_visible("#feedbackClose"): await an.click("#feedbackClose")
+            bt = await an.evaluate("['btnSave','btnApprove','btnReject','btnCertify','btnPdf'].map(i => document.getElementById(i).hidden ? 0 : 1).join('')")
+            check("sin aprobación: el analista ve Emitir certificación (sin Aprobar ni Rechazar)", bt == "10011", bt)
+            await an.click("#btnCertify"); await an.wait_for_timeout(500)
+            msg = await an.text_content("#feedbackTitle")
+            check("emitir con campos vacíos queda bloqueado", msg == "Faltan campos obligatorios", msg)
+            await an.click("#feedbackClose")
+            await fill_valid(an)
+            await an.click("#btnCertify"); await an.wait_for_timeout(900)
+            msg = await an.text_content("#feedbackTitle")
+            if await an.is_visible("#feedbackClose"): await an.click("#feedbackClose")
+            st = await an.evaluate("""() => [document.querySelector('[name=estado_documento]').value, document.getElementById('docStateTitle').textContent,
+              document.getElementById('docStateDetail').textContent.startsWith('Emitido por'), document.body.classList.contains('acta-locked'),
+              !!makeExportClone().querySelector('.pdf-watermark'), outputFileName('pdf').includes('BORRADOR'), document.getElementById('btnCertify').hidden].join('|')""")
+            check("el analista emite la certificación: Certificado, sin marca de borrador y bloqueada", msg == "Certificación emitida" and st == "Aprobado|Certificado|true|true|false|false|true", msg + " / " + st)
+            await solo.close()
 
             check("sin errores de JavaScript", not errors, "; ".join(errors[:3]))
         except Exception as error:  # una excepcion no corta el reporte: queda como FALLA con su traza
