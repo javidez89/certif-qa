@@ -244,7 +244,8 @@ function initParams() {
 /* =========================== Catalogos =========================== */
 const CATALOG_INFO = {
   equipos: { title: "Equipos / Productos", help: "Sugerencias del campo «Equipo ágil / Producto» (punto 1).", field: "team" },
-  ambientes: { title: "Ambientes de prueba", help: "Sugerencias del campo «Ambiente de pruebas» (punto 1).", field: "ambiente" }
+  ambientes: { title: "Ambientes de prueba", help: "Opciones adicionales de la lista «Ambiente de pruebas» (punto 1). QA, PREPRO, PROD y TEST siempre están.", field: "ambiente" },
+  aprobadores: { title: "Aprobadores", help: "Nombres de la lista «Aprobador» del acta (punto 1 y panel de aprobación), además de los usuarios con rol Aprobador.", field: "approver" }
 };
 let activeCatalog = "equipos";
 let actaSummaries = [];

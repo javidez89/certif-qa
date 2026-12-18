@@ -159,15 +159,15 @@
             </div>
             <div class="section-body grid">
               <div class="field"><label>Fecha de certificación</label><input type="date" name="fecha_certificacion" data-required="true"></div>
-              <div class="field"><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option value="En revision">En revisión</option><option>Aprobado</option><option>Cerrado</option></select></div>
+              <!-- 2.8.0: el estado ya no se muestra en el punto 1 (se ve en el encabezado y en la bandeja); el control guarda el estado del flujo. -->
+              <div class="field state-holder" hidden><label>Estado del documento</label><select name="estado_documento"><option>Borrador</option><option value="En revision">En revisión</option><option>Aprobado</option><option>Cerrado</option></select></div>
               <div class="field"><label>Equipo ágil / Producto</label><input name="equipo_producto" data-required="true" list="dlEquipos"></div>
-              <div class="field"><label>Release / Versión producción</label><input name="release" data-required="true"></div>
+              <div class="field"><label>Release versión certificada</label><input name="release" data-required="true"></div>
               <div class="field"><label>Build / Commit versión aplicativo</label><input name="build"></div>
-              <div class="field"><label>Ambiente de pruebas</label><input name="ambiente" data-required="true" list="dlAmbientes"></div>
+              <div class="field"><label>Ambiente de pruebas</label><select name="ambiente" data-required="true"><option value="">Selecciona…</option><option>QA</option><option>PREPRO</option><option>PROD</option><option>TEST</option></select></div>
               <div class="field"><label>Aprobador</label><input name="aprobador_coordinador"></div>
               <div class="field"><label>Product Owner / Líder técnico</label><input name="aprobador_po_lider"></div>
-              <div class="field"><label>Responsable QA</label><input name="especialista_qa" data-required="true"></div>
-              <div class="field"><label>Analistas de prueba <small class="optional-tag">(separa varios con coma)</small></label><input name="analistas_prueba" data-required="true"></div>
+              <div class="field"><label>Responsables QA <small class="optional-tag no-print">(separa varios con coma)</small></label><input name="especialista_qa" data-required="true"></div>
               <div class="fourd-resp full">
                 <div class="fourd-resp-head">
                   <strong>Responsables de las 4D</strong>
@@ -216,7 +216,7 @@
             <div class="section-head">
               <div>
                 <h3><span class="sec-num">4</span>Historias, requisitos y trazabilidad</h3>
-                <p>Cada requisito con la cantidad de casos manuales, automatizados e híbridos que lo cubren.</p>
+                <p>Agrupado por HU: cada requisito con la cantidad de casos manuales, automatizados e híbridos que lo cubren.</p>
               </div>
               <button type="button" class="btn no-print" id="addRequirement">Agregar requisito</button>
             </div>
@@ -226,14 +226,14 @@
                 <table id="requirementsTable">
                   <thead>
                     <tr>
-                      <th>ID requisito</th>
                       <th>HU</th>
+                      <th>ID requisito</th>
                       <th>Manuales</th>
                       <th>Automatizados</th>
                       <th>Híbridos</th>
                       <th>Total casos</th>
-                      <th>Etiquetas</th>
-                      <th>URL</th>
+                      <th>Etiqueta Jira</th>
+                      <th>URL filtro Jira</th>
                       <th class="row-actions no-print"></th>
                     </tr>
                   </thead>
@@ -445,11 +445,12 @@
         </aside>
         </div>
         <footer class="certificate-footer">
-          <strong>Certificación QA v<span data-app-version>2.7.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
+          <strong>Certificación QA v<span data-app-version>2.8.0</span></strong> · Desarrollado por Javier Chilatra, especialista en control de calidad.
         </footer>
       </form>
       <datalist id="dlEquipos"></datalist>
       <datalist id="dlAmbientes"></datalist>
+      <img id="pdfLogoPng" src="assets/img/logo.png" alt="" hidden>
       <datalist id="dlAprobadores"></datalist>
       <datalist id="dlAnalistas"></datalist>
       <datalist id="dlAnalistasMulti"></datalist>
@@ -504,7 +505,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.7.0</span></span>
+      <span>Certificación de software QA · Plataforma estándar de QA · versión <span data-app-version>2.8.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>

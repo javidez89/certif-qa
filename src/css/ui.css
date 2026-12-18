@@ -602,3 +602,98 @@ small.block { display: block; color: #6B7280; }
 input[list]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
 input[list]:hover::-webkit-calendar-picker-indicator,
 input[list]:focus::-webkit-calendar-picker-indicator { opacity: 1; }
+
+/* =====================================================================
+   2.8.0 · Punto 4 agrupado por HU (pantalla)
+   ===================================================================== */
+#requirementsTable tbody tr.hu-start td { border-top: 2px solid #C7D2FE; }
+#requirementsTable tbody tr:first-child.hu-start td { border-top: 0; }
+#requirementsTable tbody tr.hu-cont td { border-top-color: transparent; }
+#requirementsTable tbody tr.hu-cont .hu-cell input {
+  color: transparent; background: transparent; border-color: transparent; box-shadow: none;
+  background-image: linear-gradient(#C7D2FE, #C7D2FE); background-size: 2px 70%; background-repeat: no-repeat; background-position: 14px center;
+}
+#requirementsTable tbody tr.hu-cont .hu-cell input:focus { color: inherit; background: #fff; border-color: #A5B4FC; background-image: none; }
+#requirementsTable .hu-start .hu-cell input { font-weight: 700; color: #3730A3; }
+#requirementsTable .row-actions { white-space: nowrap; }
+#requirementsTable .add-to-hu { margin-right: 4px; color: #4F46E5; font-weight: 800; }
+#requirementsTable th:nth-child(9) { width: 7%; }
+
+/* Textos largos: crecen con el contenido */
+#qaForm:not(.pdf-document) textarea { overflow-y: auto; resize: vertical; }
+
+/* =====================================================================
+   2.8.0 · PDF compacto (vista previa y archivo)
+   Mismo diseño en la vista previa y en el PDF; sin depender del ancho de la ventana.
+   ===================================================================== */
+.certificate.pdf-document { width: 1040px; font-size: 10.5px; color: #111827; background: #fff; }
+.certificate.pdf-document .hero { padding: 14px 18px; gap: 16px; }
+.certificate.pdf-document .hero h2 { font-size: 20px; margin: 4px 0 8px; }
+.certificate.pdf-document .hero-logo { width: 40px; height: 40px; }
+.certificate.pdf-document .hero-meta { gap: 6px; }
+.certificate.pdf-document .hero-meta div { padding: 5px 8px; }
+.certificate.pdf-document .kpis { padding: 8px 12px; gap: 6px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.certificate.pdf-document .kpi { padding: 6px 8px; min-height: 0; }
+.certificate.pdf-document .kpi span { font-size: 9px; }
+.certificate.pdf-document .kpi strong { font-size: 15px; }
+.certificate.pdf-document .content { display: block; padding: 6px 12px 10px; }
+.certificate.pdf-document .content > section { margin: 0 0 8px; border-radius: 8px; box-shadow: none; overflow: visible; }
+.certificate.pdf-document .section-head { padding: 6px 10px; }
+.certificate.pdf-document .section-head h3 { font-size: 12.5px; margin: 0; }
+.certificate.pdf-document .section-head p { display: none; }
+.certificate.pdf-document .sec-num { width: 18px; height: 18px; font-size: 10px; }
+.certificate.pdf-document .section-body { padding: 8px 10px; }
+/* Campos en 4 columnas; los textos largos ocupan media fila */
+.certificate.pdf-document .section-body.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 14px; }
+.certificate.pdf-document .section-body.grid > .field { grid-column: auto; min-width: 0; }
+.certificate.pdf-document .section-body.grid > .field:has(.pdf-value.long) { grid-column: span 2; }
+.certificate.pdf-document .section-body.grid > .field.full:not(:has(.pdf-value.long)) { grid-column: 1 / -1; }
+.certificate.pdf-document .field { gap: 1px; break-inside: avoid; }
+.certificate.pdf-document .field label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6B7280; margin: 0; }
+.certificate.pdf-document .field label small { display: none; }
+.certificate.pdf-document .field .pdf-value { font-size: 10.5px; font-weight: 600; line-height: 1.35; color: #111827; word-break: break-word; }
+.certificate.pdf-document .pdf-value.long { white-space: pre-line; font-weight: 500; }
+.certificate.pdf-document .fourd-resp { grid-column: 1 / -1; padding: 0; background: none; border: 0; }
+.certificate.pdf-document .fourd-resp-head { margin: 2px 0 4px; }
+.certificate.pdf-document .fourd-resp-head strong { font-size: 8.5px; text-transform: uppercase; letter-spacing: .04em; color: #6B7280; }
+.certificate.pdf-document .fourd-resp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 14px; }
+.certificate.pdf-document .fourd-resp-grid .field { padding-left: 8px; border-left-width: 3px; }
+.certificate.pdf-document .fourd-resp-grid label { font-size: 8.5px; }
+/* Tablas compactas y legibles */
+.certificate.pdf-document .table-wrap { overflow: visible; border-radius: 6px; box-shadow: none; }
+.certificate.pdf-document table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 9.5px; }
+.certificate.pdf-document th { padding: 5px 6px; font-size: 9px; line-height: 1.2; text-transform: none; white-space: normal; }
+.certificate.pdf-document td { padding: 4px 6px; vertical-align: top; line-height: 1.3; }
+.certificate.pdf-document td .pdf-value { font-size: 9.5px; word-break: break-word; }
+.certificate.pdf-document td .pdf-value.url { font-size: 8.5px; }
+.certificate.pdf-document tr { break-inside: avoid; }
+/* Punto 4: HU combinada por grupo */
+.certificate.pdf-document #requirementsTable td.hu-group { background: #EEF2FF; font-weight: 700; vertical-align: middle; border-right: 2px solid #C7D2FE; }
+.certificate.pdf-document #requirementsTable td.hu-group .pdf-value { font-weight: 800; color: #3730A3; }
+.certificate.pdf-document #requirementsTable th:nth-child(1) { width: 10%; }
+.certificate.pdf-document #requirementsTable th:nth-child(2) { width: 11%; }
+.certificate.pdf-document #requirementsTable th:nth-child(3),
+.certificate.pdf-document #requirementsTable th:nth-child(4),
+.certificate.pdf-document #requirementsTable th:nth-child(5),
+.certificate.pdf-document #requirementsTable th:nth-child(6) { width: 9%; }
+.certificate.pdf-document #requirementsTable th:nth-child(7) { width: 15%; }
+.certificate.pdf-document #requirementsTable th:nth-child(8) { width: 28%; }
+/* Criterios y cierre */
+.certificate.pdf-document .criteria-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.certificate.pdf-document .criterion { min-height: 0; padding: 6px 8px; }
+.certificate.pdf-document .criterion span { font-size: 9px; }
+.certificate.pdf-document .criterion strong { font-size: 13px; }
+.certificate.pdf-document .print-note { font-size: 9px; padding: 6px 10px; margin: 6px 0; }
+.certificate.pdf-document .cert-statement { margin-top: 8px; padding: 10px 12px; }
+.certificate.pdf-document .cert-statement p { font-size: 11px; }
+.certificate.pdf-document .cert-statement-badge { width: 30px; height: 30px; }
+.certificate.pdf-document .certificate-footer { padding: 6px 12px; font-size: 9px; }
+.certificate.pdf-document .cycle-card { padding: 6px 8px; }
+.certificate.pdf-document .section-body.grid > .field { display: flex; flex-direction: column; justify-content: flex-start; align-self: start; }
+.certificate.pdf-document table,
+.certificate.pdf-document #evidenceTable,
+.certificate.pdf-document #testTypesTable,
+.certificate.pdf-document #defectsTable { min-width: 0 !important; width: 100% !important; }
+.certificate.pdf-document .section-body.grid.pdf-rows { display: block; }
+.certificate.pdf-document .pdf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; margin-bottom: 6px; align-items: start; }
+.certificate.pdf-document .pdf-row:last-child { margin-bottom: 0; }

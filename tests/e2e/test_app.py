@@ -36,7 +36,7 @@ def check(name, cond, extra=""):
 async def fill_valid(page):
     await page.evaluate("""() => {
       const set = (n, v) => { const el = document.querySelector(`[name="${n}"]`); el.value = v; };
-      set('fecha_certificacion','2026-12-01'); set('especialista_qa','Javier'); set('analistas_prueba','Bairon');
+      set('fecha_certificacion','2026-12-01'); set('especialista_qa','Javier');
       set('equipo_producto','Pagos'); set('release','R 2026.12 Pagos'); set('ambiente','QA'); set('build','a1b2c3');
       set('objetivo','Validar'); set('alcance','Todo'); set('insumos','Datos QA');
       set('ciclos_cantidad','2'); set('ciclos_link','https://jira.example.com/ciclos/R2026');
@@ -89,8 +89,17 @@ async def main():
         check("trazabilidad suma casos manuales, automatizados e híbridos", vals["n"] == "3" and vals["st"] == "url" and vals["cases"] == "3", json.dumps(vals))
         fd = await page.evaluate("['discovery','design','develop','delivery'].every(d => document.querySelector(`[name='resp_4d_${d}']`)) + '|' + (window.ROLE_NAMES || ROLE_NAMES).coordinador")
         check("punto 1 con responsables de las 4D y rol Aprobador", fd == "true|Aprobador", fd)
+        p1 = await page.evaluate("""() => [
+          !document.querySelector('[name=analistas_prueba]'),
+          document.querySelector('[name=estado_documento]').closest('.field').hidden,
+          document.querySelector('[name=release]').closest('.field').querySelector('label').textContent,
+          document.querySelector('[name=ambiente]').tagName,
+          [...document.querySelector('[name=ambiente]').options].map(o => o.value).filter(Boolean).join(','),
+          document.querySelector('[name=especialista_qa]').getAttribute('list')].join('|')""")
+        check("punto 1: sin analistas ni estado, release certificada, ambiente en lista, varios responsables QA",
+              p1 == "true|true|Release versión certificada|SELECT|QA,PREPRO,PROD,TEST|dlAnalistasMulti", p1)
         check("punto 1 sin version front/back y con responsables",
-              not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Aprobador", "Product Owner / Líder técnico", "Responsable QA"]), vals["label"])
+              not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Aprobador", "Product Owner / Líder técnico", "Responsables QA"]), vals["label"])
 
         head = await page.evaluate("""() => [ '#summaryRelease', '#summaryTeam', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
         check("encabezado resume release, equipo, ambiente y fecha", head == "R 2026.12 Pagos|Pagos|QA|01/12/2026", head)
@@ -177,6 +186,29 @@ async def main():
         check("migra actas 2.2.0 al nuevo punto 5 y 8", mig == "Si|Si|Rendimiento, Compatibilidad|ok|QA-UAT|Completado|", mig)
         req = await page.evaluate("[normalizeParams({ version: 3, requiredTypes: [0, 4, 6, 7] }).requiredTypes.join(','), normalizeParams({ version: 1, typesSchema: 2, requiredTypes: [0, 1, 2] }).requiredTypes.join(',')].join('|')")
         check("migra tipos obligatorios de parámetros anteriores", req == "0,5,6|0,1,3", req)
+        m5 = await page.evaluate("""JSON.stringify(migrateDraftV5({ format: 5, requirements: [['REQ-1', 'HU-1', '2', '', '', 'pagos', 'https://x.co']],
+          fields: { especialista_qa: 'Javier', analistas_prueba: 'Bairon, Javier' } }))""")
+        check("migra actas 2.7.0: HU primero y analistas a Responsables QA",
+              '"requirements":[["HU-1","REQ-1","2","","","pagos","https://x.co"]]' in m5 and '"especialista_qa":"Javier, Bairon"' in m5 and "analistas_prueba" not in m5, m5)
+        ct = await page.evaluate("compactText('  Linea 1   con  espacios \\r\\n\\r\\n\\r\\n\\t- item\\t\\n\\n')")
+        check("punto 2: el texto pegado se compacta", ct == "Linea 1 con espacios\n- item", repr(ct))
+        grp = await page.evaluate("""() => {
+          const body = document.querySelector('#requirementsTable tbody');
+          const saved = serialize();
+          while (body.querySelectorAll('tr').length < 3) document.getElementById('addRequirement').click();
+          const rows = body.querySelectorAll('tr');
+          [['HU-1','A'],['HU-2','B'],['HU-1','C']].forEach(([hu, id], i) => { rows[i].querySelector("[name^='req_hu_']").value = hu; rows[i].querySelector("[name^='req_id_']").value = id; });
+          groupRequirementsByHu();
+          const order = [...body.querySelectorAll('tr')].map(r => r.querySelector("[name^='req_id_']").value + (r.classList.contains('hu-cont') ? '*' : '')).join(',');
+          addRequirementToHu(body.querySelector('tr'));
+          const after = [...body.querySelectorAll('tr')].map(r => r.querySelector("[name^='req_hu_']").value).join(',');
+          const clone = makeExportClone();
+          const spans = [...clone.querySelectorAll('#requirementsTable tbody td.hu-group')].map(td => td.rowSpan).join(',');
+          const types = clone.querySelectorAll('#testTypesTable tbody tr').length;
+          applyData(saved);
+          return [order, after, spans, types].join('|'); }""")
+        check("punto 4: agrupa por HU, agrega a la HU y combina la HU en el PDF; el PDF trae los tipos de prueba",
+              grp.startswith("A,C*,B|HU-1,HU-1,HU-1,HU-2|3,1|") and int(grp.split("|")[3]) >= 3, grp)
         m4 = await page.evaluate("JSON.stringify(migrateDraftV4({ format: 4, requirements: [['REQ-1', 'HU-1', 'QA-1, QA-2; QA-1', 'pagos', 'https://x.co']] }).requirements[0])")
         check("migra requisitos 2.3.0: IDs de casos -> casos manuales", m4 == '["REQ-1","HU-1","2","","","pagos","https://x.co"]', m4)
 
@@ -218,6 +250,9 @@ async def main():
           req2: document.querySelectorAll('#requirementsTable tbody tr')[2]?.querySelector("[name^='req_id_']").value,
           risk3: document.querySelectorAll('#risksTable tbody tr')[1]?.querySelector("[name^='risk_id_']").value,
           release: document.querySelector("[name='release']").value, id: currentCertificationId })""")
+        # Punto 4: orden HU primero y agrupacion por HU
+        heads = await page.evaluate("[...document.querySelectorAll('#requirementsTable thead th')].map(t => t.textContent.trim()).slice(0, 8).join('|')")
+        check("punto 4: columnas en el orden pedido", heads == "HU|ID requisito|Manuales|Automatizados|Híbridos|Total casos|Etiqueta Jira|URL filtro Jira", heads)
         check("al reabrir el acta las filas vuelven en orden", vals["req2"] == "REQ-3" and vals["risk3"] == "R-3" and vals["id"] == cert_id, json.dumps(vals))
 
         await page.click("#btnApprove")
@@ -533,11 +568,11 @@ async def main():
         check("acta nueva usa los parametros vigentes (1 alto abierto permitido)", d != "NO GO", d)
         check("el acta sugiere los equipos del catalogo", "Pagos digitales" in dl, dl)
         people = await site.evaluate("""() => { const o = (id) => [...document.querySelectorAll(`#${id} option`)].map((x) => x.value).join(',');
-          const f = document.querySelector('[name=analistas_prueba]'); f.value = 'Diana Perez, '; f.dispatchEvent(new Event('input', { bubbles: true }));
+          const f = document.querySelector('[name=especialista_qa]'); f.value = 'Diana Perez, '; f.dispatchEvent(new Event('input', { bubbles: true }));
           return [o('dlAprobadores'), o('dlAnalistas'), o('dlPersonas'), document.querySelector('[name=resp_4d_design]').getAttribute('list'),
             document.querySelector('[name=especialista_qa]').getAttribute('list'), o('dlAnalistasMulti')].join('|'); }""")
-        check("listas de personas: aprobadores, analistas activos y 4D desde Usuarios",
-              people == "Pedro Ruiz||Diana Perez,Pedro Ruiz|dlPersonas|dlAnalistas|" or people.startswith("Pedro Ruiz|Diana Perez|Diana Perez,Pedro Ruiz|dlPersonas|dlAnalistas|"), people)
+        check("listas de personas: aprobadores (catálogo + usuarios), analistas y 4D",
+              people == "Didier Jair Gaitán Morales,Moisés Felipe Rodríguez,Pedro Ruiz,Yuliette Liliana Peña|Diana Perez|Diana Perez,Didier Jair Gaitán Morales,Moisés Felipe Rodríguez,Pedro Ruiz,Yuliette Liliana Peña|dlPersonas|dlAnalistasMulti|", people)
 
         await site.goto(page_url("auditoria.html")); await site.wait_for_timeout(700)
         log = await site.text_content("#auditTable tbody")
