@@ -65,7 +65,7 @@ function renderStats() {
 
   $("#statsSummary").innerHTML = [
     statCard("Certificaciones", formatNumber(totals.certifications), `${formatNumber(totals.approved)} aprobadas`),
-    statCard("Tasa de aprobación", `${approvalRate}%`, "Aprobado o Cerrado", approvalRate >= 80 ? "ok" : approvalRate ? "warn" : ""),
+    statCard("Tasa de aprobación", `${approvalRate}%`, "Actas certificadas", approvalRate >= 80 ? "ok" : approvalRate ? "warn" : ""),
     statCard("Casos de prueba", formatNumber(totals.cases), `${formatNumber(totals.stories)} requisitos trazados`),
     statCard("Bugs encontrados", formatNumber(totals.bugs), `${formatNumber(openCriticalHigh)} críticos o altos abiertos`, openCriticalHigh ? "bad" : "")
   ].join("");

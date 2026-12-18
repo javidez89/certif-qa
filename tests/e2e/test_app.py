@@ -158,6 +158,12 @@ async def main():
             # Punto 9: justificacion opcional y declaracion final de Calidad segun el concepto
             st = await page.evaluate("[document.getElementById('certStatement').dataset.concept, document.getElementById('certStatementText').textContent].join('|')")
             check("punto 9: declaración de Calidad con concepto GO", st.startswith("go|Dados los resultados de las pruebas ejecutadas") and "a conformidad" in st, st[:120])
+            ds = await page.evaluate("""() => { const c = makeExportClone();
+              return [document.getElementById('docState').dataset.state, document.getElementById('docStateTitle').textContent,
+                !!c.querySelector('.pdf-watermark'), outputFileName('pdf').endsWith('_BORRADOR.pdf'),
+                !!document.querySelector('[name=ciclo_zephyr]') && document.querySelector('[name=ciclo_zephyr]').closest('.section-body').querySelector('.field input').name].join('|'); }""")
+            check("estado oficial Borrador: marca de agua y nombre de archivo; ciclo Zephyr antes de la cantidad",
+                  ds == "draft|Borrador|true|true|ciclo_zephyr", ds)
             hid = await page.evaluate("[document.querySelector('.concept-emitted').hidden, !document.getElementById('summaryStatus'), !document.getElementById('btnSubmit'), !document.getElementById('dpConcept')].join('|')")
             check("sin concepto emitido, sin estado en el encabezado y sin Enviar a revisión", hid == "true|true|true|true", hid)
 
@@ -305,7 +311,7 @@ async def main():
             await page.click("#siteNav [data-nav='actas']")
             await page.wait_for_load_state("load"); await page.wait_for_timeout(500)
             rows = await page.text_content("#actasTable tbody")
-            check("bandeja lista el acta aprobada sin pedir clave", "R 2026.12 Pagos" in rows and "Aprobado" in rows, rows[:120].strip())
+            check("bandeja lista el acta aprobada como Certificado sin pedir clave", "R 2026.12 Pagos" in rows and "Certificado" in rows, rows[:120].strip())
             await page.click("#actasTable tbody a")
             await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
             vals = await page.evaluate("""() => ({ id: currentCertificationId, concept: document.querySelector('#conceptoEmitido').value,
@@ -429,6 +435,10 @@ async def main():
             await page.wait_for_load_state("load"); await page.wait_for_timeout(700)
             b = await buttons()
             check("acta aprobada: el analista ya puede exportar el PDF (y no editar)", b == "0001", b)
+            cs = await page.evaluate("""() => { const c = makeExportClone();
+              return [document.getElementById('docStateTitle').textContent, !!c.querySelector('.pdf-watermark'), outputFileName('pdf').includes('BORRADOR'),
+                document.getElementById('docStateDetail').textContent.startsWith('Aprobado por')].join('|'); }""")
+            check("acta certificada: PDF oficial sin marca de borrador", cs == "Certificado|false|false|true", cs)
             await page.click("#btnPdf")
             await page.wait_for_selector("#pdfPreviewModal:not([hidden])")
             check("analista abre la vista previa del PDF de su acta aprobada", "R Flujo 1" in await page.text_content("#pdfPreviewBody"))

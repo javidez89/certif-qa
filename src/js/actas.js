@@ -84,7 +84,7 @@ function renderCounters(user) {
     { key: "borrador", label: "Borradores", cls: "draft" },
     reviewer ? { key: "pendientes", label: "Por revisar", cls: "review" } : { key: "revision", label: "En revisión", cls: "review" },
     { key: "rechazado", label: "Rechazadas", cls: "rejected" },
-    { key: "aprobado", label: "Aprobadas", cls: "approved" }
+    { key: "aprobado", label: "Certificadas", cls: "approved" }
   ];
   $("#inboxCounters").innerHTML = counters.map((item) => {
     const tab = TABS.find((entry) => entry.key === item.key);
