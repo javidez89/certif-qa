@@ -95,8 +95,10 @@ async def main():
             check("punto 1 sin version front/back y con responsables",
                   not vals["front"] and all(x in vals["label"] for x in ["Build / Commit versión aplicativo", "Aprobador", "Product Owner / Líder técnico", "Responsables QA"]), vals["label"])
 
-            head = await page.evaluate("""() => [ '#summaryRelease', '#summaryTeam', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
-            check("encabezado resume release, equipo, ambiente y fecha", head == "R 2026.12 Pagos|Pagos|QA|01/12/2026", head)
+            head = await page.evaluate("""() => [ '#summaryHu', '#summaryRelease', '#summaryTeam', '#summaryPlatform', '#summaryEnv', '#summaryDate' ].map(s => document.querySelector(s).textContent).join('|')""")
+            check("encabezado: HU con la versión certificada al lado, equipo, plataforma, ambiente y fecha", head.split("|")[1:] == ["R 2026.12 Pagos", "Pagos", "Portal Pagos", "QA", "01/12/2026"] and head.split("|")[0] not in ("", "Sin HU"), head)
+            p1b = await page.evaluate("""() => [document.querySelector('[name=plataforma_aplicativo]').dataset.required, document.querySelector('[name=version_artefactos]').dataset.required || 'no'].join('|')""")
+            check("punto 1: plataforma o aplicativo obligatoria y versión de artefactos opcional", p1b == "true|no", p1b)
             sel = await page.evaluate("document.querySelector('[name=\"test_done_0\"]').selectedOptions[0].textContent")
             check("listas muestran Sí con tilde (valor interno sin tilde)", sel == "Sí", sel)
 
@@ -500,8 +502,8 @@ async def main():
             check("portada: boton Ingresar abre el acta", site.url.endswith("app.html") and await site.is_visible("#authScreen"), site.url)
             await site.goto(page_url("manual.html"))
             n = await site.evaluate("document.querySelectorAll('.manual-content section').length")
-            check("manual carga sus 10 secciones", n == 10, str(n))
-            await site.fill("#manualSearch", "rechaz")
+            check("manual del analista carga sus 10 secciones", n == 10, str(n))
+            await site.fill("#manualSearch", "borrador")
             ms = await site.evaluate("[document.querySelectorAll('.manual-content section.search-hidden').length, document.querySelectorAll('.manual-content mark').length].join('|')")
             check("manual: el buscador filtra y resalta", int(ms.split("|")[0]) > 0 and int(ms.split("|")[1]) > 0, ms)
 
@@ -592,6 +594,9 @@ async def main():
             an = await solo.new_page()
             an.on("pageerror", lambda e: errors.append(str(e)))
             await an.goto(URL); await an.wait_for_timeout(400)
+            only = await an.evaluate("[...document.querySelectorAll('#loginUser option')].map(o => (users.find(u => u.id === o.value) || {}).role).join(',') + '|' + document.querySelectorAll('#roleCards .role-card').length + '|' + document.querySelector('#loginUser option[value=analista]')?.value")
+            roles, ncards, has = only.split("|")
+            check("fase 1: el ingreso solo ofrece usuarios Analista de calidad", set(roles.split(",")) == {"analista"} and int(ncards) == len(roles.split(",")) and has == "analista", only)
             await an.select_option("#loginUser", "analista"); await an.click("#btnLogin")
             await an.wait_for_load_state("load"); await an.wait_for_timeout(400)
             tabs = await an.evaluate("[...document.querySelectorAll('#inboxCounters [data-tab], #inboxCounters button')].map(b => b.textContent.replace(/\\d+/g, '').trim()).join('|')")

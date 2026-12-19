@@ -105,9 +105,11 @@ const ROLE_CARDS = {
 
 function fillLoginUsers() {
   const current = $("#loginUser").value;
-  const list = activeUsers();
+  const list = loginUsers();
   $("#loginUser").innerHTML = list.map((user) => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.label)}</option>`).join("");
   if (list.some((user) => user.id === current)) $("#loginUser").value = current;
+  // 2.14.0: con un solo usuario (fase 1: Analista de calidad) basta la tarjeta; la lista no se muestra.
+  $("#loginUser").closest(".field")?.classList.toggle("visually-hidden-field", list.length <= 1);
   const cards = $("#roleCards");
   if (!cards) return;
   cards.innerHTML = list.map((user) => {
@@ -159,7 +161,7 @@ function checkSessionTimeout() {
 let loggingIn = false;
 async function login() {
   if (loggingIn) return;
-  const selectedUser = activeUsers().find((user) => user.id === $("#loginUser").value);
+  const selectedUser = loginUsers().find((user) => user.id === $("#loginUser").value);
   if (!selectedUser) {
     $("#loginError").textContent = "Selecciona un usuario.";
     return;
@@ -752,7 +754,11 @@ function splitPdfLines(clone) {
  * partido entre dos paginas, lo pasa completo a la siguiente con un espacio justo del tamaño necesario.
  * Los textos largos se paginan linea por linea, asi no quedan paginas casi vacias.
  */
-const PDF_PAGE_HEIGHT_PX = Math.floor(1040 * (210 - 16) / (297 - 24)) - 2;
+// 2.14.0: alto exacto con el que html2pdf corta el lienzo (scale 2): floor(2080 * 194 / 273) / 2 = 739 px.
+// Antes se restaban 2 px por pagina y el error se acumulaba: desde la tercera pagina un bloque podia quedar
+// corrido unos pixeles y el pie del acta pasaba solo a una pagina extra. La holgura va en PDF_PAGE_SAFE_PX.
+const PDF_PAGE_HEIGHT_PX = Math.floor(1040 * 2 * (210 - 16) / (297 - 24)) / 2;
+const PDF_PAGE_SAFE_PX = 3;
 function paginatePdf(clone, pageHeight = PDF_PAGE_HEIGHT_PX) {
   const selector = [
     ".hero", ".kpis", ".section-head", ".pdf-row:not(.long)", ".pdf-row.long .field > label", ".pdf-line",
@@ -761,20 +767,30 @@ function paginatePdf(clone, pageHeight = PDF_PAGE_HEIGHT_PX) {
   ].join(", ");
   const units = $$(selector, clone).filter((unit, index, all) => !all.some((other) => other !== unit && other.contains(unit)));
   const origin = () => clone.getBoundingClientRect().top;
-  units.forEach((unit) => {
+  units.forEach((item, index) => {
     const base = origin();
+    // 2.14.0: el pie del documento nunca queda solo en una pagina: si no cabe, viaja con la ultima seccion
+    // completa cuando es corta (por ejemplo el historial) o, si es larga, con su ultimo bloque.
+    const footer = item.matches(".certificate-footer") && index > 0 ? item : null;
+    let unit = footer ? units[index - 1] : item;
+    if (footer) {
+      const sections = $$(".content > section", clone).filter((section) => section.offsetHeight > 0);
+      const last = sections[sections.length - 1];
+      if (last && footer.getBoundingClientRect().bottom - last.getBoundingClientRect().top < pageHeight / 3) unit = last;
+    }
     const rect = unit.getBoundingClientRect();
     const top = rect.top - base;
     // Un titulo de seccion o el rotulo de un campo no se quedan solos al final de la pagina: viajan
     // con lo que sigue (la primera linea del texto o el primer bloque de la seccion).
-    let height = rect.height + (unit.matches(".section-head, thead tr") ? 48 : 0);
-    if (unit.matches(".field > label")) {
+    let height = footer ? footer.getBoundingClientRect().bottom - rect.top
+      : rect.height + (unit.matches(".section-head, thead tr") ? 48 : 0);
+    if (!footer && unit.matches(".field > label")) {
       const first = unit.parentElement.querySelector(".pdf-line, .pdf-value");
       if (first) height = Math.max(height, first.getBoundingClientRect().bottom - rect.top);
     }
     if (height >= pageHeight || height <= 0) return;
     const page = Math.floor(top / pageHeight);
-    if (Math.floor((top + height - 1) / pageHeight) === page) return;
+    if (Math.floor((top + height - 1 + PDF_PAGE_SAFE_PX) / pageHeight) === page) return;
     const gap = Math.ceil((page + 1) * pageHeight - top);
     if (unit.tagName === "TR") {
       const spacer = document.createElement("tr");
@@ -1101,13 +1117,26 @@ function recalc() {
   if (typeof syncDecisionPanel === "function" && currentUser) syncDecisionPanel();
 }
 
+/** HU del punto 4 para el encabezado: hasta tres, y "+N" si hay mas. */
+function summaryHuText() {
+  const hus = [];
+  $$("#requirementsTable input[name^='req_hu_']").forEach((input) => {
+    const hu = input.value.trim();
+    if (hu && !hus.some((item) => normalizeText(item) === normalizeText(hu))) hus.push(hu);
+  });
+  if (!hus.length) return "Sin HU";
+  return hus.length > 3 ? `${hus.slice(0, 3).join(", ")} +${hus.length - 3}` : hus.join(", ");
+}
+
 /** Encabezado del acta: resumen gerencial con los datos clave del punto 1. */
 function updateSummary() {
   const value = (name) => String($(`[name="${name}"]`)?.value || "").trim();
   const date = value("fecha_certificacion");
   const status = $("[name='estado_documento']");
   $("#summaryRelease").textContent = value("release") || "Nuevo release";
+  $("#summaryHu").textContent = summaryHuText();
   $("#summaryTeam").textContent = value("equipo_producto") || "Sin definir";
+  $("#summaryPlatform").textContent = value("plataforma_aplicativo") || "Sin definir";
   $("#summaryEnv").textContent = value("ambiente") || "Sin definir";
   $("#summaryDate").textContent = date ? date.split("-").reverse().join("/") : "Sin definir";
   if ($("#summaryStatus")) $("#summaryStatus").textContent = status?.options[status.selectedIndex]?.textContent || "Borrador";
@@ -1920,7 +1949,7 @@ async function saveActa() {
     } else {
       await persistActa();
     }
-    showPopup({ title: "Acta guardada", message: Store.mode === "servidor" ? "Los cambios quedaron guardados." : "Los cambios quedaron guardados en este navegador (modo demo).", detail: `ID ${currentCertificationId}` });
+    showPopup({ title: "Acta guardada", message: Store.mode === "servidor" ? "Los cambios quedaron guardados." : "Los cambios quedaron guardados en este navegador.", detail: `ID ${currentCertificationId}` });
   } catch (error) {
     console.error(error);
     showPopup({ type: "error", title: "No se pudo guardar", message: "Revisa la conexión e intenta de nuevo." });

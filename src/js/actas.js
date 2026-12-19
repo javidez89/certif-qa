@@ -135,7 +135,7 @@ async function loadActas() {
     : `${allActas.length} acta${allActas.length === 1 ? "" : "s"} · el PDF se puede generar desde cada acta`;
   $("#modeNote").textContent = Store.mode === "servidor"
     ? "Las actas se guardan en el servidor y se comparten con tu equipo."
-    : "Modo demo: las actas y notificaciones se guardan en este navegador. Para probar el flujo, abre otra pestaña e ingresa con otro usuario.";
+    : "Sin conexión con el servidor: las actas se guardan en este navegador.";
   renderTabs(user);
   renderCounters(user);
   renderTable();

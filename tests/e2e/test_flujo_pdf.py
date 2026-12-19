@@ -210,7 +210,7 @@ async def main(flow):
                 await page.evaluate("""() => {
                   const set = (n, v) => { const el = document.querySelector(`[name="${n}"]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
                   set('fecha_certificacion', '2026-12-15'); set('release', 'R-2026.12 Pagos Certificado'); set('build', 'a1b2c3d');
-                  set('equipo_producto', 'Pagos Digitales'); set('ambiente', 'PREPRO');
+                  set('equipo_producto', 'Pagos Digitales'); set('ambiente', 'PREPRO'); set('plataforma_aplicativo', 'Portal Pagos'); set('version_artefactos', 'artefactos-1.4.2');
                   set('especialista_qa', 'Javier Chilatra'); set('aprobador_po_lider', 'Laura Gomez'); set('aprobador_coordinador', 'Carolina Ruiz');
                   set('resp_4d_discovery', 'Lucia Mendez'); set('resp_4d_design', 'Pedro Ruiz'); set('resp_4d_develop', 'Ana Torres'); set('resp_4d_delivery', 'Jorge Diaz');
                   set('objetivo', 'Validar la conciliacion de pagos con tarjeta y la devolucion automatica al cliente. ' + Array.from({length: 14}, (_, i) => `Escenario ${i + 1}: pago aprobado, rechazado por fondos, reverso parcial y reporte diario cuadrado contra el switch y el banco adquirente.`).join(' '));
@@ -345,6 +345,8 @@ async def main(flow):
 
             # ---------- 6. Estadisticas ----------
             async with guard("6. estadisticas"):
+                # 2.14.0: el ingreso solo ofrece al Analista; las estadisticas se consultan con el flujo completo activo.
+                await page.evaluate("localStorage.setItem('certqa-flujo-aprobacion', 'on')")
                 await login("admin", "Administrador")
                 await page.goto(page_url("estadisticas.html")); await page.wait_for_timeout(700)
                 summary = norm(await page.text_content("#statsContent"))

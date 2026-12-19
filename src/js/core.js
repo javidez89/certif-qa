@@ -5,7 +5,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const statsStorageKey = "gerencia-tecnologia-certificacion-estadisticas-v12";
 const sessionStorageKey = "gerencia-tecnologia-certificacion-sesion-v12";
 const severity = ["Critica", "Alta", "Media", "Baja"];
-const APP_VERSION = "2.13.1";
+const APP_VERSION = "2.14.0";
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 // Ingreso sin clave: basta con elegir el usuario. El rol define los permisos.
 // Desde la 2.0.0 el Administrador gestiona los usuarios (pagina Usuarios); estos son los de fabrica.
@@ -35,7 +35,7 @@ function setUsers(list) {
   const clean = (Array.isArray(list) && list.length ? list : DEFAULT_USERS)
     .filter((user) => user && user.id && user.role)
     .map((user) => ({ team: "", email: "", ...user, active: user.active !== false }))
-    // El usuario de fabrica "Coordinador" (2.4.0) o "Aprobador" (2.13.0) pasa a llamarse "Aprobador QA" (2.13.0).
+    // El usuario de fabrica "Coordinador" (2.4.0) o "Aprobador" (2.14.0) pasa a llamarse "Aprobador QA" (2.14.0).
     .map((user) => (user.id === "coordinador" && ["Coordinador", "Aprobador"].includes(user.label) ? { ...user, label: "Aprobador QA" } : user));
 
   users.splice(0, users.length, ...clean);
@@ -60,8 +60,8 @@ const TEST_TYPE_NAMES = [
   "Funcionales", "Regresivas", "End to end", "UAT (Producto)", "OAT (Operaciones)",
   "Automatización", "No funcionales"
 ];
-// Esquema 2 (2.13.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
-// Esquema 3 (2.13.0): mismos indices; los obligatorios de fabrica pasan a Funcionales, Regresivas y UAT.
+// Esquema 2 (2.14.0): se agrega OAT y los No funcionales quedan en uno solo. Indices del esquema 1 -> 2.
+// Esquema 3 (2.14.0): mismos indices; los obligatorios de fabrica pasan a Funcionales, Regresivas y UAT.
 const TYPES_SCHEMA = 3;
 const TYPE_INDEX_V1 = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 5, 5: 6, 6: 6, 7: 6 };
 function migrateRequiredTypes(list, schema) {
@@ -107,7 +107,7 @@ function normalizeParams(params) {
 let conceptParams = normalizeParams(readCache(PARAMS_KEY, DEFAULT_PARAMS));
 
 /* Catalogos (pagina Catalogos): listas sugeridas en el acta. */
-// 2.13.0: ambientes de fabrica QA, PREPRO, PROD y TEST; nuevo catalogo de Aprobadores.
+// 2.14.0: ambientes de fabrica QA, PREPRO, PROD y TEST; nuevo catalogo de Aprobadores.
 const DEFAULT_CATALOGS = {
   equipos: [],
   ambientes: [
@@ -429,7 +429,7 @@ const WORKFLOW_STATUS = {
   aprobado: "Aprobado"
 };
 /**
- * 2.13.0: en esta fase no hay aprobacion. El analista emite la certificacion y genera el PDF oficial.
+ * 2.14.0: en esta fase no hay aprobacion. El analista emite la certificacion y genera el PDF oficial.
  * El flujo de aprobacion (Aprobador QA aprueba o rechaza) queda guardado y se reactiva con
  * localStorage "certqa-flujo-aprobacion" = "on".
  */
@@ -438,7 +438,13 @@ function approvalFlowEnabled() {
   try { return localStorage.getItem(APPROVAL_FLOW_KEY) === "on"; } catch (error) { return false; }
 }
 
-// 2.13.0: un acta aprobada es un acta "Certificada" (estado oficial del PDF).
+/** 2.14.0: en esta fase solo ingresa el Analista de calidad; con el flujo de aprobacion activo ingresan todos los roles. */
+function loginUsers() {
+  const list = activeUsers();
+  return approvalFlowEnabled() ? list : list.filter((user) => user.role === "analista");
+}
+
+// 2.14.0: un acta aprobada es un acta "Certificada" (estado oficial del PDF).
 const STATUS_LABELS = { "En revision": "En revisión", "Aprobado": "Certificado", "Cerrado": "Certificado" };
 
 function statusLabel(status) {

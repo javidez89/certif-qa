@@ -15,6 +15,7 @@
   <header class="site-nav no-print" id="siteNav">
     <div class="site-nav-inner">
       <a class="site-brand" href="index.html">
+        <span class="org-chip"><img class="org-logo" src="assets/img/credibanco.png" alt="Credibanco" width="92" height="24"></span>
         <img src="assets/img/logo.svg" alt="Certificación QA">
         <span><strong>Certificación QA</strong><small>Dirección de QA y Automatización</small></span>
       </a>
@@ -38,9 +39,9 @@
   <main id="contenido">
   <header class="page-header">
     <div class="page-header-inner">
-      <p class="eyebrow">Manual de uso · versión <span data-app-version>2.13.1</span></p>
+      <p class="eyebrow">Manual del analista de calidad · versión <span data-app-version>2.14.0</span></p>
       <h1>Cómo usar la certificación QA</h1>
-      <p>Guía rápida para diligenciar, aprobar y exportar un acta de certificación de software.</p>
+      <p>Guía para crear el acta, guardarla como borrador, emitir la certificación y generar el PDF oficial.</p>
     </div>
   </header>
 
@@ -48,166 +49,155 @@
     <nav class="manual-toc" aria-label="Contenido del manual">
       <div class="manual-search" role="search">
         <label for="manualSearch"><strong>Buscar en el manual</strong></label>
-        <input id="manualSearch" type="search" placeholder="Ej.: concepto GO">
+        <input id="manualSearch" type="search" placeholder="Ej.: borrador, certificado, PDF, HU">
         <small id="manualSearchInfo" aria-live="polite"></small>
       </div>
       <strong>Temas</strong>
-      <a href="#ingreso">1. Ingreso y sesión</a>
-      <a href="#roles">2. Roles y permisos</a>
-      <a href="#acta">3. Diligenciar el acta</a>
-      <a href="#concepto">4. Concepto automático</a>
-      <a href="#aprobar">5. Flujo de aprobación</a>
-      <a href="#exportar">6. Exportar el PDF</a>
-      <a href="#borradores">7. Guardar, bandeja y autoguardado</a>
-      <a href="#estadisticas">8. Estadísticas</a>
-      <a href="#faq">9. Preguntas frecuentes</a>
-      <a href="#administracion">10. Administración</a>
+      <a href="#fases">1. Las fases del acta</a>
+      <a href="#ingreso">2. Ingreso</a>
+      <a href="#crear">3. Crear el acta</a>
+      <a href="#secciones">4. Diligenciar las 9 secciones</a>
+      <a href="#concepto">5. Concepto automático</a>
+      <a href="#borrador">6. Guardar el borrador</a>
+      <a href="#emitir">7. Emitir la certificación</a>
+      <a href="#pdf">8. Generar el PDF</a>
+      <a href="#bandeja">9. Bandeja de actas</a>
+      <a href="#faq">10. Preguntas frecuentes</a>
     </nav>
 
     <article class="manual-content">
+      <section id="fases">
+        <h2>1. Las fases del acta</h2>
+        <p>En esta fase todo el proceso lo hace el <strong>Analista de calidad</strong>. No hay revisión ni aprobación de otra persona: el analista crea el acta, la guarda como borrador mientras la completa y, cuando está lista, emite la certificación y genera el PDF oficial.</p>
+        <ol class="flow-steps">
+          <li><strong>Crear.</strong> Con <strong>Nueva acta</strong> empieza un acta vacía con un ID único (por ejemplo <code>CERT-MXT…</code>).</li>
+          <li><strong>Borrador.</strong> Diligencias las 9 secciones y guardas tus avances con <strong>Guardar</strong> las veces que necesites. Mientras sea borrador, el PDF sale con marca de agua <strong>BORRADOR</strong> y no es válido como certificación oficial.</li>
+          <li><strong>Emitir la certificación.</strong> Con el acta completa, pulsas <strong>Emitir certificación</strong>. El acta pasa a estado <strong>Certificado</strong> y ya no se edita.</li>
+          <li><strong>Generar el PDF oficial.</strong> Con <strong>Generar PDF del acta</strong> descargas el documento certificado, sin marca de agua.</li>
+        </ol>
+        <p class="note">El acta solo tiene dos estados: <strong>Borrador</strong> y <strong>Certificado</strong>. El estado se ve debajo del título del acta y en el encabezado del PDF.</p>
+      </section>
+
       <section id="ingreso">
-        <h2>1. Ingreso y sesión</h2>
+        <h2>2. Ingreso</h2>
         <ol>
           <li>Desde la portada, pulsa <strong>Ingresar al acta</strong>.</li>
-          <li>Elige tu usuario con las <strong>tarjetas de rol</strong> o la lista: Administrador, Aprobador QA o Analista de calidad (y los usuarios que cree el Administrador). No se pide clave.</li>
-          <li>Pulsa <strong>Ingresar</strong> o la tecla Enter. Llegas a tu <strong>Inicio</strong>: la bandeja de actas con contadores, avisos y notificaciones. Desde ahí creas una acta nueva o abres una existente.</li>
+          <li>Elige la tarjeta <strong>Analista de calidad</strong> o tu usuario en la lista. No se pide clave.</li>
+          <li>Pulsa <strong>Ingresar</strong> o la tecla Enter. Llegas a tu bandeja de actas: desde ahí creas una nueva o abres una que ya tengas.</li>
         </ol>
         <ul>
-          <li>La sesión se cierra sola tras <strong>30 minutos sin actividad</strong>. Tu trabajo queda autoguardado.</li>
-          <li>Con <strong>Salir</strong> (arriba a la derecha) se cierra la sesión y se limpia el acta en pantalla.</li>
-          <li>La sesión vale para la pestaña del navegador: puedes pasar entre el acta, las estadísticas y este manual sin volver a ingresar.</li>
+          <li>La sesión se cierra sola tras <strong>30 minutos sin actividad</strong>; tu trabajo queda autoguardado.</li>
+          <li>Con <strong>Salir</strong> (arriba a la derecha) cierras la sesión.</li>
         </ul>
       </section>
 
-      <section id="roles">
-        <h2>2. Roles y permisos</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Rol</th><th>Diligenciar y guardar</th><th>Revisar, aprobar o rechazar</th><th>Generar PDF</th><th>Estadísticas</th></tr></thead>
-            <tbody>
-              <tr><td>Administrador</td><td>Sí</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-              <tr><td>Aprobador QA</td><td>Sí</td><td>Sí</td><td>Siempre</td><td>Sí</td></tr>
-              <tr><td>Analista de calidad</td><td>Sí (sus actas)</td><td>No</td><td>Siempre</td><td>No</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <section id="crear">
+        <h2>3. Crear el acta</h2>
+        <ul>
+          <li>Pulsa <strong>Nueva acta</strong> en la bandeja o en la barra del acta.</li>
+          <li>El acta se diligencia <strong>una sección a la vez</strong>. A la izquierda, el panel <strong>Avance del acta</strong> muestra cada sección como completa, con obligatorios pendientes o sin iniciar, y te lleva a ella con un clic. Abajo están los botones de sección anterior y siguiente.</li>
+          <li>Arriba, el encabezado resume el acta: la <strong>HU</strong> con la <strong>versión certificada</strong> al lado, el estado (Borrador o Certificado), equipo, plataforma o aplicativo, ambiente y fecha, y a la derecha el <strong>concepto recomendado</strong>.</li>
+          <li>Los campos obligatorios se marcan en rojo si faltan al emitir la certificación.</li>
+        </ul>
       </section>
 
-      <section id="acta">
-        <h2>3. Diligenciar el acta</h2>
-        <p>El acta tiene 9 secciones y se diligencia <strong>una sección a la vez</strong>. A la izquierda, el panel <strong>Avance del acta</strong> muestra cada sección como completa, con obligatorios pendientes o sin iniciar, y lleva a ella con un clic; abajo, los botones de sección anterior y siguiente. Al revisar, el Aprobador QA ve todas las secciones juntas. Los campos obligatorios se marcan en rojo si faltan al enviar o exportar.</p>
+      <section id="secciones">
+        <h2>4. Diligenciar las 9 secciones</h2>
         <ol class="sections-list">
-          <li><strong>Información general:</strong> fecha, equipo, release versión certificada, build / commit de la versión del aplicativo, ambiente de pruebas (lista: QA, PREPRO, PROD o TEST) y responsables: Aprobador QA, Product Owner / Líder técnico y Responsables QA (uno o varios, separados por coma). Además, de forma opcional, el <strong>responsable de cada etapa de las 4D</strong> (Discovery, Design, Develop y Delivery). Estos campos muestran una lista desplegable: el Aprobador QA con los nombres del catálogo <strong>Aprobadores</strong> y los usuarios con ese rol; Responsables QA con los Analistas de calidad; y las 4D con todos. También aceptan texto libre. El estado del documento se ve en el encabezado del acta y en la bandeja.</li>
-          <li><strong>Objetivo, alcance y configuración:</strong> qué se probó, qué quedó fuera e insumos usados. Al pegar texto (de Word, un correo o Jira) se quitan las líneas vacías y los espacios de sobra para ahorrar espacio, y el campo crece con su contenido.</li>
-          <li><strong>Ciclos de prueba:</strong> la cantidad de ciclos ejecutados y el link donde está su detalle (Jira / Xray).</li>
-          <li><strong>Historias, requisitos y trazabilidad:</strong> por cada requisito, la <strong>HU</strong>, el <strong>ID del requisito</strong> y cuántos casos lo cubren según su tipo: manuales, automatizados e híbridos (puedes usar uno, dos o los tres). El total se calcula solo; además puedes agregar la etiqueta Jira y la URL del filtro Jira. Los requisitos se <strong>agrupan por HU</strong>: con el botón <strong>+</strong> de una fila agregas otro requisito a esa misma HU, y en el PDF la HU aparece una sola vez por grupo. Mínimo un requisito con al menos un caso.</li>
-          <li><strong>Tipos de prueba ejecutados:</strong> Funcionales, Regresivas, End to end, UAT (Producto), OAT (Operaciones), Automatización y No funcionales. Funcionales, Regresivas y UAT (Producto) son obligatorios (marcados con *); los demás son opcionales. La columna Detalle es opcional: en End to end puedes indicar las plataformas integradas; en UAT y en OAT, la fecha y el aprobador; en No funcionales, qué pruebas se hicieron (por ejemplo rendimiento o seguridad).</li>
+          <li><strong>Información general:</strong> fecha de certificación, equipo ágil / producto, <strong>release versión certificada</strong>, <strong>plataforma o aplicativo</strong> (obligatorio), build / commit de la versión del aplicativo, <strong>versión de artefactos</strong> (opcional), ambiente de pruebas (lista: QA, PREPRO, PROD o TEST), Aprobador QA (dato informativo), Product Owner / Líder técnico y <strong>Responsables QA</strong> (uno o varios, separados por coma). De forma opcional, el responsable de cada etapa de las 4D (Discovery, Design, Develop y Delivery). Los campos de personas y de equipo tienen una lista desplegable: al hacer clic muestra las opciones y al escribir las filtra; también aceptan texto libre.</li>
+          <li><strong>Objetivo, alcance y configuración:</strong> objetivo de las pruebas, alcance funcional y escenarios, canales o componentes, dispositivos e insumos. Puedes pegar texto de Word, un correo o Jira: se quitan las líneas vacías y los espacios de sobra, y el campo crece con su contenido. En el PDF, los textos largos ocupan todo el ancho y continúan en la página siguiente sin dejar espacios en blanco.</li>
+          <li><strong>Ciclos de prueba:</strong> <strong>nombre del ciclo en Zephyr</strong>, cantidad de ciclos ejecutados y link donde está su detalle (Jira / Xray).</li>
+          <li><strong>Historias, requisitos y trazabilidad:</strong> por cada requisito, la <strong>HU</strong>, el <strong>ID del requisito</strong>, los <strong>casos manuales</strong> (en amarillo) y los <strong>casos automatizados</strong> (en turquesa); el <strong>total de casos</strong> se calcula solo. Además puedes registrar la etiqueta Jira y la URL del filtro Jira. Con <strong>+ Nueva HU</strong> abres otra historia, con <strong>+ Requisito</strong> agregas un requisito a la última HU y con el <strong>+</strong> de cada fila agregas uno a esa misma HU. Los requisitos se agrupan por HU y en el PDF la HU aparece una sola vez por grupo. Mínimo un requisito con al menos un caso.</li>
+          <li><strong>Tipos de prueba ejecutados:</strong> Funcionales, Regresivas, End to end, UAT (Producto), OAT (Operaciones), Automatización y No funcionales. <strong>Funcionales, Regresivas y UAT (Producto)</strong> son obligatorios (marcados con *). La columna Detalle es opcional: plataformas en End to end, fecha y aprobador en UAT y OAT, y qué pruebas se hicieron en No funcionales.</li>
           <li><strong>Gestión de defectos:</strong> bugs encontrados, cerrados, reabiertos y aceptados por severidad. Los abiertos se calculan solos.</li>
-          <li><strong>Defectos aceptados y riesgo residual:</strong> bugs que se liberan abiertos: ID, descripción, impacto, quién lo aceptó, fecha de aceptación y observaciones. Si no hay ninguno, marca <strong>No hay bugs pendientes, aceptados ni en riesgo</strong>: la tabla se oculta y el PDF lo indica.</li>
-          <li><strong>Evidencias y subtareas Jira:</strong> enlaces y estado de cada subtarea. Planeación y diseño, Ejecución de pruebas y Certificación y evidencias son obligatorias; Documentación y testware es opcional.</li>
-          <li><strong>Criterios de salida y aprobaciones:</strong> resumen de criterios, justificación y observaciones (opcionales) y, al final, la <strong>declaración del área de Calidad</strong>, que se ajusta sola al concepto (GO, GO CONDICIONADO o NO GO). Los responsables se registran en el punto 1.</li>
+          <li><strong>Bugs aceptados y riesgo residual:</strong> bugs que se liberan abiertos, con descripción, impacto, quién lo aceptó y fecha. Si no hay ninguno, marca <strong>No hay bugs pendientes, aceptados ni en riesgo</strong>: la tabla se oculta y el PDF lo indica.</li>
+          <li><strong>Evidencias y subtareas Jira:</strong> enlace y estado de cada subtarea. Planeación y diseño, Ejecución de pruebas y Certificación y evidencias son obligatorias; Documentación y testware es opcional.</li>
+          <li><strong>Criterios de salida:</strong> resumen de criterios, justificación y observaciones (opcional) y, al final, la <strong>declaración del área de Calidad</strong>, que se ajusta sola al concepto (GO, GO CONDICIONADO o NO GO).</li>
         </ol>
-        <p>Usa <strong>Agregar requisito</strong> y <strong>Agregar bug aceptado</strong> para sumar filas, y el botón <strong>X</strong> de cada fila para quitarla.</p>
       </section>
 
       <section id="concepto">
-        <h2>4. Concepto automático</h2>
-        <p>Con cada dato que escribes, la herramienta recalcula los indicadores y recomienda un concepto, con el motivo debajo.</p>
+        <h2>5. Concepto automático</h2>
+        <p>Con cada dato que escribes, la herramienta recalcula los indicadores y recomienda un concepto, con el motivo debajo. El concepto que queda en el acta certificada es el recomendado.</p>
         <div class="concept-cards">
           <div class="concept-card go">
             <strong>GO</strong>
-            <p>Se cumplen todos los criterios: sin bugs críticos ni altos abiertos, todos los requisitos con al menos un caso de prueba, tipos de prueba obligatorios ejecutados, subtareas Jira completas, sin evidencias pendientes, bugs aceptados con quién los aceptó y fecha (o la casilla de sin bugs marcada) y cantidad y link de ciclos.</p>
+            <p>Se cumplen todos los criterios: sin bugs críticos ni altos abiertos, todos los requisitos con al menos un caso, tipos de prueba obligatorios ejecutados, subtareas Jira obligatorias completas, bugs aceptados con quién los aceptó y fecha (o la casilla de sin bugs marcada) y cantidad y link de ciclos.</p>
           </div>
           <div class="concept-card conditional">
             <strong>GO CONDICIONADO</strong>
-            <p>No hay bloqueos, pero falta algo para el GO: por ejemplo requisitos sin casos de prueba, o falta la cantidad o el link de los ciclos.</p>
+            <p>No hay bloqueos, pero falta algo para el GO: por ejemplo requisitos sin casos, o falta la cantidad o el link de los ciclos.</p>
           </div>
           <div class="concept-card nogo">
             <strong>NO GO</strong>
-            <p>Hay al menos un bloqueo: bugs críticos o altos abiertos, tipos de prueba obligatorios sin ejecutar, subtareas Jira obligatorias incompletas, evidencias pendientes o bugs aceptados sin quién los aceptó o sin fecha.</p>
+            <p>Hay al menos un bloqueo: bugs críticos o altos abiertos, tipos de prueba obligatorios sin ejecutar, subtareas Jira obligatorias incompletas o bugs aceptados sin quién los aceptó o sin fecha.</p>
           </div>
         </div>
-        <p class="note">Los umbrales (cobertura mínima, ciclos mínimos, bugs críticos y altos permitidos) y los tipos de prueba obligatorios los define el Administrador en <strong>Parámetros</strong>. Cada acta se evalúa con la versión de parámetros vigente cuando se creó. Los valores de fábrica son los que se describen aquí.</p>
-        <p class="note">Los indicadores de arriba muestran la cobertura de requisitos, los requisitos trazados, el total de casos de prueba, los bugs críticos y altos abiertos y los ciclos ejecutados. La subtarea <em>Documentación y testware</em> es opcional: puede quedar vacía o en cualquier estado sin bloquear el concepto.</p>
       </section>
 
-      <section id="aprobar">
-        <h2>5. Flujo de aprobación</h2>
-        <p>El estado del acta lo define el flujo; no se cambia a mano.</p>
-        <ol class="flow-steps">
-          <li><strong>Borrador.</strong> El analista diligencia el acta y la va guardando con <strong>Guardar</strong>. Al guardarla queda lista para revisión: no hay que enviarla.</li>
-          <li><strong>Revisión.</strong> El Aprobador QA o el Administrador la abre desde <strong>Actas → Por revisar</strong>, donde aparecen los borradores de los analistas. Arriba ve la <strong>ruta del acta</strong> y a la derecha el <strong>panel de decisión</strong> con el concepto recomendado y los criterios. El acta se muestra en lectura: con <strong>Corregir acta</strong> puede editarla, y con <strong>Anotar</strong> deja una nota por sección que se suma al comentario del rechazo. Luego:
-            <ul>
-              <li><strong>Aprobar:</strong> exige los campos obligatorios y el Aprobador QA del punto 1; el concepto que queda es el recomendado y la justificación es opcional.</li>
-              <li><strong>Rechazar:</strong> exige un comentario con lo que se debe ajustar.</li>
-            </ul>
-          </li>
-          <li><strong>Respuesta al analista.</strong> Le llega la notificación de <strong>aprobada</strong> o <strong>rechazada</strong> (con el comentario). Si fue rechazada, la ajusta y la guarda: vuelve a quedar lista para revisión. Si fue aprobada, genera el PDF final.</li>
+      <section id="borrador">
+        <h2>6. Guardar el borrador</h2>
+        <ul>
+          <li><strong>Guardar</strong> deja el acta en tu bandeja en estado <strong>Borrador</strong>; puedes volver a abrirla y seguir editándola cuando quieras.</li>
+          <li>Mientras escribes, el acta se <strong>autoguarda</strong>. Si cierras sin guardar, al volver se te ofrece recuperarla.</li>
+          <li>Un borrador puede generar PDF para revisarlo, pero sale con marca de agua <strong>BORRADOR</strong> y el archivo termina en <code>_BORRADOR.pdf</code>: no es la certificación oficial.</li>
+        </ul>
+      </section>
+
+      <section id="emitir">
+        <h2>7. Emitir la certificación</h2>
+        <ol>
+          <li>Revisa que el panel <strong>Avance del acta</strong> no tenga obligatorios pendientes.</li>
+          <li>Pulsa <strong>Emitir certificación</strong> (barra superior del acta).</li>
+          <li>Si falta un campo obligatorio, una ventana te lo indica y el campo queda resaltado. Complétalo y vuelve a emitir.</li>
+          <li>Si todo está completo, el acta queda en estado <strong>Certificado</strong> con «Emitido por … el …». Desde ese momento <strong>ya no se edita</strong>.</li>
         </ol>
-        <p class="note">Al final del acta está el <strong>Historial</strong> con cada paso (creada, enviada, rechazada, aprobada), y el PDF puede incluirlo. Un acta aprobada queda bloqueada para todos. El Aprobador QA y el Administrador también pueden crear y aprobar sus propias actas directamente.</p>
+        <p class="note">Antes de emitir, revisa el acta con calma: una certificación emitida es el documento oficial. Si necesitas corregir algo después, crea una acta nueva.</p>
       </section>
 
-      <section id="exportar">
-        <h2>6. Exportar el PDF</h2>
+      <section id="pdf">
+        <h2>8. Generar el PDF</h2>
         <ul>
-          <li><strong>Generar PDF del acta</strong> (arriba, en la barra del acta, o con el botón <strong>Generar PDF del acta de certificación</strong> al final del punto 9) muestra una vista previa; desde la bandeja, <strong>Generar PDF</strong> abre el acta aprobada directo en la vista previa; con <strong>Descargar PDF</strong> se descarga el archivo en A4 horizontal.</li>
-          <li>Todos los roles pueden generar y descargar el PDF en cualquier momento; el documento muestra su estado oficial: <strong>Certificado</strong> si el Aprobador QA ya lo aprobó o <strong>Borrador</strong> en cualquier otro caso (con marca de agua y «_BORRADOR» en el nombre del archivo).</li>
-          <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code>.</li>
-          <li>Cada exportación queda registrada en estadísticas (sin duplicar la misma acta).</li>
+          <li>Usa <strong>Generar PDF del acta</strong> (arriba) o <strong>Generar PDF del acta de certificación</strong> (al final del punto 9). Se abre una vista previa; con <strong>Descargar PDF</strong> obtienes el archivo en A4 horizontal.</li>
+          <li><strong>Acta certificada:</strong> el PDF muestra el estado <strong>Certificado</strong>, quién la emitió y cuándo, sin marca de agua. Es el documento oficial.</li>
+          <li><strong>Borrador:</strong> el PDF lleva marca de agua <strong>BORRADOR</strong> en todas las páginas.</li>
+          <li>El encabezado del PDF muestra la HU con la versión certificada, el equipo, la plataforma o aplicativo, el ambiente, la fecha y el concepto.</li>
+          <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code> (con <code>_BORRADOR</code> al final si no está certificada).</li>
+          <li>Ningún bloque queda partido entre dos páginas y los textos largos continúan en la siguiente sin dejar espacios en blanco.</li>
         </ul>
       </section>
 
-      <section id="borradores">
-        <h2>7. Guardar, bandeja y autoguardado</h2>
+      <section id="bandeja">
+        <h2>9. Bandeja de actas</h2>
         <ul>
-          <li><strong>Guardar</strong> deja el acta en la bandeja <strong>Actas</strong>, desde donde se vuelve a abrir otro día.</li>
-          <li>La bandeja filtra por estado: Por revisar (Aprobador QA y Administrador), Borrador, En revisión, Rechazadas y Certificadas. El analista solo ve sus actas.</li>
-          <li>La <strong>campana</strong> del menú muestra las notificaciones sin leer; al hacer clic se abre el acta.</li>
-          <li>Mientras escribes, el acta se <strong>autoguarda</strong> por usuario. Si cierras sin guardar, al volver se te ofrece recuperarla.</li>
-          <li><strong>Nueva acta</strong> deja el formulario vacío para empezar otra.</li>
-        </ul>
-      </section>
-
-      <section id="estadisticas">
-        <h2>8. Estadísticas</h2>
-        <p>Disponible para Administrador y Aprobador QA desde el menú <strong>Estadísticas</strong>. Muestra certificaciones, aprobadas, casos, historias y bugs por severidad, agrupados por mes, semestre o año.</p>
-        <ul>
-          <li><strong>Exportar base</strong> descarga un respaldo en JSON.</li>
-          <li><strong>Importar base</strong> fusiona un respaldo con la base actual (por ID, conserva la versión más reciente).</li>
-          <li><strong>Limpiar estadísticas</strong> borra la base local de este navegador.</li>
+          <li>En <strong>Actas</strong> ves solo tus actas, con dos contadores que también filtran la tabla: <strong>Borradores</strong> y <strong>Certificadas</strong>.</li>
+          <li>Un borrador se abre con <strong>Continuar</strong> para seguir editándolo; un acta certificada tiene <strong>Generar PDF</strong>, que la abre directo en la vista previa del PDF.</li>
+          <li>Puedes buscar por release, equipo o ID.</li>
         </ul>
       </section>
 
       <section id="faq">
-        <h2>9. Preguntas frecuentes</h2>
+        <h2>10. Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Necesito que alguien apruebe el acta?</summary>
+          <p>No, en esta fase no. El analista emite la certificación. El campo Aprobador QA del punto 1 queda como dato informativo del acta.</p>
+        </details>
+        <details>
+          <summary>¿Puedo corregir un acta ya certificada?</summary>
+          <p>No: la certificación emitida es el documento oficial y queda bloqueada. Si hay que corregir algo, crea una acta nueva.</p>
+        </details>
+        <details>
+          <summary>¿Por qué mi PDF dice BORRADOR?</summary>
+          <p>Porque el acta aún no está certificada. Pulsa <strong>Emitir certificación</strong> y vuelve a generar el PDF.</p>
+        </details>
         <details>
           <summary>¿Dónde quedan guardados mis datos?</summary>
-          <p>Depende de dónde abras la herramienta. Instalada en OpenShift, las actas, notificaciones y estadísticas quedan en el servidor y las ve todo el equipo. En la versión de demostración (GitHub Pages o archivos HTML) quedan en el navegador: el flujo se prueba entre usuarios del mismo navegador, por ejemplo con dos pestañas.</p>
+          <p>En el servidor de la plataforma (OpenShift), donde quedan disponibles para tu equipo. Si la plataforma se abre sin conexión al servidor (por ejemplo desde GitHub Pages), se guardan en el navegador que usas.</p>
         </details>
         <details>
           <summary>¿Necesito instalar algo?</summary>
-          <p>No. La herramienta está en línea y funciona en el navegador. Para demos también se puede entregar como archivos HTML que abren sin conexión.</p>
+          <p>No. La herramienta funciona en el navegador.</p>
         </details>
-        <details>
-          <summary>¿Por qué no veo el menú Estadísticas?</summary>
-          <p>Solo aparece para Administrador y Aprobador QA, después de ingresar.</p>
-        </details>
-        <details>
-          <summary>¿Qué es «Requiere tu atención» en la bandeja?</summary>
-          <p>Lista tus actas rechazadas con el comentario del revisor y un botón para ajustarlas y reenviarlas.</p>
-        </details>
-      </section>
-
-      <section id="administracion">
-        <h2>10. Administración</h2>
-        <p>Solo el Administrador ve estas páginas en el menú.</p>
-        <ul>
-          <li><strong>Usuarios:</strong> crea, edita y desactiva usuarios (nombre, rol, equipo y correo). Desactivar no borra su historial; siempre debe quedar un Administrador activo.</li>
-          <li><strong>Parámetros:</strong> umbrales del concepto y tipos de prueba obligatorios. Se publican como una versión nueva y aplican a las actas que se creen después. Un simulador muestra cómo cambiaría el concepto.</li>
-          <li><strong>Catálogos:</strong> equipos y ambientes que el acta sugiere al escribir. Desactivar un valor lo oculta en las sugerencias sin cambiar las actas existentes.</li>
-          <li><strong>Auditoría:</strong> registro de ingresos, acciones sobre las actas, exportaciones y cambios de administración, con filtros y exportación a CSV. No se puede editar ni borrar.</li>
-        </ul>
-        <p class="note">En la versión de demostración estos datos quedan en el navegador; en OpenShift, en el servidor. El ingreso sigue sin clave: para producción se recomienda un SSO corporativo.</p>
       </section>
     </article>
   </div>
@@ -215,7 +205,7 @@
 
   <footer class="site-footer no-print">
     <div class="site-footer-inner">
-      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.13.1</span></span>
+      <span>Certificación de software QA · Dirección de QA y Automatización · versión <span data-app-version>2.14.0</span></span>
       <span>Desarrollado por Javier Chilatra, especialista en control de calidad · <span id="footerYear">2026</span></span>
     </div>
   </footer>
