@@ -928,3 +928,7 @@ input[data-combo] {
 /* 2.14.0: con el logo de Credibanco la barra del Administrador se ajusta antes: en «tight» se oculta el escudo. */
 .site-nav.nav-tight .site-brand > img, .site-nav.nav-compact .site-brand > img { display: none; }
 .site-nav.nav-tight .site-brand, .site-nav.nav-compact .site-brand { gap: 10px; }
+/* 2.14.0: el total de casos usa todo el ancho de su píldora (antes heredaba el espacio del ícono y 4 cifras se cortaban). */
+#requirementsTable td.case-cell.total input { padding-left: 6px; padding-right: 6px; min-width: 72px; font-variant-numeric: tabular-nums; text-overflow: clip; }
+#requirementsTable th:nth-child(5) { width: 10%; min-width: 84px; }
+#requirementsTable td.case-cell.manual input, #requirementsTable td.case-cell.auto input { font-variant-numeric: tabular-nums; }
