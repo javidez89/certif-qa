@@ -375,6 +375,9 @@ function fitSiteNav(nav = $("#siteNav")) {
   if (!overflows()) return;
   nav.classList.replace("nav-tight", "nav-compact"); // si aun asi no cabe: botón «Menú»
 }
+// 2.14.0: se vuelve a medir cuando cargan las fuentes y las imagenes (el logo cambia el ancho de la marca).
+window.addEventListener("load", () => fitSiteNav());
+try { document.fonts?.ready.then(() => fitSiteNav()); } catch (error) { /* sin API de fuentes */ }
 let fitSiteNavFrame = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(fitSiteNavFrame);
