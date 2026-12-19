@@ -9,6 +9,13 @@
 - **Fase 1 en producción: solo ingresa el Analista de calidad.** El ingreso muestra solo su tarjeta (sin lista de usuarios) y la portada, el ingreso y el manual describen su flujo: crear, borrador, emitir la certificación y PDF oficial. Los roles Aprobador QA y Administrador y el flujo de aprobación quedan guardados para una fase posterior (se reactivan con `certqa-flujo-aprobacion = on`).
 - **Logo de Credibanco** en la barra de todas las páginas, la portada, el ingreso, el encabezado del acta y el PDF, junto a «Dirección de QA y Automatización».
 - **Punto 4:** el **Total casos** se ve completo con 4 o más cifras (antes heredaba el espacio del ícono y se cortaba).
+- **Aprobación del líder (fuera de la plataforma):** el manual, la portada, el ingreso y el aviso del acta indican que el analista envía el PDF del borrador a su líder y, con su aprobación, emite la certificación.
+- **Manual con imágenes:** cada paso tiene una captura de la pantalla (ingreso, bandeja, acta nueva, puntos 1 y 4, borrador, PDF del borrador, certificación emitida, PDF certificado y bandeja).
+- **Bandeja:** sin el panel de Notificaciones en la fase 1; la tabla de actas usa todo el ancho y «Generar PDF» queda en una línea.
+- **Más ancho:** las páginas usan hasta 1480 px (antes 1240), con menos espacio vacío a los lados.
+- **Portada:** el logo y «Dirección de QA y Automatización» ya no se tocan.
+- **Acta certificada:** los casos manuales y automatizados conservan un solo ícono y se leen bien (antes el ícono se repetía y tapaba el número).
+- La vista previa del PDF y los avisos quedan encima de la barra superior.
 - Sin textos de «modo demo»: si la plataforma no tiene servidor, solo se indica que las actas se guardan en el navegador.
 - Integra la 2.13.1 (validación end to end, suite de PDF con OCR, ajustes de pantallas); la suite de flujo y PDF diligencia la plataforma o aplicativo y la versión de artefactos.
 

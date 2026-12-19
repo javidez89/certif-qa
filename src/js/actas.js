@@ -106,6 +106,12 @@ function renderCounters(user) {
 
 /** Panel lateral: notificaciones del usuario (las mismas de la campana). */
 async function renderActivity(user) {
+  // 2.14.0 (fase 1): sin flujo de aprobación no hay notificaciones; la tabla de actas usa todo el ancho.
+  const panel = $("#activityList").closest(".activity");
+  const enabled = approvalFlowEnabled();
+  if (panel) panel.hidden = !enabled;
+  panel?.parentElement?.classList.toggle("single", !enabled);
+  if (!enabled) return;
   const items = (await myNotifications(user).catch(() => [])).slice(0, 8);
   $("#activityList").innerHTML = items.length
     ? items.map((item) => `<li class="${escapeHtml(item.type)}"><a href="${PAGES.acta}?acta=${encodeURIComponent(item.actaId)}">

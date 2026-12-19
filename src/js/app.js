@@ -1542,7 +1542,7 @@ function applyWorkflowState() {
     html = `<strong>Certificada${approved ? ` por ${escapeHtml(approved.by)}` : ""}</strong> el ${escapeHtml(formatWhen(approved?.at))} · El PDF oficial está listo.`;
   } else if (!approvalFlowEnabled()) {
     cls = "draft";
-    html = "<strong>Borrador.</strong> Cuando el acta esté completa, usa <strong>Emitir certificación</strong> para generar el PDF oficial.";
+    html = "<strong>Borrador.</strong> Cuando el acta esté completa, genera el PDF del borrador y envíaselo a tu líder para aprobación. Con su aprobación, usa <strong>Emitir certificación</strong> para generar el PDF oficial.";
   } else if (!reviewer) {
     cls = "draft";
     html = "<strong>Borrador.</strong> Guarda tus avances: el Aprobador QA la revisa desde su bandeja.";

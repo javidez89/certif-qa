@@ -159,7 +159,7 @@ a { color: var(--blue); }
   grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr);
   gap: 40px;
   align-items: center;
-  padding: 72px max(22px, calc((100% - 1196px) / 2)) 80px;
+  padding: 72px max(22px, calc((100% - 1436px) / 2)) 80px;
   background:
     linear-gradient(115deg, rgba(18, 71, 52,.97), rgba(0, 127, 123,.86)),
     var(--hero-image);
@@ -251,8 +251,8 @@ a { color: var(--blue); }
 
 .landing-section.alt {
   max-width: none;
-  padding-left: max(22px, calc((100% - 1196px) / 2));
-  padding-right: max(22px, calc((100% - 1196px) / 2));
+  padding-left: max(22px, calc((100% - 1436px) / 2));
+  padding-right: max(22px, calc((100% - 1436px) / 2));
   background: white;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -347,7 +347,7 @@ a { color: var(--blue); }
 
 /* ---------- Paginas internas (manual, estadisticas) ---------- */
 .page-header {
-  padding: 48px max(22px, calc((100% - 1196px) / 2)) 40px;
+  padding: 48px max(22px, calc((100% - 1436px) / 2)) 40px;
   background:
     linear-gradient(115deg, rgba(18, 71, 52,.97), rgba(0, 127, 123,.88)),
     var(--hero-image);

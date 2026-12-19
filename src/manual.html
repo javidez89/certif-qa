@@ -49,7 +49,7 @@
     <nav class="manual-toc" aria-label="Contenido del manual">
       <div class="manual-search" role="search">
         <label for="manualSearch"><strong>Buscar en el manual</strong></label>
-        <input id="manualSearch" type="search" placeholder="Ej.: borrador, certificado, PDF, HU">
+        <input id="manualSearch" type="search" placeholder="Ej.: borrador, PDF">
         <small id="manualSearchInfo" aria-live="polite"></small>
       </div>
       <strong>Temas</strong>
@@ -68,11 +68,12 @@
     <article class="manual-content">
       <section id="fases">
         <h2>1. Las fases del acta</h2>
-        <p>En esta fase todo el proceso lo hace el <strong>Analista de calidad</strong>. No hay revisión ni aprobación de otra persona: el analista crea el acta, la guarda como borrador mientras la completa y, cuando está lista, emite la certificación y genera el PDF oficial.</p>
+        <p>En esta fase todo el proceso en la plataforma lo hace el <strong>Analista de calidad</strong>: crea el acta, la guarda como borrador mientras la completa y, cuando está lista, envía el PDF del borrador a su líder para aprobación. Con esa aprobación emite la certificación y genera el PDF oficial.</p>
         <ol class="flow-steps">
           <li><strong>Crear.</strong> Con <strong>Nueva acta</strong> empieza un acta vacía con un ID único (por ejemplo <code>CERT-MXT…</code>).</li>
           <li><strong>Borrador.</strong> Diligencias las 9 secciones y guardas tus avances con <strong>Guardar</strong> las veces que necesites. Mientras sea borrador, el PDF sale con marca de agua <strong>BORRADOR</strong> y no es válido como certificación oficial.</li>
-          <li><strong>Emitir la certificación.</strong> Con el acta completa, pulsas <strong>Emitir certificación</strong>. El acta pasa a estado <strong>Certificado</strong> y ya no se edita.</li>
+          <li><strong>Aprobación de tu líder.</strong> Genera el PDF del borrador y envíaselo a tu líder (por correo o Teams) para que lo apruebe. La aprobación se hace fuera de la plataforma.</li>
+          <li><strong>Emitir la certificación.</strong> Solo con la aprobación de tu líder pulsas <strong>Emitir certificación</strong>. El acta pasa a estado <strong>Certificado</strong> y ya no se edita.</li>
           <li><strong>Generar el PDF oficial.</strong> Con <strong>Generar PDF del acta</strong> descargas el documento certificado, sin marca de agua.</li>
         </ol>
         <p class="note">El acta solo tiene dos estados: <strong>Borrador</strong> y <strong>Certificado</strong>. El estado se ve debajo del título del acta y en el encabezado del PDF.</p>
@@ -82,9 +83,14 @@
         <h2>2. Ingreso</h2>
         <ol>
           <li>Desde la portada, pulsa <strong>Ingresar al acta</strong>.</li>
-          <li>Elige la tarjeta <strong>Analista de calidad</strong> o tu usuario en la lista. No se pide clave.</li>
+          <li>Elige la tarjeta <strong>Analista de calidad</strong>.</li>
           <li>Pulsa <strong>Ingresar</strong> o la tecla Enter. Llegas a tu bandeja de actas: desde ahí creas una nueva o abres una que ya tengas.</li>
         </ol>
+        <figure class="manual-shot">
+          <img src="assets/img/manual/01-ingreso.jpg" alt="Pantalla de ingreso: elige la tarjeta Analista de calidad y pulsa Ingresar." width="1100" height="660">
+          <figcaption>Pantalla de ingreso: elige la tarjeta Analista de calidad y pulsa Ingresar.</figcaption>
+        </figure>
+
         <ul>
           <li>La sesión se cierra sola tras <strong>30 minutos sin actividad</strong>; tu trabajo queda autoguardado.</li>
           <li>Con <strong>Salir</strong> (arriba a la derecha) cierras la sesión.</li>
@@ -99,12 +105,20 @@
           <li>Arriba, el encabezado resume el acta: la <strong>HU</strong> con la <strong>versión certificada</strong> al lado, el estado (Borrador o Certificado), equipo, plataforma o aplicativo, ambiente y fecha, y a la derecha el <strong>concepto recomendado</strong>.</li>
           <li>Los campos obligatorios se marcan en rojo si faltan al emitir la certificación.</li>
         </ul>
+              <figure class="manual-shot">
+          <img src="assets/img/manual/02-bandeja-vacia.jpg" alt="Bandeja de actas: el botón Nueva acta, arriba a la derecha, crea un acta vacía." width="1100" height="660">
+          <figcaption>Bandeja de actas: el botón Nueva acta, arriba a la derecha, crea un acta vacía.</figcaption>
+        </figure>
+        <figure class="manual-shot">
+          <img src="assets/img/manual/03-acta-nueva.jpg" alt="Acta nueva: encabezado con HU, versión certificada y estado Borrador; a la izquierda, el avance del acta." width="1100" height="660">
+          <figcaption>Acta nueva: encabezado con HU, versión certificada y estado Borrador; a la izquierda, el avance del acta.</figcaption>
+        </figure>
       </section>
 
       <section id="secciones">
         <h2>4. Diligenciar las 9 secciones</h2>
         <ol class="sections-list">
-          <li><strong>Información general:</strong> fecha de certificación, equipo ágil / producto, <strong>release versión certificada</strong>, <strong>plataforma o aplicativo</strong> (obligatorio), build / commit de la versión del aplicativo, <strong>versión de artefactos</strong> (opcional), ambiente de pruebas (lista: QA, PREPRO, PROD o TEST), Aprobador QA (dato informativo), Product Owner / Líder técnico y <strong>Responsables QA</strong> (uno o varios, separados por coma). De forma opcional, el responsable de cada etapa de las 4D (Discovery, Design, Develop y Delivery). Los campos de personas y de equipo tienen una lista desplegable: al hacer clic muestra las opciones y al escribir las filtra; también aceptan texto libre.</li>
+          <li><strong>Información general:</strong> fecha de certificación, equipo ágil / producto, <strong>release versión certificada</strong>, <strong>plataforma o aplicativo</strong> (obligatorio), build / commit de la versión del aplicativo, <strong>versión de artefactos</strong> (opcional), ambiente de pruebas (lista: QA, PREPRO, PROD o TEST), <strong>Aprobador QA</strong> (tu líder, quien aprueba el PDF del borrador), Product Owner / Líder técnico y <strong>Responsables QA</strong> (uno o varios, separados por coma). De forma opcional, el responsable de cada etapa de las 4D (Discovery, Design, Develop y Delivery). Los campos de personas y de equipo tienen una lista desplegable: al hacer clic muestra las opciones y al escribir las filtra; también aceptan texto libre.</li>
           <li><strong>Objetivo, alcance y configuración:</strong> objetivo de las pruebas, alcance funcional y escenarios, canales o componentes, dispositivos e insumos. Puedes pegar texto de Word, un correo o Jira: se quitan las líneas vacías y los espacios de sobra, y el campo crece con su contenido. En el PDF, los textos largos ocupan todo el ancho y continúan en la página siguiente sin dejar espacios en blanco.</li>
           <li><strong>Ciclos de prueba:</strong> <strong>nombre del ciclo en Zephyr</strong>, cantidad de ciclos ejecutados y link donde está su detalle (Jira / Xray).</li>
           <li><strong>Historias, requisitos y trazabilidad:</strong> por cada requisito, la <strong>HU</strong>, el <strong>ID del requisito</strong>, los <strong>casos manuales</strong> (en amarillo) y los <strong>casos automatizados</strong> (en turquesa); el <strong>total de casos</strong> se calcula solo. Además puedes registrar la etiqueta Jira y la URL del filtro Jira. Con <strong>+ Nueva HU</strong> abres otra historia, con <strong>+ Requisito</strong> agregas un requisito a la última HU y con el <strong>+</strong> de cada fila agregas uno a esa misma HU. Los requisitos se agrupan por HU y en el PDF la HU aparece una sola vez por grupo. Mínimo un requisito con al menos un caso.</li>
@@ -114,6 +128,15 @@
           <li><strong>Evidencias y subtareas Jira:</strong> enlace y estado de cada subtarea. Planeación y diseño, Ejecución de pruebas y Certificación y evidencias son obligatorias; Documentación y testware es opcional.</li>
           <li><strong>Criterios de salida:</strong> resumen de criterios, justificación y observaciones (opcional) y, al final, la <strong>declaración del área de Calidad</strong>, que se ajusta sola al concepto (GO, GO CONDICIONADO o NO GO).</li>
         </ol>
+        <figure class="manual-shot">
+          <img src="assets/img/manual/04-punto1.jpg" alt="Punto 1, Información general: plataforma o aplicativo (obligatorio), versión de artefactos (opcional), responsables QA y las 4D." width="1100" height="660">
+          <figcaption>Punto 1, Información general: plataforma o aplicativo (obligatorio), versión de artefactos (opcional), responsables QA y las 4D.</figcaption>
+        </figure>
+        <figure class="manual-shot">
+          <img src="assets/img/manual/05-punto4.jpg" alt="Punto 4, trazabilidad: casos manuales (amarillo), automatizados (turquesa) y total por requisito, agrupados por HU." width="1100" height="660">
+          <figcaption>Punto 4, trazabilidad: casos manuales (amarillo), automatizados (turquesa) y total por requisito, agrupados por HU.</figcaption>
+        </figure>
+
       </section>
 
       <section id="concepto">
@@ -142,17 +165,37 @@
           <li>Mientras escribes, el acta se <strong>autoguarda</strong>. Si cierras sin guardar, al volver se te ofrece recuperarla.</li>
           <li>Un borrador puede generar PDF para revisarlo, pero sale con marca de agua <strong>BORRADOR</strong> y el archivo termina en <code>_BORRADOR.pdf</code>: no es la certificación oficial.</li>
         </ul>
+              <h3>Enviar el borrador a tu líder para aprobación</h3>
+        <ol>
+          <li>Con el acta completa, pulsa <strong>Generar PDF del acta</strong> y descarga el PDF del borrador (con marca de agua y terminado en <code>_BORRADOR.pdf</code>).</li>
+          <li>Envíaselo a tu líder por correo o Teams para que lo revise y lo apruebe.</li>
+          <li>Si pide ajustes, corrige el acta, guárdala y envíale de nuevo el PDF del borrador.</li>
+          <li>Con su aprobación, sigue con <a href="#emitir">Emitir la certificación</a>.</li>
+        </ol>
+        <figure class="manual-shot">
+          <img src="assets/img/manual/06-borrador-guardado.jpg" alt="Acta guardada como Borrador: el aviso confirma el guardado y el ID del acta." width="1100" height="660">
+          <figcaption>Acta guardada como Borrador: el aviso confirma el guardado y el ID del acta.</figcaption>
+        </figure>
+        <figure class="manual-shot">
+          <img src="assets/img/manual/07-pdf-borrador.jpg" alt="Vista previa del PDF del borrador: la marca de agua BORRADOR indica que aún no es oficial. Este es el PDF que envías a tu líder." width="1100" height="660">
+          <figcaption>Vista previa del PDF del borrador: la marca de agua BORRADOR indica que aún no es oficial. Este es el PDF que envías a tu líder.</figcaption>
+        </figure>
       </section>
 
       <section id="emitir">
         <h2>7. Emitir la certificación</h2>
         <ol>
+          <li>Confirma que tu líder aprobó el PDF del borrador.</li>
           <li>Revisa que el panel <strong>Avance del acta</strong> no tenga obligatorios pendientes.</li>
           <li>Pulsa <strong>Emitir certificación</strong> (barra superior del acta).</li>
           <li>Si falta un campo obligatorio, una ventana te lo indica y el campo queda resaltado. Complétalo y vuelve a emitir.</li>
           <li>Si todo está completo, el acta queda en estado <strong>Certificado</strong> con «Emitido por … el …». Desde ese momento <strong>ya no se edita</strong>.</li>
         </ol>
         <p class="note">Antes de emitir, revisa el acta con calma: una certificación emitida es el documento oficial. Si necesitas corregir algo después, crea una acta nueva.</p>
+              <figure class="manual-shot">
+          <img src="assets/img/manual/08-certificacion-emitida.jpg" alt="Certificación emitida: el estado pasa a Certificado, con quién la emitió y cuándo; el acta queda bloqueada." width="1100" height="660">
+          <figcaption>Certificación emitida: el estado pasa a Certificado, con quién la emitió y cuándo; el acta queda bloqueada.</figcaption>
+        </figure>
       </section>
 
       <section id="pdf">
@@ -165,6 +208,10 @@
           <li>El nombre del archivo es único: <code>certificacion_&lt;release&gt;_&lt;fecha&gt;_&lt;ID&gt;.pdf</code> (con <code>_BORRADOR</code> al final si no está certificada).</li>
           <li>Ningún bloque queda partido entre dos páginas y los textos largos continúan en la siguiente sin dejar espacios en blanco.</li>
         </ul>
+              <figure class="manual-shot">
+          <img src="assets/img/manual/09-pdf-certificado.jpg" alt="Vista previa del PDF certificado: estado Certificado y sin marca de agua. Pulsa Descargar PDF." width="1100" height="660">
+          <figcaption>Vista previa del PDF certificado: estado Certificado y sin marca de agua. Pulsa Descargar PDF.</figcaption>
+        </figure>
       </section>
 
       <section id="bandeja">
@@ -174,13 +221,17 @@
           <li>Un borrador se abre con <strong>Continuar</strong> para seguir editándolo; un acta certificada tiene <strong>Generar PDF</strong>, que la abre directo en la vista previa del PDF.</li>
           <li>Puedes buscar por release, equipo o ID.</li>
         </ul>
+              <figure class="manual-shot">
+          <img src="assets/img/manual/10-bandeja.jpg" alt="Bandeja de actas con los contadores de Borradores y Certificadas." width="1100" height="660">
+          <figcaption>Bandeja de actas con los contadores de Borradores y Certificadas.</figcaption>
+        </figure>
       </section>
 
       <section id="faq">
         <h2>10. Preguntas frecuentes</h2>
         <details>
           <summary>¿Necesito que alguien apruebe el acta?</summary>
-          <p>No, en esta fase no. El analista emite la certificación. El campo Aprobador QA del punto 1 queda como dato informativo del acta.</p>
+          <p>Sí. Antes de emitir la certificación, genera el PDF del acta en <strong>Borrador</strong> y envíaselo a tu <strong>líder</strong> para su aprobación (por correo o Teams). Con su aprobación ya puedes pulsar <strong>Emitir certificación</strong> y generar el PDF oficial. En esta fase la aprobación se hace fuera de la plataforma; registra el nombre de tu líder en el campo <strong>Aprobador QA</strong> del punto 1.</p>
         </details>
         <details>
           <summary>¿Puedo corregir un acta ya certificada?</summary>
